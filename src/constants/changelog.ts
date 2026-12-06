@@ -47,6 +47,25 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'r3.2.5',
+    buildNo: 7,
+    date: '2026-12-06',
+    sections: [
+      {
+        kind: 'feature',
+        items: [
+          '自动匹配价格现在支持更多厂商',
+        ],
+      },
+      {
+        kind: 'improve',
+        items: [
+          '自动匹配的准确度',
+        ],
+      },
+    ],
+  },
+  {
     version: 'r3.2.4',
     buildNo: 6,
     date: '2026-11-24',

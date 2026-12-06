@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-BBwmzRpr.js";
-import { t as remoteSources } from "./update-BsrR54Lw.js";
+import { t as remoteSources } from "./update-fKBm_L4f.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.4");
+var APP_VERSION = String("3.2.5");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -13,11 +13,23 @@ var APP_VERSION = String("3.2.4");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("6");
+var BUILD_NO = String("7");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.5",
+		buildNo: 7,
+		date: "2026-12-06",
+		sections: [{
+			kind: "feature",
+			items: ["自动匹配价格现在支持更多厂商"]
+		}, {
+			kind: "improve",
+			items: ["自动匹配的准确度"]
+		}]
+	},
 	{
 		version: "r3.2.4",
 		buildNo: 6,
