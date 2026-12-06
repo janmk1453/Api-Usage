@@ -321,8 +321,25 @@ export function exitChartFullscreen(opts?: { nativeExit?: boolean }): void {
   if (!opts?.nativeExit) exitNativeFullscreen(a.doc);
   const main = a.main;
   const top = a.scrollTop;
-  if (main && top > 0) setTimeout(() => { try { main.scrollTop = top; } catch {} }, 0);
   repaint(a.chartId);
+  // 卡片搬回后网格列宽与画布尺寸要等一次重排才稳定：下一帧再归零横向滚动并重画一次。
+  // 少这一步，ECharts 会带着全屏时的画布宽度回位，把视图容器顶出 max-width，表现为整页右移、右侧被裁。
+  const win: any = (a.doc.defaultView as any) ?? null;
+  const afterReturn = () => {
+    try { if (main) main.scrollLeft = 0; } catch {}
+    if (main && top > 0) { try { main.scrollTop = top; } catch {} }
+    repaint(a.chartId);
+    // 退出全屏等于一次视口变化：让面板与图表按当前视口重量一次，抹掉任何残留尺寸
+    try {
+      if (typeof win?.dispatchEvent === 'function' && typeof win?.Event === 'function') {
+        win.dispatchEvent(new win.Event('resize'));
+      }
+    } catch {}
+  };
+  try {
+    if (typeof win?.requestAnimationFrame === 'function') win.requestAnimationFrame(afterReturn);
+    else setTimeout(afterReturn, 0);
+  } catch { setTimeout(afterReturn, 0); }
 }
 
 function bindActiveListeners(doc: Document): void {

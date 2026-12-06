@@ -375,3 +375,31 @@ describe('图表全屏：接线与降级守护', () => {
     expect(pickerSrc).toContain('expandable');
   });
 });
+
+describe('图表全屏：退出后的重排', () => {
+  it('退出时把横向滚动归零，并在下一帧再重画一次', () => {
+    const frames: Array<() => void> = [];
+    fixture.doc.defaultView.requestAnimationFrame = (cb: () => void) => { frames.push(cb); return frames.length; };
+    const calls: string[] = [];
+    registerChartFullscreenPainter('aus-chart-token', (id: string) => { calls.push(id); });
+    fixture.main.scrollTop = 321;
+    enterChartFullscreen('aus-chart-token');
+    expect(calls).toHaveLength(1);
+    (fixture.main as any).scrollLeft = 120;
+    exitChartFullscreen();
+    // 退出当下先画一次；横向滚动要等下一帧重排后才归零
+    expect(calls).toHaveLength(2);
+    expect((fixture.main as any).scrollLeft).toBe(120);
+    frames.forEach((fn) => fn());
+    expect(calls).toHaveLength(3);
+    expect((fixture.main as any).scrollLeft).toBe(0);
+    expect(fixture.main.scrollTop).toBe(321);
+  });
+
+  it('视图容器与图表网格的列都用 minmax(0,1fr)：画布再宽也不许顶破容器', () => {
+    expect(panelSrc).toContain('max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;');
+    expect(panelSrc).toContain('id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));');
+    expect(panelSrc).toContain('id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));');
+    expect(cssSrc).toContain('#aus-extra-charts, #aus-model-trends { grid-template-columns: minmax(0, 1fr) !important; }');
+  });
+});

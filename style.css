@@ -510,7 +510,7 @@
   #aus-stats-three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
   #aus-stats-three > .ds-card { min-width: 0; }
   #aus-stats-three > .ds-card:first-child { grid-column: 1 / -1; }
-  #aus-extra-charts, #aus-model-trends { grid-template-columns: 1fr !important; }
+  #aus-extra-charts, #aus-model-trends { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @container ausbody (min-width: 761px) {
   #aus-mobile-header { display: none !important; }
@@ -5600,4 +5600,3 @@
   /* 窄屏消息头一行塞不下四项，只留价格 */
   #chat .mes .aus-mes-meta:not([data-kind="cost"]) { display: none; }
 }
-

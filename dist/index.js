@@ -4509,12 +4509,26 @@ function exitChartFullscreen(opts) {
 	if (!opts?.nativeExit) exitNativeFullscreen(a.doc);
 	const main = a.main;
 	const top = a.scrollTop;
-	if (main && top > 0) setTimeout(() => {
+	repaint(a.chartId);
+	const win = a.doc.defaultView ?? null;
+	const afterReturn = () => {
 		try {
+			if (main) main.scrollLeft = 0;
+		} catch {}
+		if (main && top > 0) try {
 			main.scrollTop = top;
 		} catch {}
-	}, 0);
-	repaint(a.chartId);
+		repaint(a.chartId);
+		try {
+			if (typeof win?.dispatchEvent === "function" && typeof win?.Event === "function") win.dispatchEvent(new win.Event("resize"));
+		} catch {}
+	};
+	try {
+		if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(afterReturn);
+		else setTimeout(afterReturn, 0);
+	} catch {
+		setTimeout(afterReturn, 0);
+	}
 }
 function bindActiveListeners(doc) {
 	try {
@@ -17147,7 +17161,7 @@ function createPanel() {
       </div>
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
-        <div style="max-width:1100px;margin:0 auto;display:grid;gap:16px;">
+        <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
           <div data-view="overview">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;overflow:auto;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
@@ -17284,7 +17298,7 @@ function createPanel() {
 		}]
 	})}
             </div>
-            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;">
               ${chartCardHTML({
 		title: "Token 趋势",
 		chartId: "aus-chart-token",
@@ -17365,7 +17379,7 @@ function createPanel() {
 		}]
 	})}
             </div>
-            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;">
               ${chartCardHTML({
 		title: "模型 Token 趋势",
 		chartId: "aus-chart-model-token",
