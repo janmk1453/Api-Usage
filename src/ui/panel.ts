@@ -1888,7 +1888,11 @@ function positionPanel() {
     // 触发图表自适应（解决 resize 不重算）
     for (const id of ['aus-stats-chart','aus-chart-token','aus-chart-cost','aus-chart-hit','aus-chart-req','aus-chart-dur','aus-chart-pie','aus-chart-model-token','aus-chart-model-req','aus-forecast-main-chart','aus-forecast-hit-chart','aus-forecast-cost-chart']) {
       const el = doc.getElementById(id) as any;
-      if (el && (el as any).__echarts_instance) try { (el as any).__echarts_instance.resize(); } catch {}
+      // 显式带尺寸：init 时给过兜底宽高的图（扩展图 / 模型趋势）无参 resize 不会重算容器尺寸
+      const chart = el && (el as any).__echarts_instance;
+      const w = el ? Number(el.clientWidth) || 0 : 0;
+      const h = el ? Number(el.clientHeight) || 0 : 0;
+      if (chart && w > 0 && h > 0) try { chart.resize({ width: w, height: h }); } catch {}
     }
   } catch {}
 }

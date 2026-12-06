@@ -4,6 +4,7 @@ import { CHART_TOOLTIP_CONFIG, registerChartTooltipDismiss } from './chart-toolt
 import { attachChartZoom, detachChartZoom, getChartRange } from './range-zoom';
 import { closeDropdownThenPaint } from './dropdown-close';
 import { registerChartFullscreenPainter } from './chart-fullscreen';
+import { chartBox, resizeChart } from './chart-size';
 // 本文件内的 `state` 是各趋势图自己的 X 轴选择，应用状态需要别名
 import { state as appState } from '../store/index';
 import { formatToken, tokenUnitOf } from '../data/token-format';
@@ -135,7 +136,7 @@ async function renderOne(id:TrendId, filtered:any[]){
   let c = charts[id];
   if (!c || (c as any).isDisposed?.()) {
     el.innerHTML=''; (el as any).style.height='250px';
-    c = charts[id]=ec.init(el, undefined, { width: el.clientWidth || 320, height: el.clientHeight || 250 });
+    c = charts[id]=ec.init(el, undefined, chartBox(el, 320, 250));
     registerChartTooltipDismiss(c);
   }
 
@@ -200,8 +201,10 @@ async function renderOne(id:TrendId, filtered:any[]){
       data: s.data,
     })),
   }, true);
+  // 容器刚变过尺寸（进全屏 / 横屏旋转）时当场对齐，别让旧尺寸的 canvas 闪一帧
+  resizeChart(c, el, 320, 250);
   attachChartZoom({ doc, chart: c, container: el, left: 42, right: 16, bottom: 2, enabled: labels.length > 1, rangeKey: 'trend-' + id });
-  setTimeout(()=>{ try{ c.resize(); }catch{} }, 60);
+  setTimeout(()=>{ resizeChart(c, el, 320, 250); }, 60);
   } catch(e:any){
   if (charts[id]) { try{ detachChartZoom(charts[id]); }catch{}; try{ charts[id].dispose(); }catch{} charts[id]=null as any; }
     try{ const doc2=getDoc(); const el2=doc2.getElementById(`aus-chart-model-${id}`) as HTMLElement | null; if(el2) el2.innerHTML='<div style="text-align:center;padding:20px;color:#DC2626;font-size:var(--aus-fs-sm);">图表加载失败</div>'; }catch{}

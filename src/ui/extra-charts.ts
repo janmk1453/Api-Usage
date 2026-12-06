@@ -7,6 +7,7 @@ import { formatMoney, getDisplayCurrency } from '../services/currency';
 import { attachChartZoom, detachChartZoom, getChartRange } from './range-zoom';
 import { readChartPrefs, writeChartPrefs } from './chart-prefs';
 import { registerChartFullscreenPainter } from './chart-fullscreen';
+import { chartBox, resizeChart } from './chart-size';
 import { afterNextPaint, closeDropdownThenPaint } from './dropdown-close';
 // 本文件内的 `state` 是各图表自己的选中态，应用状态需要别名
 import { state as appState } from '../store/index';
@@ -172,7 +173,7 @@ async function renderOne(id:ChartId, filtered:any[]){
     if (!c || (c as any).isDisposed?.()) {
       el.innerHTML=''; (el as any).style.height='260px';
       // 兜底尺寸：容器尚不可见时 clientWidth 为 0，ECharts 会画出 0 宽空白（表现为「图表无法加载」）
-    c = charts[id]=ec.init(el, undefined, { width: el.clientWidth || 320, height: el.clientHeight || 260 });
+    c = charts[id]=ec.init(el, undefined, chartBox(el, 320, 260));
     registerChartTooltipDismiss(c);
     }
     c.setOption({
@@ -200,7 +201,9 @@ async function renderOne(id:ChartId, filtered:any[]){
         labelLine: narrow? { show:false } : { show:true, length:8, length2:10, lineStyle:{color:themeColor('--ds-border','#E5E7EB')} },
         data }],
     }, true);
-    setTimeout(()=>{ try{ c.resize(); }catch{} }, 60);
+    // 容器刚变过尺寸（进全屏 / 横屏旋转）时当场对齐，别让旧尺寸的 canvas 闪一帧
+    resizeChart(c, el, 320, 260);
+    setTimeout(()=>{ resizeChart(c, el, 320, 260); }, 60);
     return;
   }
   const yKeys = Array.from(state[id].y);
@@ -320,7 +323,7 @@ async function drawBarLine(el:HTMLElement, id:ChartId, labels:string[], series:A
   let c = charts[id];
   if (!c || (c as any).isDisposed?.()) {
     el.innerHTML=''; (el as any).style.height='290px';
-    c = charts[id]=ec.init(el, undefined, { width: el.clientWidth || 320, height: el.clientHeight || 290 });
+    c = charts[id]=ec.init(el, undefined, chartBox(el, 320, 290));
     registerChartTooltipDismiss(c);
   }
   // 前两张：重叠柱 + 曲线（Token/费用）
@@ -399,8 +402,10 @@ async function drawBarLine(el:HTMLElement, id:ChartId, labels:string[], series:A
     }));
   }
   c.setOption(opts, true);
+  // 尺寸变化（全屏 / 旋转 / 切页回来）后立刻对齐画布，60ms 那次是布局稳定后的兜底
+  resizeChart(c, el, 320, 290);
   attachChartZoom({ doc: getDoc(), chart: c, container: el, left: 40, right: 20, bottom: 2, enabled: labels.length > 1, rangeKey: 'extra-' + id });
-  setTimeout(()=>{ try{ c.resize(); }catch{} }, 60);
+  setTimeout(()=>{ resizeChart(c, el, 320, 290); }, 60);
   } catch(e:any){
     dropChart(id);
     try{ el.innerHTML='<div style="text-align:center;padding:20px;color:#DC2626;font-size:var(--aus-fs-sm);">图表渲染失败</div>'; }catch{}

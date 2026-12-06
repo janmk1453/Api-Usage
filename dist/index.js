@@ -4578,6 +4578,24 @@ function disposeChartFullscreen() {
 	painters.clear();
 }
 //#endregion
+//#region src/ui/chart-size.ts
+/** 容器当前内容盒尺寸；容器还没有尺寸（display:none / 尚未布局）时用兜底值 */
+function chartBox(el, fallbackWidth = 320, fallbackHeight = 290) {
+	const width = Math.round(Number(el && el.clientWidth) || 0);
+	const height = Math.round(Number(el && el.clientHeight) || 0);
+	return {
+		width: width > 0 ? width : fallbackWidth,
+		height: height > 0 ? height : fallbackHeight
+	};
+}
+/** 按容器实际尺寸重算图表（显式传参，绕开 zrender 对 init 尺寸的锁定） */
+function resizeChart(chart, el, fallbackWidth = 320, fallbackHeight = 290) {
+	if (!chart || typeof chart.resize !== "function") return;
+	try {
+		chart.resize(chartBox(el, fallbackWidth, fallbackHeight));
+	} catch {}
+}
+//#endregion
 //#region src/ui/extra-charts.ts
 var CHART_DEFS = {
 	token: {
@@ -4855,10 +4873,7 @@ async function renderOne$1(id, filtered) {
 			if (!c || c.isDisposed?.()) {
 				el.innerHTML = "";
 				el.style.height = "260px";
-				c = charts$1[id] = ec.init(el, void 0, {
-					width: el.clientWidth || 320,
-					height: el.clientHeight || 260
-				});
+				c = charts$1[id] = ec.init(el, void 0, chartBox(el, 320, 260));
 				registerChartTooltipDismiss(c);
 			}
 			c.setOption({
@@ -4927,10 +4942,9 @@ async function renderOne$1(id, filtered) {
 					data
 				}]
 			}, true);
+			resizeChart(c, el, 320, 260);
 			setTimeout(() => {
-				try {
-					c.resize();
-				} catch {}
+				resizeChart(c, el, 320, 260);
 			}, 60);
 			return;
 		}
@@ -5078,10 +5092,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 		if (!c || c.isDisposed?.()) {
 			el.innerHTML = "";
 			el.style.height = "290px";
-			c = charts$1[id] = ec.init(el, void 0, {
-				width: el.clientWidth || 320,
-				height: el.clientHeight || 290
-			});
+			c = charts$1[id] = ec.init(el, void 0, chartBox(el, 320, 290));
 			registerChartTooltipDismiss(c);
 		}
 		const isTokenCost = id === "token" || id === "cost";
@@ -5267,6 +5278,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 			}));
 		}
 		c.setOption(opts, true);
+		resizeChart(c, el, 320, 290);
 		attachChartZoom({
 			doc: getDoc$10(),
 			chart: c,
@@ -5278,9 +5290,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 			rangeKey: "extra-" + id
 		});
 		setTimeout(() => {
-			try {
-				c.resize();
-			} catch {}
+			resizeChart(c, el, 320, 290);
 		}, 60);
 	} catch (e) {
 		dropChart(id);
@@ -5561,10 +5571,7 @@ async function renderOne(id, filtered) {
 		if (!c || c.isDisposed?.()) {
 			el.innerHTML = "";
 			el.style.height = "250px";
-			c = charts[id] = ec.init(el, void 0, {
-				width: el.clientWidth || 320,
-				height: el.clientHeight || 250
-			});
+			c = charts[id] = ec.init(el, void 0, chartBox(el, 320, 250));
 			registerChartTooltipDismiss(c);
 		}
 		const cBorder = themeColor$2("--ds-border", "#E5E7EB");
@@ -5671,6 +5678,7 @@ async function renderOne(id, filtered) {
 				data: s.data
 			}))
 		}, true);
+		resizeChart(c, el, 320, 250);
 		attachChartZoom({
 			doc,
 			chart: c,
@@ -5682,9 +5690,7 @@ async function renderOne(id, filtered) {
 			rangeKey: "trend-" + id
 		});
 		setTimeout(() => {
-			try {
-				c.resize();
-			} catch {}
+			resizeChart(c, el, 320, 250);
 		}, 60);
 	} catch (e) {
 		if (charts[id]) {
@@ -6867,9 +6873,7 @@ async function renderChart(filteredRaw) {
 	if (!chart) {
 		chart = echarts.init(el);
 		registerChartTooltipDismiss(chart);
-	} else try {
-		chart.resize();
-	} catch {}
+	} else resizeChart(chart, el);
 	const kinds = new Set(series.map((s) => s.kind));
 	const hasToken = kinds.has("token");
 	const hasCost = kinds.has("cost");
@@ -7132,9 +7136,7 @@ async function renderChart(filteredRaw) {
 		rangeKey: "stats-main"
 	});
 	setTimeout(() => {
-		try {
-			chart.resize();
-		} catch {}
+		resizeChart(chart, el);
 	}, 60);
 }
 function renderModelSummary(filtered) {
@@ -17067,8 +17069,14 @@ function positionPanel() {
 			"aus-forecast-cost-chart"
 		]) {
 			const el = doc.getElementById(id);
-			if (el && el.__echarts_instance) try {
-				el.__echarts_instance.resize();
+			const chart = el && el.__echarts_instance;
+			const w = el ? Number(el.clientWidth) || 0 : 0;
+			const h = el ? Number(el.clientHeight) || 0 : 0;
+			if (chart && w > 0 && h > 0) try {
+				chart.resize({
+					width: w,
+					height: h
+				});
 			} catch {}
 		}
 	} catch {}
