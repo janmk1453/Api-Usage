@@ -224,11 +224,15 @@ describe('钱包页：样式口径', () => {
     expect(css).not.toContain('.aus-wallet-mtier-off');
   });
 
-  test('价格来源灰字只报还差多少个，不再写已同步个数', () => {
+  test('待匹配灰字挂在同步按钮旁，价格来源胶囊整块已删', () => {
     expect(renderSrc).toContain("const noteText = status.pending ? status.pending + ' 个待匹配' : '';");
     expect(renderSrc).not.toContain('已同步');
-    expect(renderSrc).toContain('(noteText');
-    expect(renderSrc).not.toContain("esc(status.label) + (status.pending ?");
+    expect(renderSrc).toContain('noteText ?');
+    // 价格同步改为匹配全部厂商目录后，钱包页不再有「选择价格来源」入口
+    expect(renderSrc).not.toContain('价格来源');
+    expect(renderSrc).not.toContain('data-wallet-catalog-btn');
+    expect(css).not.toContain('.aus-wallet-catalog-btn');
+    expect(css).not.toContain('.aus-wallet-catalog-picker');
   });
 
   test('套餐块不再套一层白底卡片', () => {

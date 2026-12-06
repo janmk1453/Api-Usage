@@ -11,7 +11,7 @@ import { queryWalletBalance } from '../services/balance';
 import { getWalletApiKey, saveWalletApiKey } from '../services/wallet-secrets';
 import { walletSyncStatus } from '../services/pricing-sync';
 import { openWalletSyncPreview } from './wallet-sync-preview';
-import { resolveVendor, vendorById, vendorInitialFallback } from '../services/provider-registry';
+import { resolveVendor, vendorInitialFallback } from '../services/provider-registry';
 import { BALANCE_ADAPTERS, resolveBalanceAdapter } from '../services/balance-adapters';
 import { renderPlanBlock, bindPlanBlock, hasPlanCapability } from './wallet-plan';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
@@ -22,7 +22,6 @@ import { esc, localDay, localTimeHM } from '../utils/date';
 import { CN_HOLIDAY_COVERAGE_LABEL } from '../constants/holidays';
 import {
   DEEPSEEK_WALLET_ID,
-  WALLET_CATALOG_PROVIDERS,
   type WalletConfig,
   type WalletCurrency,
   type WalletModel,
@@ -303,30 +302,6 @@ function renderCredentialPicker(wallet: WalletConfig): string {
     + '</div>';
 }
 
-function renderCatalogPicker(wallet: WalletConfig): string {
-  const current = WALLET_CATALOG_PROVIDERS.find((item) => item.id === wallet.catalogProvider);
-  const providerVendor = vendorById(wallet.catalogProvider);
-  const providerIcon = providerVendor ? vendorIconSvg(providerVendor.id, 14) : '';
-  const status = walletSyncStatus(wallet);
-  // 供应商名已经写在胶囊里；灰字只报「还差多少个没配上价格」——配好多少没必要说，胶囊本身就是结论
-  const noteText = status.pending ? status.pending + ' 个待匹配' : '';
-  return '<div class="aus-wallet-rel aus-wallet-catalog-picker">'
-    + '<button type="button" data-wallet-catalog-btn="1" data-wallet-id="' + esc(wallet.id) + '" title="选择价格来源" class="aus-pill aus-pill-sm aus-wallet-pill aus-wallet-catalog-btn">'
-    + '<span class="aus-wallet-pill-label">价格来源</span>'
-    + (providerIcon ? '<span class="aus-wallet-pill-icon">' + providerIcon + '</span>' : '')
-    + '<span class="aus-wallet-pill-value">' + esc(current?.label || '不自动同步') + '</span>'
-    + icon('chevron-down', 14)
-    + '</button>'
-    + (noteText
-      ? '<div class="aus-wallet-pill-note' + (status.pending ? ' is-warn' : '') + '" title="' + esc(status.label) + '">' + esc(noteText) + '</div>'
-      : '')
-    + dropPanelHTML('aus-wallet-catalog-drop-' + wallet.id, dropdownHtml(wallet.id, 'catalog', [
-        { id: '', label: '不自动同步', active: !wallet.catalogProvider },
-        ...WALLET_CATALOG_PROVIDERS.map((item) => ({ id: item.id, label: item.label, active: item.id === wallet.catalogProvider })),
-      ]), { align: 'right' })
-    + '</div>';
-}
-
 function renderAdapterPicker(wallet: WalletConfig): string {
   const current = BALANCE_ADAPTERS.find((item) => item.id === wallet.balance.adapter);
   return '<div class="aus-wallet-rel aus-wallet-adapter-row">'
@@ -470,14 +445,16 @@ function renderWalletCard(wallet: WalletConfig, history: any[]): string {
     '  </div>',
     '</section>',
   ].join('\n');
+  const status = walletSyncStatus(wallet);
+  // 灰字只报「还差多少个没配上价格」——同步按钮本身就是入口，不用再解释价格从哪来
+  const noteText = status.pending ? status.pending + ' 个待匹配' : '';
   const modelSection = [
     '<section class="aus-wallet-sec">',
     '  <div class="aus-wallet-sec-head is-actions">',
     '    <h4 class="aus-wallet-sec-title">模型与价格<span class="aus-wallet-sec-note">单位 ' + esc(currencyCode) + '/百万 tokens</span></h4>',
     '    <div class="aus-wallet-sec-actions">',
-    renderCatalogPicker(wallet),
-    '      <button type="button" class="aus-btn-ghost" data-wallet-sync="1" data-wallet-id="' + esc(wallet.id) + '" title="'
-      + (wallet.catalogProvider ? '按全部厂商目录匹配并写入价格（先预览再确认）' : '先选择价格来源，再同步价格') + '">'
+    noteText ? '<div class="aus-wallet-pill-note is-warn" title="' + esc(status.label) + '">' + esc(noteText) + '</div>' : '',
+    '      <button type="button" class="aus-btn-ghost" data-wallet-sync="1" data-wallet-id="' + esc(wallet.id) + '" title="按全部厂商目录匹配并写入价格（先预览再确认）">'
       + icon('refresh', 14) + '同步价格</button>',
     '      <button type="button" class="aus-btn-ghost" data-wallet-toggle-hidden="1" data-wallet-id="' + esc(wallet.id) + '" style="display:' + (hiddenCount ? 'inline-flex' : 'none') + ';">'
       + (showHidden ? '隐藏' : '显示') + ' ' + hiddenCount + ' 个隐藏条目</button>',
@@ -977,41 +954,6 @@ function bindWalletView(doc: Document): void {
     };
   });
 
-  doc.querySelectorAll('[data-wallet-catalog-btn]').forEach((button: any) => {
-    button.onclick = (event: Event) => {
-      event.stopPropagation();
-      const walletId = button.getAttribute('data-wallet-id');
-      const dropdown = doc.getElementById(`aus-wallet-catalog-drop-${walletId}`) as HTMLElement | null;
-      if (!dropdown) return;
-      closeOtherDropdowns(dropdown.id);
-      dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
-    };
-  });
-
-  // 诊断：价格来源胶囊若被宿主/第三方样式或极端窄屏布局压掉，这里打一条 warn（正常设备不输出），
-  // 便于复现「部分移动端看不到该入口」这类只在个别设备出现的问题时回传控制台信息。
-  try {
-    const win: any = (doc as any).defaultView || (typeof window !== 'undefined' ? window : null);
-    const view = doc.querySelector('[data-view="wallet"]') as HTMLElement | null;
-    const viewHidden = view ? win?.getComputedStyle?.(view).display === 'none' : false;
-    if (win && !viewHidden) {
-      doc.querySelectorAll('[data-wallet-catalog-btn]').forEach((btn: any) => {
-        const box = btn.getBoundingClientRect();
-        const cs = win.getComputedStyle(btn);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0 || box.width < 4 || box.height < 4) {
-          console.warn('[Api-Usage] 价格来源胶囊不可见', {
-            walletId: btn.getAttribute('data-wallet-id'),
-            display: cs.display, visibility: cs.visibility, opacity: cs.opacity,
-            width: Math.round(box.width), height: Math.round(box.height),
-            parentDisplay: btn.parentElement ? win.getComputedStyle(btn.parentElement).display : null,
-            parentOverflow: btn.parentElement ? win.getComputedStyle(btn.parentElement).overflow : null,
-          });
-        }
-      });
-    }
-  } catch {}
-
-
   doc.querySelectorAll('[data-wallet-credential-btn]').forEach((button: any) => {
     button.onclick = (event: Event) => {
       event.stopPropagation();
@@ -1032,8 +974,6 @@ function bindWalletView(doc: Document): void {
       if (!walletId) return;
       if (kind === 'currency') {
         repository.updateWallet(walletId, (wallet) => { wallet.balance.currency = value as WalletCurrency; });
-      } else if (kind === 'catalog') {
-        repository.updateWallet(walletId, (wallet) => { wallet.catalogProvider = value || null; });
       } else if (kind === 'adapter') {
         repository.updateWallet(walletId, (wallet) => { wallet.balance.adapter = value || null; });
       } else if (kind === 'credential') {
@@ -1121,7 +1061,7 @@ function bindWalletView(doc: Document): void {
     (bindWalletView as any)._outsideBound = true;
     doc.addEventListener('click', (event: any) => {
       const target = event.target as HTMLElement;
-      if (!target?.closest?.('[data-wallet-dropdown]') && !target?.closest?.('[data-wallet-currency-btn]') && !target?.closest?.('[data-wallet-catalog-btn]') && !target?.closest?.('[data-wallet-credential-btn]') && !target?.closest?.('[data-wallet-adapter-btn]') && !target?.closest?.('[data-wallet-more-btn]')) {
+      if (!target?.closest?.('[data-wallet-dropdown]') && !target?.closest?.('[data-wallet-currency-btn]') && !target?.closest?.('[data-wallet-credential-btn]') && !target?.closest?.('[data-wallet-adapter-btn]') && !target?.closest?.('[data-wallet-more-btn]')) {
         closeDropdowns();
       }
     });

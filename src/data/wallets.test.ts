@@ -135,7 +135,7 @@ describe('钱包数据', () => {
     })).toBeNull();
   });
 
-  it('价格来源只保留第一方模型厂商', () => {
+  it('目录清单只收厂商自营目录，不含聚合渠道', () => {
     expect(defaultCatalogProvider('deepseek')).toBe('deepseek');
     expect(defaultCatalogProvider('openai')).toBe('openai');
     expect(defaultCatalogProvider('openrouter')).toBeNull();
@@ -145,6 +145,13 @@ describe('钱包数据', () => {
     expect(isFirstPartyCatalogProvider('openrouter')).toBe(false);
     expect(isFirstPartyCatalogProvider('fireworks-ai')).toBe(false);
     expect(isFirstPartyCatalogProvider('anthropic')).toBe(true);
+    // 国内主流厂商自营目录都在清单里（价格同步按全部厂商目录匹配）
+    expect(isFirstPartyCatalogProvider('tencent-tokenhub')).toBe(true);
+    expect(isFirstPartyCatalogProvider('alibaba-cn')).toBe(true);
+    expect(isFirstPartyCatalogProvider('volcengine')).toBe(true);
+    expect(isFirstPartyCatalogProvider('zhipuai')).toBe(true);
+    expect(isFirstPartyCatalogProvider('moonshotai-cn')).toBe(true);
+    expect(isFirstPartyCatalogProvider('siliconflow-cn')).toBe(false);
 
     const settings = defaultSettings();
     const wallet = createWalletFromConnection({

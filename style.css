@@ -679,7 +679,6 @@
 #aus-panel .aus-wallet-pill-label { flex: 0 0 auto; color: var(--ds-text-3); }
 #aus-panel .aus-wallet-pill-value { min-width: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 #aus-panel .aus-wallet-pill-icon { flex: 0 0 auto; display: inline-flex; color: var(--ds-text-2); }
-#aus-panel .aus-wallet-catalog-picker { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 1 auto; min-width: 0; }
 #aus-panel .aus-wallet-pill-note { max-width: 190px; font-size: var(--aus-fs-xs); color: var(--ds-text-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #aus-panel .aus-wallet-pill-note.is-warn { color: var(--ds-red); }
 #aus-panel .aus-wallet-adapter-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -913,7 +912,6 @@
      被挤到第二、第三行右对齐，看着像三根散落的胶囊 */
   #aus-panel .aus-wallet-sec-head.is-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-sec-actions { margin-left: 0; justify-content: flex-start; gap: 6px; }
-  #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-catalog-picker { align-items: flex-start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-pill-note { text-align: left; }
 }
 @container ausbody (max-width: 760px) {
@@ -954,7 +952,6 @@
      被挤到第二、第三行右对齐，看着像三根散落的胶囊 */
   #aus-panel .aus-wallet-sec-head.is-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-sec-actions { margin-left: 0; justify-content: flex-start; gap: 6px; }
-  #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-catalog-picker { align-items: flex-start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-pill-note { text-align: left; }
 }
 
@@ -1008,33 +1005,6 @@
 }
 #aus-wallet [data-wallet-dropdown] {
   z-index: 120 !important;
-}
-/* 价格来源胶囊：兜底可见性。
-   曾有部分移动端反馈该入口整块消失（同一份数据在别的设备正常），
-   排查后按钮本身是无条件渲染的，因此这里用 !important 兜住
-   display / flex-shrink / visibility / opacity——无论宿主、第三方扩展样式
-   还是极端窄屏布局把它压掉，都保证这颗胶囊仍然可见、且不会被压成 0 宽。 */
-#aus-wallet .aus-wallet-catalog-picker {
-  flex: 0 0 auto !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-}
-#aus-wallet .aus-wallet-catalog-btn {
-  display: inline-flex !important;
-  align-items: center;
-  flex: 0 0 auto !important;
-  min-height: 30px;
-  max-width: 100%;
-  box-sizing: border-box;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
-#aus-wallet .aus-wallet-catalog-btn > span {
-  flex: 0 0 auto;
-}
-#aus-wallet .aus-wallet-catalog-btn > span:nth-child(3) {
-  flex: 0 1 auto;
-  min-width: 0;
 }
 /* 表格：全宽横向滚动，不做首列粘性（避免与 ds-card 灰底形成白/灰切割，图1底色问题） */
 #aus-model-summary { background: transparent; }

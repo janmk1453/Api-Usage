@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { state } from '../store/index';
 import { defaultSettings } from '../types/settings';
 import { createWalletFromConnection, observeModel } from '../data/wallets';
-import { defaultCatalogProvider } from '../types/wallet';
 import { buildSyncPlan, syncPricingFromModelsDev } from './pricing-sync';
 
 function catalogWithPrice(input: number, cacheRead = 0.2, output = 2) {
@@ -55,7 +54,6 @@ describe('钱包价格同步（模糊匹配写入）', () => {
       credentialId: null,
       credentialLabel: null,
     }, state.settings, 1000)!;
-    wallet.catalogProvider = defaultCatalogProvider('deepseek');
     observeModel(wallet, 'relay-model', 1000);
     state.wallets = [wallet];
     state.walletIgnored = [];
@@ -145,22 +143,23 @@ describe('钱包价格同步（模糊匹配写入）', () => {
     expect(row?.changed).toBe(false);
   });
 
-  it('没有选择价格来源的钱包不参与同步，也不会联网拉目录', async () => {
+  it('钱包里没有任何已识别模型时不联网拉目录', async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
-    currentWallet().catalogProvider = null;
+    currentWallet().models = [];
 
     const plan = await syncPricingFromModelsDev({ silent: true, force: true });
     expect(plan).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('只要钱包选了价格来源就同步，不再依赖任何全局开关', async () => {
+  it('钱包里识别到模型就同步：价格来源已删除，也没有任何全局开关', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => catalogWithPrice(1),
     }));
     const plan = await syncPricingFromModelsDev({ silent: true, force: true });
+    expect(plan?.providerLabel).toBe('全部厂商目录');
     expect(plan?.summary.matched).toBe(1);
     expect(currentWallet().models[0].price.priceConfigured).toBe(true);
   });
@@ -193,15 +192,18 @@ describe('钱包价格同步（模糊匹配写入）', () => {
     expect(find('gpt-4o')).toMatchObject({ catalogModel: 'gpt-4o', provider: 'openai', action: 'write', changed: true });
     expect(find('claude-sonnet-4-5')).toMatchObject({ catalogModel: 'claude-sonnet-4-5', provider: 'anthropic', action: 'write' });
     expect(find('deepseek-flash/rewrite4-27B')).toMatchObject({ catalogModel: 'deepseek-flash', provider: 'deepseek', action: 'write' });
-    // 目录模型数按去重后的全池算，不再只看钱包自己的价格来源
+    // 目录模型数按去重后的全池算
     expect(plan.summary.catalogModels).toBe(5);
     expect(plan.summary.matched).toBe(4);
+    expect(plan.providerLabel).toBe('全部厂商目录');
+    expect(plan.catalogProviders).toEqual(['deepseek', 'openai', 'anthropic']);
   });
 
-  it('跨供应商只接受高置信匹配：完整模型名可写，弱模糊不写', () => {
+  it('跨厂商模糊统一按 0.85 阈值接受，版本冲突照旧拒绝', () => {
     const wallet = currentWallet();
     observeModel(wallet, 'gpt-4o', 1000);
     observeModel(wallet, 'gemini-3.1-pro-preview', 1000);
+    observeModel(wallet, 'gemini-4-pro', 1000);
     const catalog = {
       deepseek: { models: { 'relay-model': { cost: { input: 1, output: 2, cache_read: 0.2 } } } },
       openai: { models: { 'gpt-4o': { cost: { input: 2.5, output: 10 } } } },
@@ -211,10 +213,14 @@ describe('钱包价格同步（模糊匹配写入）', () => {
     const plan = buildSyncPlan(catalog);
     const gpt = plan.rows.find((row) => row.localModel === 'gpt-4o');
     expect(gpt).toMatchObject({ catalogModel: 'gpt-4o', provider: 'openai', action: 'write' });
-    // 90% 的中性后缀匹配跨到 Google 目录，低于跨供应商门槛 → 不写价
+    // 90% 的中性后缀（-preview）达到 0.85 阈值 → 写价
     const gemini = plan.rows.find((row) => row.localModel === 'gemini-3.1-pro-preview');
-    expect(gemini?.action).toBe('unmatched');
-    expect(gemini?.catalogModel).toBeNull();
+    expect(gemini).toMatchObject({ catalogModel: 'gemini-3.1-pro', provider: 'google' });
+    expect(gemini?.action).toBe('write');
+    // 版本号不同（4 vs 3.1）属于不同模型，仍然拒绝
+    const conflict = plan.rows.find((row) => row.localModel === 'gemini-4-pro');
+    expect(conflict?.action).toBe('unmatched');
+    expect(conflict?.catalogModel).toBeNull();
   });
 
   it('同步后 model.priceMatch 记录实际命中的供应商', async () => {
@@ -232,5 +238,43 @@ describe('钱包价格同步（模糊匹配写入）', () => {
     expect(model.price.priceConfigured).toBe(true);
     // 输入 2.5 USD / 百万 × 汇率 7 = 17.5；输出 10 × 7 = 70
     expect(model.price.offpeak).toMatchObject({ miss: 17.5, output: 70 });
+  });
+
+  it('同一个模型在多厂商目录都登记时，取清单里优先级最高的官方直营价', () => {
+    const wallet = currentWallet();
+    observeModel(wallet, 'glm-5.4', 1000);
+    const catalog = {
+      zhipuai: { models: { 'glm-5.4': { cost: { input: 1, output: 2, cache_read: 0.1 } } } },
+      zai: { models: { 'glm-5.4': { cost: { input: 2, output: 4, cache_read: 0.2 } } } },
+      'alibaba-cn': { models: { 'ZHIPU/GLM-5.4': { cost: { input: 9, output: 9, cache_read: 9 } } } },
+    };
+
+    const plan = buildSyncPlan(catalog);
+    const row = plan.rows.find((item) => item.localModel === 'glm-5.4')!;
+    // 云平台的包装名归一化后与官方名同一组，不合并会互相判成歧义
+    expect(row).toMatchObject({ catalogModel: 'glm-5.4', provider: 'zhipuai', action: 'write', ambiguous: false });
+    // 1 USD / 2 USD / 9 USD 三家都登记了，取最靠前的智谱官方价：× 汇率 7
+    expect(row.next).toMatchObject({ miss: 7, output: 14 });
+    expect(plan.summary.ambiguous).toBe(0);
+  });
+
+  it('目录覆盖腾讯混元、阿里百炼、字节豆包等国内主流厂商', () => {
+    const wallet = currentWallet();
+    observeModel(wallet, 'hy4', 1000);
+    observeModel(wallet, 'qwen-max', 1000);
+    observeModel(wallet, 'doubao-seed-2-0-pro-260215', 1000);
+    const catalog = {
+      'tencent-tokenhub': { models: { hy4: { cost: { input: 1, output: 2 } } } },
+      'alibaba-cn': { models: { 'qwen-max': { cost: { input: 3, output: 6 } } } },
+      volcengine: { models: { 'doubao-seed-2-0-pro-260215': { cost: { input: 4, output: 8 } } } },
+    };
+
+    const plan = buildSyncPlan(catalog);
+    const find = (name: string) => plan.rows.find((row) => row.localModel === name);
+    expect(find('hy4')).toMatchObject({ provider: 'tencent-tokenhub', action: 'write' });
+    expect(find('qwen-max')).toMatchObject({ provider: 'alibaba-cn', action: 'write' });
+    expect(find('doubao-seed-2-0-pro-260215')).toMatchObject({ provider: 'volcengine', action: 'write' });
+    // 钱包里原有的 relay-model 不在这个目录里，所以是 4 行、3 个命中
+    expect(plan.summary.matched).toBe(3);
   });
 });
