@@ -3,7 +3,7 @@ import { i as state } from "./store-NBl_hgTZ.js";
 import { a as HIDDEN_PRICING_MODELS, d as PRICING_SYNC_SOURCE, l as PRICING, u as PRICING_SYNC_FALLBACK } from "./pricing-Bc-qEvy8.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { g as normalizeModel, p as isDeepSeekOfficialModel, t as repository, v as cloneWallet } from "./repository-DQzcy9_C.js";
+import { A as WALLET_CATALOG_PROVIDERS, g as normalizeModel, p as isDeepSeekOfficialModel, t as repository, v as cloneWallet } from "./repository-BSHOF-9I.js";
 import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
 /** 已知同义模型名（仅做等价加分，不强绑）：归一化后仍不同但确为同一模型的写法 */
 var MODEL_ALIAS_HINTS = {
@@ -28,22 +28,17 @@ var NEUTRAL_SUFFIX_TOKENS = /* @__PURE__ */ new Set([
 	"exp",
 	"online"
 ]);
+/** 变体缓存：目录里有上千条模型名，同一串会被反复归一化 */
+var VARIANT_CACHE_LIMIT = 2e4;
+var variantCache = /* @__PURE__ */ new Map();
 var DATE_SUFFIX_8 = /-\d{8}$/;
 var DATE_SUFFIX_DASHED = /-\d{4}-\d{2}-\d{2}$/;
 var DATE_SUFFIX_4 = /-\d{4}$/;
 var VERSION_SUFFIX = /-v\d+:\d+$/;
-/**
-* 归一化模型名：只保留字母数字与连字符。
-* 依次做：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
-* 去版本后缀 → **把中文等非 ASCII 段与一切分隔符（. _ 空格 , : – — 等）统一成 "-"**
-* → 去日期后缀 → 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
-* 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空字符串，由调用方判为不可匹配。
-*/
-function normalizeModelName(raw) {
-	let key = String(raw ?? "").trim().normalize("NFKC").toLowerCase();
+/** 把已切好的片段压成只含字母数字与连字符的键 */
+function normalizeKey(raw) {
+	let key = raw;
 	if (!key) return "";
-	key = key.replace(/^\[[^\]]*\]\s*/, "");
-	key = key.split("/").pop() || key;
 	key = key.replace(/:(?:free|nitro|beta|extended|online)$/, "");
 	key = key.replace(VERSION_SUFFIX, "");
 	key = key.replace(/[^a-z0-9]+/g, "-");
@@ -52,8 +47,41 @@ function normalizeModelName(raw) {
 	key = key.replace(DATE_SUFFIX_4, "");
 	key = key.replace(/^deepseek-ai-/, "");
 	key = key.replace(/-latest$/, "");
-	key = key.replace(/-+/g, "-").replace(/^-|-$/g, "");
-	return key;
+	return key.replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+/**
+* 归一化模型名的**全部候选写法**（首个是主写法，供 normalizeModelName 使用）。
+* 主写法：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
+* 去版本后缀 → 把中文等非 ASCII 段与一切分隔符统一成 "-" → 去日期后缀 →
+* 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
+* 另外补两个候选：
+* ① 首段——本地模型名常写成「模型名/渠道后缀」，如 deepseek-flash/rewrite4-27B，
+*    此时真正的模型名在斜杠**前面**，只取末段会变成 rewrite4-27b 而漏配；
+*    首段太短（如 o1/xxx 里的 o1）不足以当模型名，跳过以免巧合误配；
+* ② 整串——两侧都带信息时还能靠前缀/词元匹配上（斜杠按分隔符压平）。
+* 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空数组，由调用方判为不可匹配。
+*/
+function normalizeModelNameVariants(raw) {
+	const text = String(raw ?? "").trim().normalize("NFKC").toLowerCase();
+	if (!text) return [];
+	const cached = variantCache.get(text);
+	if (cached) return cached;
+	const stripped = text.replace(/^\[[^\]]*\]\s*/, "");
+	const segments = stripped.split("/").map((part) => part.trim()).filter(Boolean);
+	const variants = [];
+	const push = (part) => {
+		const key = normalizeKey(part);
+		if (key && !variants.includes(key)) variants.push(key);
+	};
+	push(segments.length ? segments[segments.length - 1] : stripped);
+	if (segments.length > 1) {
+		const head = normalizeKey(segments[0]);
+		if (head && head.replace(/-/g, "").length >= 4) push(head);
+		push(stripped);
+	}
+	if (variantCache.size >= VARIANT_CACHE_LIMIT) variantCache.clear();
+	variantCache.set(text, variants);
+	return variants;
 }
 function numericTokens(value) {
 	return value.split("-").filter((token) => /^\d+$/.test(token) || /^v\d+$/.test(token));
@@ -102,20 +130,11 @@ function aliasEquivalent(a, b) {
 	const reverse = MODEL_ALIAS_HINTS[b];
 	return !!reverse && reverse.includes(a);
 }
-/**
-* 计算单对模型名相似度。
-* 返回 score 与判定原因，score 已包含版本/变体惩罚。
-*/
-function scoreModelName(local, catalog) {
-	const a = normalizeModelName(local);
-	const b = normalizeModelName(catalog);
+/** 计算单对（已归一化）名字的相似度，score 已包含版本/变体惩罚 */
+function scoreNormalizedPair(a, b) {
 	if (!a || !b) return {
 		score: 0,
 		reason: "fuzzy"
-	};
-	if (String(local).trim().toLowerCase() === String(catalog).trim().toLowerCase()) return {
-		score: 1,
-		reason: "exact"
 	};
 	if (a === b) return {
 		score: 1,
@@ -165,6 +184,36 @@ function scoreModelName(local, catalog) {
 		reason
 	};
 }
+/**
+* 计算单对模型名相似度。
+* 双方都可能带「模型名/渠道后缀」这类斜杠写法，故取全部候选变体里分数最高的一对：
+* deepseek-flash/rewrite4-27B 的候选包含 deepseek-flash，能直接对上目录同名模型。
+* 返回 score 与判定原因，score 已包含版本/变体惩罚。
+*/
+function scoreModelName(local, catalog) {
+	const rawLocal = String(local ?? "").trim();
+	const rawCatalog = String(catalog ?? "").trim();
+	if (!rawLocal || !rawCatalog) return {
+		score: 0,
+		reason: "fuzzy"
+	};
+	if (rawLocal.toLowerCase() === rawCatalog.toLowerCase()) return {
+		score: 1,
+		reason: "exact"
+	};
+	const left = normalizeModelNameVariants(rawLocal);
+	const right = normalizeModelNameVariants(rawCatalog);
+	let best = {
+		score: 0,
+		reason: "fuzzy"
+	};
+	for (const a of left) for (const b of right) {
+		const pair = scoreNormalizedPair(a, b);
+		if (pair.score > best.score) best = pair;
+		if (best.score >= 1) return best;
+	}
+	return best;
+}
 /** 对给定本地模型名，在目录模型名列表中排序候选项 */
 function rankModelCandidates(local, catalogModels, limit = 5) {
 	const rows = [];
@@ -202,6 +251,7 @@ var pricing_sync_exports = /* @__PURE__ */ __exportAll({
 	SYNCED_MARK_VERSION: () => 2,
 	applySyncPlan: () => applySyncPlan,
 	buildSyncPlan: () => buildSyncPlan,
+	catalogProviderLabel: () => catalogProviderLabel,
 	fetchModelsDevCatalog: () => fetchModelsDevCatalog,
 	hasSyncableWallet: () => hasSyncableWallet,
 	isSyncedCustomModel: () => isSyncedCustomModel,
@@ -309,7 +359,8 @@ function buildProviderPrices(catalog, providerId, rate) {
 	}
 	return out;
 }
-function providerLabel(providerId) {
+/** 供应商 id → 展示名（预览里用来标注这条价格来自哪家目录） */
+function catalogProviderLabel(providerId) {
 	return {
 		deepseek: "DeepSeek",
 		openai: "OpenAI",
@@ -323,9 +374,24 @@ function providerLabel(providerId) {
 		cohere: "Cohere"
 	}[providerId] || providerId;
 }
+/** 目录 → 全部第一方供应商的价格池（providerOverride 时只取指定供应商） */
+function buildCatalogPool(catalog, rate, providerOverride) {
+	const providerIds = providerOverride ? [providerOverride] : WALLET_CATALOG_PROVIDERS.map((item) => item.id);
+	const pool = [];
+	for (const providerId of providerIds) for (const price of buildProviderPrices(catalog, providerId, rate)) pool.push({
+		...price,
+		provider: providerId
+	});
+	return pool;
+}
 /**
-* 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在供应商目录中找对应价格。
+* 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在目录中找对应价格。
 * 不新增模型（历史 bug：add-missing 会把整个供应商目录灌进钱包）。
+*
+* 匹配范围是**全部第一方供应商目录**：同一个钱包里混有 DeepSeek / OpenAI / Anthropic
+* 等不同厂商的模型时，一次同步就能全部对上。钱包自己的「价格来源」只决定它是否参与
+* 同步，并在同名模型跨供应商出现时优先生效；跨到别家目录的命中要求更高置信度
+* （MODEL_MATCH_CROSS_PROVIDER_ACCEPT），避免只靠「像」就套用别家价格。
 */
 function buildSyncPlan(catalog, opts = {}) {
 	const rate = getWalletExchangeRate() || 7.2;
@@ -352,30 +418,74 @@ function buildSyncPlan(catalog, opts = {}) {
 		skipped: 0
 	};
 	const providers = /* @__PURE__ */ new Set();
+	let pool = null;
+	let names = [];
+	let byName = /* @__PURE__ */ new Map();
+	let namesByProvider = /* @__PURE__ */ new Map();
+	const ensurePool = () => {
+		if (pool) return pool;
+		pool = buildCatalogPool(catalog, rate, opts.providerOverride || null);
+		byName = /* @__PURE__ */ new Map();
+		namesByProvider = /* @__PURE__ */ new Map();
+		for (const entry of pool) {
+			const list = byName.get(entry.catalogModel);
+			if (list) list.push(entry);
+			else byName.set(entry.catalogModel, [entry]);
+			const providerNames = namesByProvider.get(entry.provider) || [];
+			if (!providerNames.includes(entry.catalogModel)) providerNames.push(entry.catalogModel);
+			namesByProvider.set(entry.provider, providerNames);
+		}
+		names = Array.from(byName.keys());
+		return pool;
+	};
+	const pickEntry = (catalogModel, preferred) => {
+		const list = byName.get(catalogModel);
+		if (!list || !list.length) return null;
+		return list.find((item) => item.provider === preferred) || list[0];
+	};
+	/** 先在本钱包的价格来源里匹配；跨到别家只接受高置信命中，避免靠「像」套错价 */
+	const resolveMatch = (localName, preferred) => {
+		const global = matchModelName(localName, names);
+		const sameNames = namesByProvider.get(preferred) || [];
+		const same = sameNames.length ? matchModelName(localName, sameNames) : null;
+		if (global.best) {
+			const entry = pickEntry(global.best.model, preferred);
+			if ((!(!!entry && entry.provider !== preferred && !opts.providerOverride) || global.best.score >= .95) && (!same || !same.best || global.best.score > same.best.score)) return {
+				matched: global,
+				entry
+			};
+		}
+		if (same && same.best) return {
+			matched: same,
+			entry: pickEntry(same.best.model, preferred)
+		};
+		return {
+			matched: null,
+			entry: null
+		};
+	};
 	for (const wallet of wallets) {
-		const provider = opts.providerOverride || wallet.catalogProvider;
-		if (!provider) continue;
-		const prices = buildProviderPrices(catalog, provider, rate);
-		if (!prices.length) continue;
+		const preferred = opts.providerOverride || wallet.catalogProvider;
+		if (!preferred) continue;
+		ensurePool();
+		if (!names.length) continue;
 		summary.wallets += 1;
-		summary.catalogModels += prices.length;
-		providers.add(provider);
-		const catalogModels = prices.map((item) => item.catalogModel);
-		const byModel = new Map(prices.map((item) => [item.catalogModel, item]));
+		summary.catalogModels = names.length;
+		providers.add(preferred);
 		for (const model of wallet.models) {
 			const localName = String(model.model || model.sourceModel || "").trim();
 			if (!localName) continue;
-			const matched = matchModelName(localName, catalogModels);
+			const { matched, entry } = resolveMatch(localName, preferred);
 			const base = {
 				key: wallet.id + "|" + model.id,
 				walletId: wallet.id,
 				walletName: wallet.name,
-				provider,
+				provider: entry?.provider || preferred,
 				modelId: model.id,
 				localModel: localName,
 				locked: model.locked === true
 			};
-			if (!matched.best) {
+			if (!matched || !matched.best || !entry) {
 				summary.unmatched += 1;
 				rows.push({
 					...base,
@@ -392,7 +502,7 @@ function buildSyncPlan(catalog, opts = {}) {
 				});
 				continue;
 			}
-			const price = byModel.get(matched.best.model);
+			const price = entry;
 			const ambiguous = matched.ambiguous;
 			const usePeakPricing = model.price.usePeakPricing === true;
 			const next = { ...price.offpeak };
@@ -431,7 +541,7 @@ function buildSyncPlan(catalog, opts = {}) {
 	const provider = Array.from(providers)[0] || "";
 	return {
 		provider,
-		providerLabel: providers.size === 1 ? providerLabel(provider) : providers.size > 1 ? "多供应商" : "",
+		providerLabel: providers.size === 1 ? catalogProviderLabel(provider) : providers.size > 1 ? "多供应商" : "",
 		mode,
 		rate,
 		createdAt: Date.now(),
@@ -610,7 +720,7 @@ function walletSyncStatus(wallet) {
 		synced
 	};
 	return {
-		label: providerLabel(wallet.catalogProvider) + (synced ? " · 已同步 " + synced : ""),
+		label: catalogProviderLabel(wallet.catalogProvider) + (synced ? " · 已同步 " + synced : ""),
 		pending,
 		synced
 	};
@@ -672,7 +782,7 @@ async function markLegacySyncedModels(opts) {
 			globalThis.ApiUsageStat?.refreshUI?.();
 		} catch {}
 		if (!opts?.skipRerender) try {
-			const { renderSettings } = await import("./settings-BOk1HdPZ.js").then((n) => n.n);
+			const { renderSettings } = await import("./settings-rGDEwgi8.js").then((n) => n.n);
 			const doc = window.parent?.document ?? document;
 			if (doc?.getElementById("aus-settings")) renderSettings(doc);
 		} catch {}
@@ -687,4 +797,4 @@ async function markLegacySyncedModels(opts) {
 	};
 }
 //#endregion
-export { pricing_sync_exports as a, walletSyncStatus as c, isSyncedCustomModel as i, buildSyncPlan as n, removeSyncedModels as o, fetchModelsDevCatalog as r, syncPricingFromModelsDev as s, applySyncPlan as t };
+export { isSyncedCustomModel as a, syncPricingFromModelsDev as c, fetchModelsDevCatalog as i, walletSyncStatus as l, buildSyncPlan as n, pricing_sync_exports as o, catalogProviderLabel as r, removeSyncedModels as s, applySyncPlan as t };

@@ -15,7 +15,7 @@ import { generateDebugBatch } from '../services/debug';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
 import { getDisplayCurrency } from '../services/currency';
 import { getPricing as resolvePricing } from '../services/pricing';
-import { syncPricingFromModelsDev, buildSyncPlan, fetchModelsDevCatalog, removeSyncedModels, isSyncedCustomModel } from '../services/pricing-sync';
+import { syncPricingFromModelsDev, buildSyncPlan, catalogProviderLabel, fetchModelsDevCatalog, removeSyncedModels, isSyncedCustomModel } from '../services/pricing-sync';
 import { fetchLiveRate } from '../services/currency';
 import { toast } from '../utils/logger';
 import { repository } from '../data/repository';
@@ -658,8 +658,8 @@ export function renderSettings(doc: Document) {
         previewHost.innerHTML = '<div style="font-weight:600;margin-bottom:6px;">匹配 ' + summary.matched
           + '（精确 ' + summary.exact + ' / 模糊 ' + summary.fuzzy + (summary.ambiguous ? ' / 歧义 ' + summary.ambiguous : '')
           + '）· 未匹配 ' + summary.unmatched + ' · 将写入 ' + summary.write + ' · 将更新 ' + summary.update + ' · 跳过 ' + summary.skipped + '</div>'
-          + rows.map((row) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.localModel) + '">' + esc(row.localModel) + '</span><span style="color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.catalogModel || '') + '">' + esc(row.catalogModel || '') + '</span><span>' + Math.round(row.score * 100) + '%</span></div>').join('')
-          + '<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;">按钱包已识别模型模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>';
+          + rows.map((row) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.localModel) + '">' + esc(row.localModel) + '</span><span style="color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;" title="' + esc(row.catalogModel ? row.catalogModel + ' · ' + catalogProviderLabel(row.provider) : '') + '">' + esc(row.catalogModel ? row.catalogModel + ' · ' + catalogProviderLabel(row.provider) : '') + '</span><span>' + Math.round(row.score * 100) + '%</span></div>').join('')
+          + '<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;">按钱包已识别模型在全部厂商目录中模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>';
       } catch (e: any) { previewHost.style.display = 'block'; previewHost.textContent = '预览失败：' + (e?.message || e); }
       finally { previewBtn.textContent = '预览'; (previewBtn as any).disabled = false; }
     };

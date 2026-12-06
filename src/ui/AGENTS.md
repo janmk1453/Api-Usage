@@ -115,7 +115,9 @@
 - **旧价同名校验**（一次迁移）：旧热 / 冷记录按当前钱包规则为 `unpriced` 且任意未忽略钱包有完全同名价格时，写入 `legacyPricingWalletId/legacyPricingModel` 并按该钱包价重算（`pricingSource='legacy-match'`）；新请求不带该标记。
 - **待定价重算**：保存模型价、改峰谷 / 周末规则或同步价格后必须调 `repository.recalcWallet(walletId)`（热 + 冷 + 累计费用一起修正）。
 - **models.dev 同步**：钱包 `catalogProvider` 是唯一开关；价格来源只展示第一方厂商（DeepSeek / OpenAI / Anthropic / Google / Mistral / xAI / Moonshot AI / Z.AI / MiniMax / Cohere），不展示 OpenRouter / Groq / SiliconFlow / Fireworks 等聚合渠道（旧第三方来源标准化为 `null`）；模式 `add-missing / overwrite-unlocked / overwrite-all`，锁定规则只允许全部覆盖模式修改；关闭同步会移除未锁定同步价并重算。**免责口径**：价格来源与模型同步必须写明不对 models.dev 数据中的商业化中转站负责，且不构成推荐或商业关系。
-- **模型匹配**（`services/model-match.ts`）：只写已有模型价格、**不新增模型**；归一化后按相似度打分，完全相等 1.0、别名等价 0.99。阈值 `MODEL_MATCH_ACCEPT = 0.85`、`MODEL_MATCH_AMBIGUITY_GAP = 0.05` **一律不降**（`mini/lite/pro` 与数字版本必须重罚，宁可漏配不可错配）；纯中文名剥完为空则判不可匹配。预览文案由 `ui/wallet-sync-preview.ts` 渲染。
+- **模型匹配**（`services/model-match.ts`）：只写已有模型价格、**不新增模型**；归一化后按相似度打分，完全相等 1.0、别名等价 0.99。阈值 `MODEL_MATCH_ACCEPT = 0.85`、`MODEL_MATCH_AMBIGUITY_GAP = 0.05` **一律不降**（`mini/lite/pro` 与数字版本必须重罚，宁可漏配不可错配）；纯中文名剥完为空则判不可匹配。
+  - **匹配范围是全部第一方供应商目录**（`WALLET_CATALOG_PROVIDERS` 那 10 家），一个钱包里混有 DeepSeek / OpenAI / Anthropic 等不同厂商的模型时一次同步全部对上；钱包自己的 `catalogProvider` 只决定是否参与同步，并在同名模型跨供应商出现时优先。跨到别家目录的命中要求 `MODEL_MATCH_CROSS_PROVIDER_ACCEPT = 0.95`（模糊 90% 这类不算），同分时留在本供应商。
+  - **归一化支持斜杠分段变体**（`normalizeModelNameVariants`）：主写法仍取路径末段，另补「首段」与「整串」——本地名常写成 `模型名/渠道后缀`（如 `deepseek-flash/rewrite4-27B`），真正的模型名在斜杠**前面**；首段归一化后不足 4 个字符（如 `o1/xxx`）不参与，避免巧合误配。预览文案由 `ui/wallet-sync-preview.ts` 渲染。
 - **忽略与恢复**：删除钱包 = 加 `walletIgnored`，之后不自动重建、不参与余额合计，历史仍保留 `walletId`；钱包页可恢复。红色 ✕ 一次误点就会让钱包从视图里消失，所以第一次点击只切「确认」态（按钮变宽显示「确认」，`IGNORE_CONFIRM_MS = 5000` 后自动还原），第二次才落库。
 - **密钥隐私**：普通官方接口只记录酒馆密钥条目编号、标签、掩码末三位；反向代理 `proxy_password` 与 `custom_include_headers` 不读不存，按「未识别密钥」处理。**对外文案口径**：酒馆密钥只写「编号、备注、掩码末三位」，用户主动填入的校准密钥才写「实际可用密钥」，任何地方都不得称 XOR 是安全加密。
 - **响应式**：汇总卡所有宽度保持一行三列（只压字号间距）；钱包卡用边框面板、**不嵌套 `.ds-card`**；专用响应式网格必须能覆盖通用网格，否则窄屏会按桌面三栏计算并裁切。

@@ -8,6 +8,7 @@ import { vendorIconSvg } from './vendor-icons';
 import {
   applySyncPlan,
   buildSyncPlan,
+  catalogProviderLabel,
   fetchModelsDevCatalog,
   type SyncMode,
   type SyncPlan,
@@ -132,7 +133,8 @@ export async function openWalletSyncPreview(options: { walletId?: string; onDone
       '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">'
       + '<div style="display:flex;align-items:center;gap:6px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);">'
       + (providerVendor ? '<span style="width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:' + providerVendor.color + ';color:#fff;font-size:10px;font-weight:700;">' + (vendorIconSvg(providerVendor.id, 12) || esc(providerVendor.mark)) + '</span>' : '')
-      + '供应商 <b style="color:var(--ds-text);">' + esc(plan.providerLabel || '未选择') + '</b></div>'
+      + '价格来源 <b style="color:var(--ds-text);">' + esc(plan.providerLabel || '未选择') + '</b>'
+      + '<span style="color:var(--ds-text-3);">· 匹配全部厂商目录</span></div>'
       + '<div style="display:flex;gap:4px;margin-left:auto;">'
       + MODE_LABELS.map((item) => '<button data-sync-mode="' + item.id + '" style="padding:5px 10px;border:1px solid ' + (mode === item.id ? 'var(--ds-black)' : 'var(--ds-border)') + ';border-radius:999px;background:' + (mode === item.id ? 'var(--ds-black)' : 'var(--ds-card)') + ';color:' + (mode === item.id ? 'var(--ds-black-text)' : 'var(--ds-text)') + ';font-size:var(--aus-fs-sm);cursor:pointer;">' + item.label + '</button>').join('')
       + '</div>'
@@ -142,7 +144,7 @@ export async function openWalletSyncPreview(options: { walletId?: string; onDone
       + '<label style="display:flex;align-items:center;gap:5px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);cursor:pointer;"><input type="checkbox" class="aus-checkbox" data-sync-only-changed="1" ' + (onlyChanged ? 'checked' : '') + ' /> 仅看变化</label>'
       + '</div>'
       + '<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);line-height:1.7;">'
-      + '按钱包里已识别的模型名，在目录中用模糊匹配找到对应价格后写入该模型（不会新增模型）。'
+      + '按钱包里已识别的模型名，在全部厂商目录中模糊匹配后写入该模型（不会新增模型）；同一模型跨厂商出现时优先用钱包的价格来源。'
       + ' 匹配 ' + plan.summary.matched + ' · 精确 ' + plan.summary.exact + ' · 模糊 ' + plan.summary.fuzzy
       + (plan.summary.ambiguous ? ' · 歧义 ' + plan.summary.ambiguous : '')
       + ' · 未匹配 ' + plan.summary.unmatched + ' · 单位 ' + getDisplayCurrency().code + '/百万 tokens'
@@ -161,7 +163,7 @@ export async function openWalletSyncPreview(options: { walletId?: string; onDone
             + '<td style="padding:6px;"><input type="checkbox" class="aus-checkbox" data-sync-row="' + esc(row.key) + '" ' + (checked ? 'checked' : '') + ' ' + (row.changed ? '' : 'disabled') + ' /></td>'
             + '<td style="padding:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(row.localModel) + '">' + esc(row.localModel) + '</td>'
             + '<td style="padding:6px;white-space:nowrap;">' + scoreLabel(row) + '</td>'
-            + '<td style="padding:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-text-2);" title="' + esc(row.catalogModel || '') + '">' + esc(row.catalogModel || '—') + '</td>'
+            + '<td style="padding:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-text-2);" title="' + esc(row.catalogModel ? row.catalogModel + ' · ' + catalogProviderLabel(row.provider) : '') + '">' + esc(row.catalogModel || '—') + (row.catalogModel ? '<span style="margin-left:5px;color:var(--ds-text-3);font-size:var(--aus-fs-xs);">' + esc(catalogProviderLabel(row.provider)) + '</span>' : '') + '</td>'
             + '<td style="padding:6px;white-space:nowrap;">' + tierText(row) + '</td>'
             + '<td style="padding:6px;white-space:nowrap;">' + actionLabel(row) + '</td>'
             + '</tr>';

@@ -4,13 +4,13 @@ import { a as HIDDEN_PRICING_MODELS, l as PRICING, p as WEBDAV_SYNC_FILE, r as D
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { o as detailStorageStats } from "./detail-store-CqNNEAWB.js";
 import { _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, p as isMigrationBackupKey, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-DQzcy9_C.js";
+import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-BSHOF-9I.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { a as getDisplayCurrency, r as fetchLiveRate } from "./currency-WNr8ECMS.js";
-import { r as recalcAllCosts } from "./interception-C5vwYHF1.js";
-import { i as saveApiKey } from "./balance-DsYy25W5.js";
+import { r as recalcAllCosts } from "./interception-CNGeJPR8.js";
+import { i as saveApiKey } from "./balance-Cd1Jgo9t.js";
 import { t as icon } from "./icons-BBwmzRpr.js";
-import { i as isSyncedCustomModel, n as buildSyncPlan, o as removeSyncedModels, r as fetchModelsDevCatalog, s as syncPricingFromModelsDev } from "./pricing-sync-AcemdDRp.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-DyzCPj2u.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2392,7 +2392,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-DsYy25W5.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-Cd1Jgo9t.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2436,7 +2436,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-DQzcy9_C.js").then((n) => n.n);
+				const { repository } = await import("./repository-BSHOF-9I.js").then((n) => n.n);
 				const { state: st } = await import("./store-NBl_hgTZ.js").then((n) => n.a);
 				await repository.replaceAll({ history: (st.history || []).filter((h) => h._debug !== true) });
 				await repository.recalcAll();
@@ -2591,7 +2591,7 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-AcemdDRp.js").then((n) => n.a).then((m) => m.restartPricingSyncTimer?.());
+						import("./pricing-sync-DyzCPj2u.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 						import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};
@@ -2672,7 +2672,7 @@ function renderSettings(doc) {
 				const summary = plan.summary;
 				const rows = plan.rows.filter((row) => row.catalogModel).slice(0, 8);
 				previewHost.style.display = "block";
-				previewHost.innerHTML = "<div style=\"font-weight:600;margin-bottom:6px;\">匹配 " + summary.matched + "（精确 " + summary.exact + " / 模糊 " + summary.fuzzy + (summary.ambiguous ? " / 歧义 " + summary.ambiguous : "") + "）· 未匹配 " + summary.unmatched + " · 将写入 " + summary.write + " · 将更新 " + summary.update + " · 跳过 " + summary.skipped + "</div>" + rows.map((row) => "<div style=\"display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;\"><span style=\"overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;\" title=\"" + esc(row.localModel) + "\">" + esc(row.localModel) + "</span><span style=\"color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;\" title=\"" + esc(row.catalogModel || "") + "\">" + esc(row.catalogModel || "") + "</span><span>" + Math.round(row.score * 100) + "%</span></div>").join("") + "<div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;\">按钱包已识别模型模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>";
+				previewHost.innerHTML = "<div style=\"font-weight:600;margin-bottom:6px;\">匹配 " + summary.matched + "（精确 " + summary.exact + " / 模糊 " + summary.fuzzy + (summary.ambiguous ? " / 歧义 " + summary.ambiguous : "") + "）· 未匹配 " + summary.unmatched + " · 将写入 " + summary.write + " · 将更新 " + summary.update + " · 跳过 " + summary.skipped + "</div>" + rows.map((row) => "<div style=\"display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;\"><span style=\"overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;\" title=\"" + esc(row.localModel) + "\">" + esc(row.localModel) + "</span><span style=\"color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;\" title=\"" + esc(row.catalogModel ? row.catalogModel + " · " + catalogProviderLabel(row.provider) : "") + "\">" + esc(row.catalogModel ? row.catalogModel + " · " + catalogProviderLabel(row.provider) : "") + "</span><span>" + Math.round(row.score * 100) + "%</span></div>").join("") + "<div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;\">按钱包已识别模型在全部厂商目录中模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>";
 			} catch (e) {
 				previewHost.style.display = "block";
 				previewHost.textContent = "预览失败：" + (e?.message || e);

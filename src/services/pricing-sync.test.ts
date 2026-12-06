@@ -17,6 +17,28 @@ function catalogWithPrice(input: number, cacheRead = 0.2, output = 2) {
   };
 }
 
+function catalogMixed() {
+  return {
+    deepseek: {
+      models: {
+        'deepseek-flash': { cost: { input: 1, cache_read: 0.1, output: 2 } },
+        'relay-model': { cost: { input: 1, output: 2, cache_read: 0.2 } },
+      },
+    },
+    openai: {
+      models: {
+        'gpt-4o': { cost: { input: 2.5, cache_read: 1.25, output: 10 } },
+        'o1': { cost: { input: 15, output: 60 } },
+      },
+    },
+    anthropic: {
+      models: {
+        'claude-sonnet-4-5': { cost: { input: 3, cache_read: 0.3, output: 15 } },
+      },
+    },
+  };
+}
+
 function currentWallet() {
   return state.wallets.find((wallet) => wallet.endpointId === 'sync-endpoint')!;
 }
@@ -157,5 +179,58 @@ describe('钱包价格同步（模糊匹配写入）', () => {
 
     const forced = buildSyncPlan(catalogWithPrice(3), { mode: 'overwrite-all' });
     expect(forced.rows.find((item) => item.localModel === 'relay-model')?.action).toBe('update');
+  });
+
+  it('钱包里混有不同厂商的模型时，一次同步按全部供应商目录匹配', () => {
+    const wallet = currentWallet();
+    observeModel(wallet, 'gpt-4o', 1000);
+    observeModel(wallet, 'claude-sonnet-4-5', 1000);
+    observeModel(wallet, 'deepseek-flash/rewrite4-27B', 1000);
+
+    const plan = buildSyncPlan(catalogMixed());
+    const find = (name: string) => plan.rows.find((row) => row.localModel === name);
+
+    expect(find('gpt-4o')).toMatchObject({ catalogModel: 'gpt-4o', provider: 'openai', action: 'write', changed: true });
+    expect(find('claude-sonnet-4-5')).toMatchObject({ catalogModel: 'claude-sonnet-4-5', provider: 'anthropic', action: 'write' });
+    expect(find('deepseek-flash/rewrite4-27B')).toMatchObject({ catalogModel: 'deepseek-flash', provider: 'deepseek', action: 'write' });
+    // 目录模型数按去重后的全池算，不再只看钱包自己的价格来源
+    expect(plan.summary.catalogModels).toBe(5);
+    expect(plan.summary.matched).toBe(4);
+  });
+
+  it('跨供应商只接受高置信匹配：完整模型名可写，弱模糊不写', () => {
+    const wallet = currentWallet();
+    observeModel(wallet, 'gpt-4o', 1000);
+    observeModel(wallet, 'gemini-3.1-pro-preview', 1000);
+    const catalog = {
+      deepseek: { models: { 'relay-model': { cost: { input: 1, output: 2, cache_read: 0.2 } } } },
+      openai: { models: { 'gpt-4o': { cost: { input: 2.5, output: 10 } } } },
+      google: { models: { 'gemini-3.1-pro': { cost: { input: 1, output: 4 } } } },
+    };
+
+    const plan = buildSyncPlan(catalog);
+    const gpt = plan.rows.find((row) => row.localModel === 'gpt-4o');
+    expect(gpt).toMatchObject({ catalogModel: 'gpt-4o', provider: 'openai', action: 'write' });
+    // 90% 的中性后缀匹配跨到 Google 目录，低于跨供应商门槛 → 不写价
+    const gemini = plan.rows.find((row) => row.localModel === 'gemini-3.1-pro-preview');
+    expect(gemini?.action).toBe('unmatched');
+    expect(gemini?.catalogModel).toBeNull();
+  });
+
+  it('同步后 model.priceMatch 记录实际命中的供应商', async () => {
+    const wallet = currentWallet();
+    observeModel(wallet, 'gpt-4o', 1000);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => catalogMixed(),
+    }));
+
+    await syncPricingFromModelsDev({ silent: true, force: true });
+
+    const model = currentWallet().models.find((item) => item.model === 'gpt-4o')!;
+    expect(model.priceMatch).toMatchObject({ provider: 'openai', catalogModel: 'gpt-4o' });
+    expect(model.price.priceConfigured).toBe(true);
+    // 输入 2.5 USD / 百万 × 汇率 7 = 17.5；输出 10 × 7 = 70
+    expect(model.price.offpeak).toMatchObject({ miss: 17.5, output: 70 });
   });
 });

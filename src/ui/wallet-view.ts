@@ -477,7 +477,7 @@ function renderWalletCard(wallet: WalletConfig, history: any[]): string {
     '    <div class="aus-wallet-sec-actions">',
     renderCatalogPicker(wallet),
     '      <button type="button" class="aus-btn-ghost" data-wallet-sync="1" data-wallet-id="' + esc(wallet.id) + '" title="'
-      + (wallet.catalogProvider ? '按价格来源匹配并写入价格（先预览再确认）' : '先选择价格来源，再同步价格') + '">'
+      + (wallet.catalogProvider ? '按全部厂商目录匹配并写入价格（先预览再确认）' : '先选择价格来源，再同步价格') + '">'
       + icon('refresh', 14) + '同步价格</button>',
     '      <button type="button" class="aus-btn-ghost" data-wallet-toggle-hidden="1" data-wallet-id="' + esc(wallet.id) + '" style="display:' + (hiddenCount ? 'inline-flex' : 'none') + ';">'
       + (showHidden ? '隐藏' : '显示') + ' ' + hiddenCount + ' 个隐藏条目</button>',

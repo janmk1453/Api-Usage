@@ -6,8 +6,8 @@ import { isDeepSeekOfficialModel, normalizeModel } from './pricing';
 import { log, toast } from '../utils/logger';
 import { repository } from '../data/repository';
 import { cloneWallet } from '../data/wallets';
-import { MODEL_MATCH_ACCEPT, matchModelName } from './model-match';
-import type { WalletConfig, WalletPriceTier } from '../types/wallet';
+import { MODEL_MATCH_CROSS_PROVIDER_ACCEPT, matchModelName, type ModelMatchResult } from './model-match';
+import { WALLET_CATALOG_PROVIDERS, type WalletConfig, type WalletPriceTier } from '../types/wallet';
 
 export type SyncMode = 'add-missing' | 'overwrite-unlocked' | 'overwrite-all';
 
@@ -177,7 +177,8 @@ function buildProviderPrices(catalog: any, providerId: string, rate: number): Ca
   return out;
 }
 
-function providerLabel(providerId: string): string {
+/** 供应商 id → 展示名（预览里用来标注这条价格来自哪家目录） */
+export function catalogProviderLabel(providerId: string): string {
   const map: Record<string, string> = {
     deepseek: 'DeepSeek',
     openai: 'OpenAI',
@@ -193,9 +194,28 @@ function providerLabel(providerId: string): string {
   return map[providerId] || providerId;
 }
 
+type CatalogEntry = CatalogPrice & { provider: string };
+
+/** 目录 → 全部第一方供应商的价格池（providerOverride 时只取指定供应商） */
+function buildCatalogPool(catalog: any, rate: number, providerOverride?: string | null): CatalogEntry[] {
+  const providerIds = providerOverride ? [providerOverride] : WALLET_CATALOG_PROVIDERS.map((item) => item.id);
+  const pool: CatalogEntry[] = [];
+  for (const providerId of providerIds) {
+    for (const price of buildProviderPrices(catalog, providerId, rate)) {
+      pool.push({ ...price, provider: providerId });
+    }
+  }
+  return pool;
+}
+
 /**
- * 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在供应商目录中找对应价格。
+ * 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在目录中找对应价格。
  * 不新增模型（历史 bug：add-missing 会把整个供应商目录灌进钱包）。
+ *
+ * 匹配范围是**全部第一方供应商目录**：同一个钱包里混有 DeepSeek / OpenAI / Anthropic
+ * 等不同厂商的模型时，一次同步就能全部对上。钱包自己的「价格来源」只决定它是否参与
+ * 同步，并在同名模型跨供应商出现时优先生效；跨到别家目录的命中要求更高置信度
+ * （MODEL_MATCH_CROSS_PROVIDER_ACCEPT），避免只靠「像」就套用别家价格。
  */
 export function buildSyncPlan(
   catalog: any,
@@ -219,31 +239,77 @@ export function buildSyncPlan(
   };
   const providers = new Set<string>();
 
+  // 目录池按需构建一次：同一个模型可能被多个供应商登记，按模型名去重后再匹配，
+  // 否则同名候选会互相判成歧义。
+  let pool: CatalogEntry[] | null = null;
+  let names: string[] = [];
+  let byName = new Map<string, CatalogEntry[]>();
+  let namesByProvider = new Map<string, string[]>();
+  const ensurePool = (): CatalogEntry[] => {
+    if (pool) return pool;
+    pool = buildCatalogPool(catalog, rate, opts.providerOverride || null);
+    byName = new Map();
+    namesByProvider = new Map();
+    for (const entry of pool) {
+      const list = byName.get(entry.catalogModel);
+      if (list) list.push(entry);
+      else byName.set(entry.catalogModel, [entry]);
+      const providerNames = namesByProvider.get(entry.provider) || [];
+      if (!providerNames.includes(entry.catalogModel)) providerNames.push(entry.catalogModel);
+      namesByProvider.set(entry.provider, providerNames);
+    }
+    names = Array.from(byName.keys());
+    return pool;
+  };
+  const pickEntry = (catalogModel: string, preferred: string): CatalogEntry | null => {
+    const list = byName.get(catalogModel);
+    if (!list || !list.length) return null;
+    return list.find((item) => item.provider === preferred) || list[0];
+  };
+  /** 先在本钱包的价格来源里匹配；跨到别家只接受高置信命中，避免靠「像」套错价 */
+  const resolveMatch = (
+    localName: string,
+    preferred: string,
+  ): { matched: ModelMatchResult | null; entry: CatalogEntry | null } => {
+    const global = matchModelName(localName, names);
+    const sameNames = namesByProvider.get(preferred) || [];
+    const same = sameNames.length ? matchModelName(localName, sameNames) : null;
+    if (global.best) {
+      const entry = pickEntry(global.best.model, preferred);
+      const crossProvider = !!entry && entry.provider !== preferred && !opts.providerOverride;
+      const acceptable = !crossProvider || global.best.score >= MODEL_MATCH_CROSS_PROVIDER_ACCEPT;
+      // 分数更高才用全池结果；同分时留在本供应商，避免同名候选被别家目录抢走
+      if (acceptable && (!same || !same.best || global.best.score > same.best.score)) {
+        return { matched: global, entry };
+      }
+    }
+    if (same && same.best) return { matched: same, entry: pickEntry(same.best.model, preferred) };
+    return { matched: null, entry: null };
+  };
+
   for (const wallet of wallets) {
-    const provider = opts.providerOverride || wallet.catalogProvider;
-    if (!provider) continue;
-    const prices = buildProviderPrices(catalog, provider, rate);
-    if (!prices.length) continue;
+    const preferred = opts.providerOverride || wallet.catalogProvider;
+    if (!preferred) continue;
+    ensurePool();
+    if (!names.length) continue;
     summary.wallets += 1;
-    summary.catalogModels += prices.length;
-    providers.add(provider);
-    const catalogModels = prices.map((item) => item.catalogModel);
-    const byModel = new Map(prices.map((item) => [item.catalogModel, item]));
+    summary.catalogModels = names.length;
+    providers.add(preferred);
 
     for (const model of wallet.models) {
       const localName = String(model.model || model.sourceModel || '').trim();
       if (!localName) continue;
-      const matched = matchModelName(localName, catalogModels);
+      const { matched, entry } = resolveMatch(localName, preferred);
       const base = {
         key: wallet.id + '|' + model.id,
         walletId: wallet.id,
         walletName: wallet.name,
-        provider,
+        provider: entry?.provider || preferred,
         modelId: model.id,
         localModel: localName,
         locked: model.locked === true,
       };
-      if (!matched.best) {
+      if (!matched || !matched.best || !entry) {
         summary.unmatched += 1;
         rows.push({
           ...base, catalogModel: null, score: 0, reason: 'none', ambiguous: false,
@@ -254,7 +320,7 @@ export function buildSyncPlan(
         });
         continue;
       }
-      const price = byModel.get(matched.best.model)!;
+      const price = entry;
       const ambiguous = matched.ambiguous;
       const usePeakPricing = model.price.usePeakPricing === true;
       const next = { ...price.offpeak };
@@ -300,7 +366,7 @@ export function buildSyncPlan(
   const provider = Array.from(providers)[0] || '';
   return {
     provider,
-    providerLabel: providers.size === 1 ? providerLabel(provider) : providers.size > 1 ? '多供应商' : '',
+    providerLabel: providers.size === 1 ? catalogProviderLabel(provider) : providers.size > 1 ? '多供应商' : '',
     mode,
     rate,
     createdAt: Date.now(),
@@ -466,7 +532,7 @@ export function walletSyncStatus(wallet: WalletConfig): { label: string; pending
   const pending = visible.filter((model) => model.price.priceConfigured !== true).length;
   const synced = visible.filter((model) => model.priceMatch && model.price.priceConfigured === true).length;
   if (!wallet.catalogProvider) return { label: '未配置价格来源', pending, synced };
-  return { label: providerLabel(wallet.catalogProvider) + (synced ? ' · 已同步 ' + synced : ''), pending, synced };
+  return { label: catalogProviderLabel(wallet.catalogProvider) + (synced ? ' · 已同步 ' + synced : ''), pending, synced };
 }
 
 /**

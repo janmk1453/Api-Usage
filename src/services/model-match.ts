@@ -46,23 +46,22 @@ const NEUTRAL_SUFFIX_TOKENS = new Set([
   'latest', 'preview', 'thinking', 'instruct', 'chat', 'base', 'it', 'hf', 'free', 'exp', 'online',
 ]);
 
+/** 跨供应商匹配的最低置信度：换了一家厂商还只靠「像」就写价，风险太高 */
+export const MODEL_MATCH_CROSS_PROVIDER_ACCEPT = 0.95;
+
+/** 变体缓存：目录里有上千条模型名，同一串会被反复归一化 */
+const VARIANT_CACHE_LIMIT = 20000;
+const variantCache = new Map<string, string[]>();
+
 const DATE_SUFFIX_8 = /-\d{8}$/;
 const DATE_SUFFIX_DASHED = /-\d{4}-\d{2}-\d{2}$/;
 const DATE_SUFFIX_4 = /-\d{4}$/;
 const VERSION_SUFFIX = /-v\d+:\d+$/;
 
-/**
- * 归一化模型名：只保留字母数字与连字符。
- * 依次做：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
- * 去版本后缀 → **把中文等非 ASCII 段与一切分隔符（. _ 空格 , : – — 等）统一成 "-"**
- * → 去日期后缀 → 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
- * 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空字符串，由调用方判为不可匹配。
- */
-export function normalizeModelName(raw: unknown): string {
-  let key = String(raw ?? '').trim().normalize('NFKC').toLowerCase();
+/** 把已切好的片段压成只含字母数字与连字符的键 */
+function normalizeKey(raw: string): string {
+  let key = raw;
   if (!key) return '';
-  key = key.replace(/^\[[^\]]*\]\s*/, '');
-  key = key.split('/').pop() || key;
   key = key.replace(/:(?:free|nitro|beta|extended|online)$/, '');
   key = key.replace(VERSION_SUFFIX, '');
   key = key.replace(/[^a-z0-9]+/g, '-');
@@ -71,8 +70,48 @@ export function normalizeModelName(raw: unknown): string {
   key = key.replace(DATE_SUFFIX_4, '');
   key = key.replace(/^deepseek-ai-/, '');
   key = key.replace(/-latest$/, '');
-  key = key.replace(/-+/g, '-').replace(/^-|-$/g, '');
-  return key;
+  return key.replace(/-+/g, '-').replace(/^-|-$/g, '');
+}
+
+/**
+ * 归一化模型名的**全部候选写法**（首个是主写法，供 normalizeModelName 使用）。
+ * 主写法：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
+ * 去版本后缀 → 把中文等非 ASCII 段与一切分隔符统一成 "-" → 去日期后缀 →
+ * 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
+ * 另外补两个候选：
+ * ① 首段——本地模型名常写成「模型名/渠道后缀」，如 deepseek-flash/rewrite4-27B，
+ *    此时真正的模型名在斜杠**前面**，只取末段会变成 rewrite4-27b 而漏配；
+ *    首段太短（如 o1/xxx 里的 o1）不足以当模型名，跳过以免巧合误配；
+ * ② 整串——两侧都带信息时还能靠前缀/词元匹配上（斜杠按分隔符压平）。
+ * 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空数组，由调用方判为不可匹配。
+ */
+export function normalizeModelNameVariants(raw: unknown): string[] {
+  const text = String(raw ?? '').trim().normalize('NFKC').toLowerCase();
+  if (!text) return [];
+  const cached = variantCache.get(text);
+  if (cached) return cached;
+
+  const stripped = text.replace(/^\[[^\]]*\]\s*/, '');
+  const segments = stripped.split('/').map((part) => part.trim()).filter(Boolean);
+  const variants: string[] = [];
+  const push = (part: string) => {
+    const key = normalizeKey(part);
+    if (key && !variants.includes(key)) variants.push(key);
+  };
+  push(segments.length ? segments[segments.length - 1] : stripped);
+  if (segments.length > 1) {
+    const head = normalizeKey(segments[0]);
+    if (head && head.replace(/-/g, '').length >= 4) push(head);
+    push(stripped);
+  }
+
+  if (variantCache.size >= VARIANT_CACHE_LIMIT) variantCache.clear();
+  variantCache.set(text, variants);
+  return variants;
+}
+
+export function normalizeModelName(raw: unknown): string {
+  return normalizeModelNameVariants(raw)[0] || '';
 }
 
 function numericTokens(value: string): string[] {
@@ -127,17 +166,9 @@ function aliasEquivalent(a: string, b: string): boolean {
   return !!reverse && reverse.includes(a);
 }
 
-/**
- * 计算单对模型名相似度。
- * 返回 score 与判定原因，score 已包含版本/变体惩罚。
- */
-export function scoreModelName(local: string, catalog: string): { score: number; reason: ModelMatchReason } {
-  const a = normalizeModelName(local);
-  const b = normalizeModelName(catalog);
+/** 计算单对（已归一化）名字的相似度，score 已包含版本/变体惩罚 */
+function scoreNormalizedPair(a: string, b: string): { score: number; reason: ModelMatchReason } {
   if (!a || !b) return { score: 0, reason: 'fuzzy' };
-  if (String(local).trim().toLowerCase() === String(catalog).trim().toLowerCase()) {
-    return { score: 1, reason: 'exact' };
-  }
   if (a === b) return { score: 1, reason: 'normalized' };
   // 有无分隔符的写法差异（gemini3.8flash / gemini-3-8-flash）也算同一模型；
   // 只在去掉连字符后完全一致时成立，且要求足够长，避免 o1 / o-1 这类短名的巧合
@@ -186,6 +217,30 @@ export function scoreModelName(local: string, catalog: string): { score: number;
 
   if (hasVersionConflict(a, b)) best = Math.min(best, 0.45);
   return { score: Math.round(best * 1000) / 1000, reason };
+}
+
+/**
+ * 计算单对模型名相似度。
+ * 双方都可能带「模型名/渠道后缀」这类斜杠写法，故取全部候选变体里分数最高的一对：
+ * deepseek-flash/rewrite4-27B 的候选包含 deepseek-flash，能直接对上目录同名模型。
+ * 返回 score 与判定原因，score 已包含版本/变体惩罚。
+ */
+export function scoreModelName(local: string, catalog: string): { score: number; reason: ModelMatchReason } {
+  const rawLocal = String(local ?? '').trim();
+  const rawCatalog = String(catalog ?? '').trim();
+  if (!rawLocal || !rawCatalog) return { score: 0, reason: 'fuzzy' };
+  if (rawLocal.toLowerCase() === rawCatalog.toLowerCase()) return { score: 1, reason: 'exact' };
+  const left = normalizeModelNameVariants(rawLocal);
+  const right = normalizeModelNameVariants(rawCatalog);
+  let best: { score: number; reason: ModelMatchReason } = { score: 0, reason: 'fuzzy' };
+  for (const a of left) {
+    for (const b of right) {
+      const pair = scoreNormalizedPair(a, b);
+      if (pair.score > best.score) best = pair;
+      if (best.score >= 1) return best;
+    }
+  }
+  return best;
 }
 
 /** 对给定本地模型名，在目录模型名列表中排序候选项 */
