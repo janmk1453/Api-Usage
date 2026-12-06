@@ -3888,7 +3888,81 @@ function estimateBarWidth(containerWidth, plotReservePx, categoryCount, maxBarWi
 	return Math.min(maxBarWidth, Math.max(2, band * .8));
 }
 //#endregion
+//#region src/ui/local-coords.ts
+function identityLinear() {
+	return {
+		a: 1,
+		b: 0,
+		c: 0,
+		d: 1
+	};
+}
+/** 屏幕位移 → 元素本地位移（取线性部分的逆矩阵）；矩阵退化时原样返回 */
+function projectLocalDelta(matrix, dx, dy) {
+	if (!matrix) return {
+		x: dx,
+		y: dy
+	};
+	const det = matrix.a * matrix.d - matrix.b * matrix.c;
+	if (!Number.isFinite(det) || Math.abs(det) < 1e-6) return {
+		x: dx,
+		y: dy
+	};
+	return {
+		x: (matrix.d * dx - matrix.c * dy) / det,
+		y: (matrix.a * dy - matrix.b * dx) / det
+	};
+}
+/**
+* 沿祖先链累乘 `transform` 矩阵的线性部分（本地 → 屏幕）。
+* 拿不到 DOMMatrix（老环境 / 测试替身）时返回 null，调用方按未旋转处理。
+*/
+function readAncestorLinear(el, win) {
+	const view = win || (el && el.ownerDocument ? el.ownerDocument.defaultView : null);
+	const Matrix = view ? view.DOMMatrixReadOnly || view.DOMMatrix : null;
+	if (!el || !view || typeof Matrix !== "function") return null;
+	try {
+		let acc = new Matrix();
+		let touched = false;
+		let node = el;
+		while (node && node.nodeType === 1) {
+			const raw = view.getComputedStyle(node).transform;
+			if (raw && raw !== "none") {
+				acc = new Matrix(raw).multiply(acc);
+				touched = true;
+			}
+			node = node.parentElement;
+		}
+		if (!touched) return identityLinear();
+		return {
+			a: acc.a,
+			b: acc.b,
+			c: acc.c,
+			d: acc.d
+		};
+	} catch {
+		return null;
+	}
+}
+//#endregion
 //#region src/ui/range-zoom.ts
+/**
+* 自绘 X 轴视窗滑块（长条 + 两端圆点）。
+*
+* 另外：ECharts 的 inside dataZoom 会把落在绘图区上的滚轮事件无条件 preventDefault
+* （RoamController 内部把 zoomOnMouseWheel/moveOnMouseWheel 写死为 true），
+* 即使写 zoomOnMouseWheel:false 也会导致「鼠标停在图表上滚不动页面」。
+* 所有挂 inside dataZoom 的图表必须同时写 zoomLock: true —— 它把 roam 降级为纯 move，
+* 不再注册 wheel 监听，页面滚动恢复正常，同时保留拖动平移。
+*
+* 为什么不用 ECharts 的 dataZoom.slider：它的手柄只监听 mousedown，
+* 触屏设备上抓不住；这里改成 Pointer Events + setPointerCapture，
+* 鼠标/触屏/手写笔一套逻辑，且可以自己控制尺寸与命中区域。
+*
+* 几何约定：拖动位移一律先经 `ui/local-coords.ts#projectLocalDelta` 投影回本地 X 轴。
+* 图表全屏在手机上会把整层 rotate(90deg) 转成横向，此时屏幕的上下才是滑块的左右，
+* 且 `getBoundingClientRect().width` 会变成滑块的高度（宽高互换）。
+*/
 var clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function attachRangeZoom(options) {
 	const { doc, container, onChange } = options;
@@ -3927,6 +4001,9 @@ function attachRangeZoom(options) {
 	let end = 100;
 	let dragging = null;
 	let dragStartX = 0;
+	let dragStartY = 0;
+	/** 拖动开始时读到的祖先变换线性部分（全屏横屏的 rotate(90deg) 会体现在这里） */
+	let dragMatrix = null;
 	let dragStartValue = 0;
 	let dragEndValue = 100;
 	const paint = () => {
@@ -3935,7 +4012,7 @@ function attachRangeZoom(options) {
 	};
 	paint();
 	const width = () => {
-		return root.getBoundingClientRect().width || 1;
+		return root.offsetWidth || 1;
 	};
 	const emit = () => {
 		paint();
@@ -3948,6 +4025,8 @@ function attachRangeZoom(options) {
 		if (!handle && !isWindow) return;
 		dragging = handle === "left" ? "left" : handle === "right" ? "right" : "move";
 		dragStartX = Number(event.clientX) || 0;
+		dragStartY = Number(event.clientY) || 0;
+		dragMatrix = readAncestorLinear(root);
 		dragStartValue = start;
 		dragEndValue = end;
 		root.classList.add("is-dragging");
@@ -3963,7 +4042,9 @@ function attachRangeZoom(options) {
 	};
 	const onPointerMove = (event) => {
 		if (!dragging) return;
-		const delta = ((Number(event.clientX) || 0) - dragStartX) / width() * 100;
+		const screenDx = (Number(event.clientX) || 0) - dragStartX;
+		const screenDy = (Number(event.clientY) || 0) - dragStartY;
+		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
 		if (dragging === "move") {
 			const span = dragEndValue - dragStartValue;
 			start = clamp(dragStartValue + delta, 0, 100 - span);
@@ -14032,7 +14113,7 @@ var GUIDES = [
 		[
 			"用时间、模型、对话、接入类型、API 密钥五个胶囊筛选，模型可多选。",
 			"三块总量、四个小块、模型汇总表与全部图表都跟随筛选。",
-			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积；每张图右上角有全屏按钮，手机上点一下直接横屏。",
+			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积；每张图右上角有全屏按钮，手机上点一下直接横屏，底部的视窗滑块照常拖。",
 			"筛选结果会记住，点「重置筛选」可回到默认范围。"
 		]
 	],
