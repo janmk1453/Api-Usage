@@ -54,6 +54,15 @@
 - **模型汇总表**：10 列（模型 / 调用 / 命中 / 未命中 / 输出 / 总 / 总成本 / 平均成本 / 平均耗时 / 平均速率），表体横滑（卡片内 `.aus-table-scroll` 容器，标题行与「管理模型」按钮不随表格位移）；全站唯一保留描边的块（见样式规范）。标题行右侧有「管理模型」入口 `#aus-model-manage-btn` 与隐藏计数 `#aus-model-manage-count`（`ui/model-manage.ts`），渲染时在排序前用 `filterVisibleModelRows(list, (row) => row.m)` 过滤，全被隐藏时表体提示「全部模型都已隐藏 · 点击右上角「管理模型」恢复显示」。
 - **图表**：首图 `图表`（`Y` 多选 + `X` 双胶囊，Y 下拉底部切「自动 / 柱状 / 曲线 / 面积」；默认 `DEFAULT_Y_KEYS = ['input_hit_token','input_miss_token','output_token','total_cost','hit_rate']`、`X = 'round'`，常量在 `ui/chart-config.ts`）；下方 6 图（Token 三段堆叠、费用曲线、命中 100% 面积、请求数柱、耗时/速率双轴、模型环——窄屏 <560px 只画前 5、宽屏前 8，其余合并「其他 N 个模型」并进悬浮窗，legend 单行滚动）。`API请求数 趋势` 的 X 走 `X_OPTIONS_WITHOUT_ROUND`（无轮次、默认每日）。**所有图表配置（Y 多选 / X / 展示方式 / 轴标签 / 占比口径）必须经 `ui/chart-prefs.ts` 落 localStorage 并在初始化时恢复**，重开面板不得回默认；图表 `display:none` 时跳过初始化、切到统计页下一帧再建，避免 `clientWidth 0` 误报。
 
+### 图表全屏（`ui/chart-fullscreen.ts`）
+
+- **入口**：统计页每张图表的标题行最右一枚方框按钮（`ui/chart-picker.ts#chartCardHTML` 统一注入 `class="aus-chart-expand"` + `data-chart-full="<图表容器 id>"`，`ChartCardSpec.expandable: false` 可不给），点击由 `chart-fullscreen.ts` 挂在宿主文档上的捕获阶段委托接管，同一时刻只允许一张图全屏。
+- **做法是搬同一张卡**：把卡片节点整体移进 `#aus-chart-fs`，原位留一个等高占位块，退出时 `replaceChild` 放回原索引。卡片标题行里本来就是 Y / X 胶囊，所以全屏内改轴、改展示方式、改占比口径全部照常；图表容器 id 不变，三个模块的 `getElementById` 一处都不用改。
+- **三条硬约束**：① 层必须是 `#aus-panel` 直属子级（`ensureLayer` 只找 `aus-panel`）——`#aus-panel-body` 带 `container-type`，会让 `position:fixed` 后代相对它定位；② 层内布局只用 `@media`（含 `orientation: landscape and max-height: 560px` 矮横屏），**不复用 `@container ausbody`**（手机横过来宽度 > 760 会命中面板的桌面分支）；③ `requestFullscreen` 与 `screen.orientation.lock('landscape')` 只是增强项，全部 `try/catch` + `.catch()`，失败就是「面板内铺满」，两者都不得把异常抛给调用方。
+- **重画单一来源**：三个图模块在各自 init 时 `registerChartFullscreenPainter(chartId, …)`（统计主图用 `filterStatsHistory(lastStatsHistory, currentStatsFilter())` 重算，6 张扩展图与 2 张模型趋势图用 `lastFiltered`），`chart-fullscreen.ts` 不 import 任何页面模块。进 / 退各重画一次；尺寸变化（旋转、工具栏显隐）走 `ResizeObserver` + 220ms 防抖，抖动 < 4px 忽略——只调 `resize()` 不重算轴密度与柱宽，会留一堆错位标签。
+- **退出路径**：再点按钮 / Esc（捕获阶段，`preventDefault` + `stopPropagation`）/ `panel.ts#closePanel` / `switchView` 切页都会退出；**安卓返回不新增历史层**，沿用「一次返回关面板」；`resetPanelState` 走 `disposeChartFullscreen()` 摘掉文档监听、退出原生全屏并清空重画表。
+- **层级**：`#aus-chart-fs` 的 `z-index: 80`——压住顶栏(20) / 底栏(30) / 下拉浮层(50)，低于更新弹窗(90)。
+
 ### 历史记录（`ui/panel.ts`）
 
 - **五维度**：请求类型 / 模型 / 对话 / 接入类型 / API 密钥按交集过滤，先作用热+冷全量历史再按 `30/页` 分页（筛选无结果显示清除按钮）；接入类型优先联动密钥；「当前对话」同统计页哨兵，`renderHistoryFilterDropdown` 用 `leading` 参数插入。请求类型选项固定 6 项、不参与失效剔除；元素 id 的中间段由 `HISTORY_FILTER_ID`（`requestType` → `type`）决定，新增维度必须同时登记这张表、模板与 `controls` 绑定，否则 `ui/pill.ts` 配不到 `-btn` / `-dropdown` 这一对。

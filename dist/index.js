@@ -4,17 +4,17 @@ import { s as MAX_HISTORY, t as DEFAULT_CONTEXT_LIMIT } from "./pricing-Bc-qEvy8
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-CqNNEAWB.js";
 import { a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, S as findWalletModel, T as walletPendingModelCount, _ as pricingSourceLabel, c as sanitizeHistoryTiming, d as calcSavings, f as getPricing, g as normalizeModel, h as isWalletPeakHour, i as saveWalletApiKey, k as DEEPSEEK_WALLET_ID, l as isTruncatedOf, m as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, v as cloneWallet, w as walletBalanceToCny, x as findWalletForHistory, y as defaultContextLimitForModel } from "./repository-D1iXvk2W.js";
+import { C as mergeWalletCollections, S as findWalletModel, T as walletPendingModelCount, _ as pricingSourceLabel, c as sanitizeHistoryTiming, d as calcSavings, f as getPricing, g as normalizeModel, h as isWalletPeakHour, i as saveWalletApiKey, k as DEEPSEEK_WALLET_ID, l as isTruncatedOf, m as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, v as cloneWallet, w as walletBalanceToCny, x as findWalletForHistory, y as defaultContextLimitForModel } from "./repository-DXrNjkr8.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { a as getDisplayCurrency, i as formatMoney, o as getWalletExchangeRate, t as cnyToDisplay$1 } from "./currency-WNr8ECMS.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-BoYr2VEK.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DDfNY3LB.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cprxu-Nn.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-m6xIHoA0.js";
-import { t as icon } from "./icons-BBwmzRpr.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-ounlwPVt.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync--35sf4Tw.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-qiPEjEO0.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-CW10Ztmd.js";
+import { t as icon } from "./icons-CfiATj0Y.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-BdUICYqZ.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CaA7F-hr.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BPJEDXOB.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -382,7 +382,7 @@ function tokenTitle(value, unit) {
 //#region src/ui/compare.ts
 var selOld = null;
 var selNew = null;
-function getDoc$13() {
+function getDoc$14() {
 	return window.parent?.document ?? document;
 }
 function diffMessages(oldMsgs, newMsgs) {
@@ -396,7 +396,7 @@ function diffMessages(oldMsgs, newMsgs) {
 	return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">旧：${esc$3(a.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-red-bg);color:var(--ds-red);padding:0 2px;border-radius:3px;\">" + esc$3(a.slice(i, i + 200)) + "</span>" + esc$3(a.slice(i + 200, i + 280))}</div><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">新：${esc$3(b.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-green-bg);color:var(--ds-green);padding:0 2px;border-radius:3px;\">" + esc$3(b.slice(i, i + 200)) + "</span>" + esc$3(b.slice(i + 200, i + 280))}</div></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:8px;">差异起点即缓存发散位置，前 ${i} 字符一致为命中段</div>`;
 }
 function bindHistoryCompare() {
-	const doc = getDoc$13();
+	const doc = getDoc$14();
 	doc.addEventListener("click", (e) => {
 		const t = e.target;
 		if (!t) return;
@@ -413,7 +413,7 @@ function bindHistoryCompare() {
 	});
 }
 function renderDiff() {
-	const host = getDoc$13().getElementById("aus-diff");
+	const host = getDoc$14().getElementById("aus-diff");
 	if (!host) return;
 	if (selOld == null || selNew == null) {
 		host.innerHTML = "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">已选 " + (selOld != null ? "旧 " : "") + (selNew != null ? "新 " : "") + "，请在历史中各选一条 旧/新 进行对比</div>";
@@ -2072,18 +2072,18 @@ function renderChatSummaryTable(doc, rows) {
 }
 //#endregion
 //#region src/ui/heatmap.ts
-function getDoc$12() {
+function getDoc$13() {
 	return window.parent?.document ?? document;
 }
 function themeIsDark() {
 	try {
-		return getDoc$12().getElementById("aus-panel")?.getAttribute("data-ds-theme") === "dark";
+		return getDoc$13().getElementById("aus-panel")?.getAttribute("data-ds-theme") === "dark";
 	} catch {
 		return false;
 	}
 }
 function renderHeatmap(filtered) {
-	const doc = getDoc$12();
+	const doc = getDoc$13();
 	const container = doc.getElementById("aus-heatmap-container-overview") || doc.getElementById("aus-heatmap-container");
 	const legendEl = doc.getElementById("aus-heatmap-legend-overview") || doc.getElementById("aus-heatmap-legend");
 	const labelsEl = doc.getElementById("aus-heatmap-labels-overview") || doc.getElementById("aus-heatmap-labels");
@@ -2384,7 +2384,7 @@ function spendBreakdownHTML(v, text) {
 }
 //#endregion
 //#region src/ui/overview.ts
-function getDoc$11() {
+function getDoc$12() {
 	return window.parent?.document ?? document;
 }
 function tokenUnit() {
@@ -2619,7 +2619,7 @@ var overviewWalletBound = false;
 var overviewWalletViewportBound = false;
 var overviewAsyncToken = 0;
 function closeOverviewWalletDropdown() {
-	const dropdown = getDoc$11().getElementById("aus-overview-wallet-dropdown");
+	const dropdown = getDoc$12().getElementById("aus-overview-wallet-dropdown");
 	if (dropdown) dropdown.style.display = "none";
 }
 function bindOverviewWalletViewport() {
@@ -2632,12 +2632,12 @@ function bindOverviewWalletViewport() {
 		window.addEventListener("resize", closeOverviewWalletDropdown, { passive: true });
 	} catch {}
 	try {
-		getDoc$11().getElementById("aus-main")?.addEventListener("scroll", closeOverviewWalletDropdown, { passive: true });
+		getDoc$12().getElementById("aus-main")?.addEventListener("scroll", closeOverviewWalletDropdown, { passive: true });
 	} catch {}
 }
 function positionOverviewWalletDropdown(btn, dropdown) {
 	try {
-		const doc = getDoc$11();
+		const doc = getDoc$12();
 		const hostEl = btn.closest(".aus-overview-balance-card") || btn.parentElement;
 		if (!hostEl) return;
 		try {
@@ -4105,6 +4105,361 @@ function detachChartZoom(chart) {
 	chartHandles.delete(chart);
 }
 //#endregion
+//#region src/ui/chart-fullscreen.ts
+/**
+* 统计页图表「单图全屏」。
+*
+* 交互：每张图表卡片标题行右侧有一枚放全屏按钮（chart-picker.ts 统一生成），点它把**同一个卡片节点**
+* 搬进铺满面板的层里；再点一次 / Esc / 关面板 / 切页 / 安卓返回都会退出。
+*
+* 为什么搬原卡片而不是复制一份图表：
+*  - 卡片标题行里就是 Y/X 胶囊，搬走整张卡 => 全屏里 Y/X / 展示方式 / 占比口径照常能点；
+*  - 图表容器 id 不变，stats-view / extra-charts / model-trends 里那套 getElementById 完全不用改；
+*  - 复制会撞 id（全站按 id 取容器），直接排除。
+*
+* 三个必须守住的坑：
+*  ① 全屏层挂在 #aus-panel 直属子级，且用 position:absolute 贴住面板：#aus-panel-body 上有
+*     container-type: inline-size，CSS containment 会把 fixed 后代变成「相对它定位」；而面板自身就是
+*     position:fixed、高度由 syncViewportHeight() 贴到可视视口，absolute + inset:0 正好等于「整块可见区域」，
+*     不会像 fixed 那样跑到移动端浏览器工具栏后面。
+*  ② 全屏内布局自己写 @media，不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支
+*     （侧栏 / 底栏规则全乱），全屏层必须与面板断点解耦。
+*  ③ 原生全屏与横屏锁定都只是「锦上添花」：requestFullscreen / screen.orientation.lock 在 iOS Safari、
+*     部分 WebView 里不存在或被拒绝，一律 try/catch 静默降级成「面板内铺满」，绝不能出现点了没反应。
+*/
+/** 全屏层 id（样式、测试与接线共用这一份） */
+var CHART_FS_LAYER_ID = "aus-chart-fs";
+/** 搬进全屏层时给卡片加的类名（负责铺满 / 纵向 flex / 图表容器自动撑高） */
+var CHART_FS_CARD_CLASS = "is-chart-fs";
+/** 按钮上的目标标记：值就是图表容器 id（如 aus-chart-token） */
+var CHART_FS_BUTTON_ATTR = "data-chart-full";
+/** 原位占位块标记：退出时靠它把卡片放回原处 */
+var CHART_FS_PLACEHOLDER_ATTR = "data-chart-fs-placeholder";
+var painters = /* @__PURE__ */ new Map();
+var installed$3 = false;
+var active = null;
+var observer$2 = null;
+var repaintTimer = null;
+var lastSize = {
+	w: 0,
+	h: 0
+};
+function getDoc$11() {
+	try {
+		const parentDoc = globalThis?.window?.parent?.document;
+		if (parentDoc) return parentDoc;
+	} catch {}
+	return document;
+}
+/** 从按钮取目标图表 id（属性缺失 / 空串返回 ''）——纯逻辑，可直接单测 */
+function chartFullscreenTargetId(btn) {
+	try {
+		return String(btn?.getAttribute?.("data-chart-full") || "").trim();
+	} catch {
+		return "";
+	}
+}
+/** 注册某张图的重画函数（幂等覆盖；扩展卸载时由 disposeChartFullscreen 清空） */
+function registerChartFullscreenPainter(chartId, painter) {
+	const id = String(chartId || "");
+	if (!id || typeof painter !== "function") return;
+	painters.set(id, painter);
+}
+function ensureLayer(doc) {
+	let layer = doc.getElementById(CHART_FS_LAYER_ID);
+	if (layer) return layer;
+	layer = doc.createElement("div");
+	layer.id = CHART_FS_LAYER_ID;
+	layer.setAttribute("data-chart-fs-layer", "1");
+	layer.setAttribute("aria-label", "图表全屏");
+	layer.style.display = "none";
+	(doc.getElementById("aus-panel") ?? doc.body)?.appendChild(layer);
+	return layer;
+}
+/** 按钮的图标与文案：全屏中是「退出全屏 + 收拢图标」，平时是「全屏展示 + 展开图标」 */
+function paintExpandButton(card, full) {
+	const btn = card.querySelector(`[${CHART_FS_BUTTON_ATTR}]`);
+	if (!btn) return;
+	const label = full ? "退出全屏" : "全屏展示";
+	try {
+		btn.innerHTML = icon(full ? "minimize" : "maximize", 14);
+	} catch {}
+	btn.setAttribute("title", label);
+	btn.setAttribute("aria-label", label);
+	btn.setAttribute("data-chart-full-state", full ? "open" : "closed");
+}
+function repaint(chartId) {
+	const painter = painters.get(chartId);
+	if (!painter) return;
+	try {
+		const ret = painter(chartId);
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+/** 尺寸变化后重画：轴标签密度 / 柱宽 / 轴占位都是按宽度写死的参数，只 resize() 不会重算 */
+function scheduleRepaint() {
+	if (repaintTimer != null) clearTimeout(repaintTimer);
+	repaintTimer = setTimeout(() => {
+		repaintTimer = null;
+		if (!active) return;
+		repaint(active.chartId);
+	}, 220);
+}
+function stopObserveSize() {
+	try {
+		observer$2?.disconnect();
+	} catch {}
+	observer$2 = null;
+	if (repaintTimer != null) {
+		clearTimeout(repaintTimer);
+		repaintTimer = null;
+	}
+}
+function observeSize(layer, card) {
+	stopObserveSize();
+	lastSize = {
+		w: card.clientWidth || 0,
+		h: card.clientHeight || 0
+	};
+	const RO = globalThis?.ResizeObserver;
+	if (typeof RO !== "function") return;
+	try {
+		const ro = new RO(() => {
+			if (!active) return;
+			const w = active.card.clientWidth || 0;
+			const h = active.card.clientHeight || 0;
+			if (Math.abs(w - lastSize.w) < 4 && Math.abs(h - lastSize.h) < 4) return;
+			lastSize = {
+				w,
+				h
+			};
+			scheduleRepaint();
+		});
+		observer$2 = ro;
+		ro.observe(layer);
+	} catch {
+		observer$2 = null;
+	}
+}
+function onViewportChange() {
+	if (!active) return;
+	scheduleRepaint();
+}
+function onKeyDown(ev) {
+	if (!active) return;
+	if (String(ev?.key || "") !== "Escape") return;
+	try {
+		ev.preventDefault();
+	} catch {}
+	try {
+		ev.stopPropagation();
+	} catch {}
+	exitChartFullscreen();
+}
+function onFullscreenChange() {
+	const a = active;
+	if (!a) return;
+	const doc = a.doc;
+	const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+	const layer = doc.getElementById(CHART_FS_LAYER_ID);
+	if (el && el === layer) {
+		lockLandscapeIfMobile(doc);
+		return;
+	}
+	exitChartFullscreen({ nativeExit: true });
+}
+function lockLandscapeIfMobile(doc) {
+	try {
+		if (!mobileDeviceHint()) return;
+		const orientation = doc.defaultView?.screen?.orientation;
+		if (!orientation || typeof orientation.lock !== "function") return;
+		const ret = orientation.lock("landscape");
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+function unlockOrientation(doc) {
+	try {
+		const orientation = doc.defaultView?.screen?.orientation;
+		if (orientation && typeof orientation.unlock === "function") orientation.unlock();
+	} catch {}
+}
+function requestNativeFullscreen(layer) {
+	const el = layer;
+	const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+	if (typeof fn !== "function") return;
+	try {
+		const ret = fn.call(el, { navigationUI: "hide" });
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+function exitNativeFullscreen(doc) {
+	unlockOrientation(doc);
+	const d = doc;
+	if (!(d.fullscreenElement ?? d.webkitFullscreenElement ?? null)) return;
+	const fn = d.exitFullscreen || d.webkitExitFullscreen || d.webkitCancelFullScreen || d.mozCancelFullScreen || d.msExitFullscreen;
+	try {
+		const ret = typeof fn === "function" ? fn.call(d) : null;
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+function onDelegateClick(ev) {
+	const btn = (ev?.target)?.closest?.(`[${CHART_FS_BUTTON_ATTR}]`);
+	if (!btn) return;
+	const chartId = chartFullscreenTargetId(btn);
+	if (!chartId) return;
+	try {
+		ev.preventDefault();
+	} catch {}
+	try {
+		ev.stopPropagation();
+	} catch {}
+	if (active && active.chartId === chartId) exitChartFullscreen();
+	else enterChartFullscreen(chartId);
+}
+/** 进入全屏（同一时刻只允许一张图；换图时先收掉前一张） */
+function enterChartFullscreen(chartId) {
+	const id = String(chartId || "");
+	if (!id) return;
+	if (active) {
+		if (active.chartId === id) return;
+		exitChartFullscreen();
+	}
+	const doc = getDoc$11();
+	const card = doc.getElementById(id)?.closest?.(".aus-chart-card");
+	if (!card) return;
+	const parent = card.parentNode;
+	const layer = ensureLayer(doc);
+	const holder = doc.createElement("div");
+	holder.setAttribute(CHART_FS_PLACEHOLDER_ATTR, id);
+	const rect = card.getBoundingClientRect?.() || { height: 0 };
+	holder.style.height = Math.max(1, Math.round(Number(rect.height) || 0)) + "px";
+	holder.style.width = "100%";
+	holder.style.flex = "0 0 auto";
+	const main = doc.getElementById("aus-main");
+	const scrollTop = main ? Number(main.scrollTop) || 0 : 0;
+	try {
+		parent?.insertBefore(holder, card);
+	} catch {}
+	try {
+		layer.appendChild(card);
+	} catch {
+		try {
+			holder.remove();
+		} catch {}
+		return;
+	}
+	card.classList.add(CHART_FS_CARD_CLASS);
+	paintExpandButton(card, true);
+	layer.style.display = "flex";
+	active = {
+		chartId: id,
+		card,
+		holder,
+		main,
+		scrollTop,
+		doc
+	};
+	bindActiveListeners(doc);
+	observeSize(layer, card);
+	repaint(id);
+	requestNativeFullscreen(layer);
+}
+/** 退出全屏；nativeExit=true 表示浏览器已经把全屏收掉了，不能再反向调 exitFullscreen */
+function exitChartFullscreen(opts) {
+	const a = active;
+	if (!a) return;
+	active = null;
+	stopObserveSize();
+	unbindActiveListeners(a.doc);
+	try {
+		a.card.classList.remove(CHART_FS_CARD_CLASS);
+	} catch {}
+	paintExpandButton(a.card, false);
+	const layer = a.doc.getElementById(CHART_FS_LAYER_ID);
+	const parent = a.holder.parentNode;
+	try {
+		if (parent) parent.replaceChild(a.card, a.holder);
+		else a.card.remove();
+	} catch {}
+	try {
+		a.holder.remove();
+	} catch {}
+	if (layer) {
+		layer.style.display = "none";
+		layer.setAttribute("aria-label", "图表全屏");
+	}
+	if (!opts?.nativeExit) exitNativeFullscreen(a.doc);
+	const main = a.main;
+	const top = a.scrollTop;
+	if (main && top > 0) setTimeout(() => {
+		try {
+			main.scrollTop = top;
+		} catch {}
+	}, 0);
+	repaint(a.chartId);
+}
+function bindActiveListeners(doc) {
+	try {
+		doc.addEventListener("keydown", onKeyDown, true);
+	} catch {}
+	try {
+		doc.addEventListener("fullscreenchange", onFullscreenChange);
+	} catch {}
+	try {
+		doc.addEventListener("webkitfullscreenchange", onFullscreenChange);
+	} catch {}
+	const win = doc.defaultView ?? null;
+	try {
+		win?.addEventListener?.("orientationchange", onViewportChange);
+	} catch {}
+	try {
+		win?.addEventListener?.("resize", onViewportChange);
+	} catch {}
+}
+function unbindActiveListeners(doc) {
+	try {
+		doc.removeEventListener("keydown", onKeyDown, true);
+	} catch {}
+	try {
+		doc.removeEventListener("fullscreenchange", onFullscreenChange);
+	} catch {}
+	try {
+		doc.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+	} catch {}
+	const win = doc.defaultView ?? null;
+	try {
+		win?.removeEventListener?.("orientationchange", onViewportChange);
+	} catch {}
+	try {
+		win?.removeEventListener?.("resize", onViewportChange);
+	} catch {}
+}
+/** 装全屏按钮的点击委托（幂等；扩展重载前必须 dispose，否则旧监听器会留在宿主文档上） */
+function installChartFullscreen() {
+	if (installed$3) return;
+	installed$3 = true;
+	const doc = getDoc$11();
+	try {
+		doc.addEventListener("click", onDelegateClick, true);
+	} catch {}
+}
+/** 卸载：退出全屏 + 摘监听 + 清空重画表（重载后由各模块重新注册） */
+function disposeChartFullscreen() {
+	try {
+		exitChartFullscreen();
+	} catch {}
+	if (!installed$3) {
+		painters.clear();
+		return;
+	}
+	installed$3 = false;
+	const doc = getDoc$11();
+	try {
+		doc.removeEventListener("click", onDelegateClick, true);
+	} catch {}
+	painters.clear();
+}
+//#endregion
 //#region src/ui/extra-charts.ts
 var CHART_DEFS = {
 	token: {
@@ -4821,6 +5176,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 }
 function initExtraCharts() {
 	const doc = getDoc$10();
+	for (const id of Object.keys(CHART_DEFS)) registerChartFullscreenPainter(`aus-chart-${id}`, () => renderOne$1(id, lastFiltered$1));
 	for (const id of Object.keys(CHART_DEFS)) {
 		if (!CHART_DEFS[id].hasX) continue;
 		renderExtraY(id);
@@ -5233,6 +5589,7 @@ async function renderOne(id, filtered) {
 }
 function initModelTrends() {
 	const doc = getDoc$9();
+	for (const id of ["token", "req"]) registerChartFullscreenPainter(`aus-chart-model-${id}`, () => renderOne(id, lastFiltered));
 	for (const id of ["token", "req"]) {
 		const btn = doc.getElementById(`aus-modeltrends-x-btn-${id}`);
 		const drop = doc.getElementById(`aus-modeltrends-x-drop-${id}`);
@@ -6981,6 +7338,14 @@ function initStatsView() {
 	} catch {}
 	try {
 		initModelTrends();
+	} catch {}
+	try {
+		installChartFullscreen();
+	} catch {}
+	try {
+		registerChartFullscreenPainter("aus-stats-chart", () => {
+			return renderChart(filterStatsHistory(lastStatsHistory, currentStatsFilter()));
+		});
 	} catch {}
 	updatePickerLabel();
 	renderStatsView();
@@ -10049,7 +10414,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-m6xIHoA0.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-CW10Ztmd.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -13631,6 +13996,7 @@ var GUIDES = [
 			"用时间、模型、对话、接入类型、API 密钥五个胶囊筛选，模型可多选。",
 			"三块总量、四个小块、模型汇总表与全部图表都跟随筛选。",
 			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积。",
+			"每张图右上角有全屏按钮，点一下单张铺满屏幕，全屏里照样能切 Y / X。",
 			"筛选结果会记住，点「重置筛选」可回到默认范围。"
 		]
 	],
@@ -13771,7 +14137,9 @@ function chartCardHTML(spec) {
 	const pills = spec.pills && spec.pills.length ? chartAxisPickerHTML(spec.pills) : "";
 	const cardId = spec.cardId ? ` id="${escText(spec.cardId)}"` : "";
 	const height = spec.height ?? 220;
-	return `<div class="ds-card aus-chart-card"${cardId}><div class="aus-chart-card-head"><span class="aus-chart-card-title">${escText(spec.title)}</span>` + pills + `</div><div id="${escText(spec.chartId)}" style="height:${height}px;"></div></div>`;
+	const expand = spec.expandable === false ? "" : `<button type="button" class="aus-chart-expand" ${CHART_FS_BUTTON_ATTR}="${escText(spec.chartId)}" title="全屏展示" aria-label="全屏展示">${icon("maximize", 14)}</button>`;
+	const tools = pills || expand ? `<div class="aus-chart-card-tools">${pills}${expand}</div>` : "";
+	return `<div class="ds-card aus-chart-card"${cardId}><div class="aus-chart-card-head"><span class="aus-chart-card-title">${escText(spec.title)}</span>` + tools + `</div><div id="${escText(spec.chartId)}" style="height:${height}px;"></div></div>`;
 }
 //#endregion
 //#region src/ui/back-debug.ts
@@ -16453,6 +16821,9 @@ function openTap(from) {
 }
 function switchView(view, opts) {
 	try {
+		exitChartFullscreen();
+	} catch {}
+	try {
 		hideAllChartTooltips();
 	} catch {}
 	const prevView = currentView;
@@ -17481,6 +17852,9 @@ function releaseBackGuard(stepBack = true) {
 	}, 250);
 }
 function resetPanelState() {
+	try {
+		disposeChartFullscreen();
+	} catch {}
 	panelCreated = false;
 	panelOpen = false;
 	try {
@@ -17490,7 +17864,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-DfEB26kO.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-DnejszOI.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -17530,7 +17904,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => {
@@ -17554,6 +17928,9 @@ function openPanel() {
 }
 function closePanel() {
 	const doc = getDoc$1();
+	try {
+		exitChartFullscreen();
+	} catch {}
 	try {
 		hideAllChartTooltips();
 	} catch {}
@@ -18219,10 +18596,10 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-BoYr2VEK.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DDfNY3LB.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -18236,10 +18613,10 @@ function onAppInitialized() {
 		ensureWandEntry();
 	} catch {}
 	try {
-		import("./interception-BoYr2VEK.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DDfNY3LB.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -18311,10 +18688,10 @@ async function teardownRuntime() {
 		uninstallMessageCost();
 	} catch {}
 	try {
-		import("./interception-BoYr2VEK.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-DDfNY3LB.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -18330,13 +18707,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-m6xIHoA0.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-CW10Ztmd.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync--35sf4Tw.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-CaA7F-hr.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -18389,19 +18766,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-BoYr2VEK.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-DDfNY3LB.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-m6xIHoA0.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-CW10Ztmd.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync--35sf4Tw.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-CaA7F-hr.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -18444,19 +18821,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-m6xIHoA0.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-CW10Ztmd.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync--35sf4Tw.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-CaA7F-hr.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-DBkufMJ9.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-BiKG-Jpc.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -18481,7 +18858,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync--35sf4Tw.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-CaA7F-hr.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

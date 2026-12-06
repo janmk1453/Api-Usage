@@ -3,6 +3,7 @@ import { X_OPTIONS } from './chart-config';
 import { CHART_TOOLTIP_CONFIG, registerChartTooltipDismiss } from './chart-tooltip';
 import { attachChartZoom, detachChartZoom, getChartRange } from './range-zoom';
 import { closeDropdownThenPaint } from './dropdown-close';
+import { registerChartFullscreenPainter } from './chart-fullscreen';
 // 本文件内的 `state` 是各趋势图自己的 X 轴选择，应用状态需要别名
 import { state as appState } from '../store/index';
 import { formatToken, tokenUnitOf } from '../data/token-format';
@@ -210,6 +211,9 @@ async function renderOne(id:TrendId, filtered:any[]){
 
 export function initModelTrends(){
   const doc=getDoc();
+  for (const id of ['token','req'] as TrendId[]){
+    registerChartFullscreenPainter(`aus-chart-model-${id}`, () => renderOne(id, lastFiltered));
+  }
   for (const id of ['token','req'] as TrendId[]){
     const btn=doc.getElementById(`aus-modeltrends-x-btn-${id}`);
     const drop=doc.getElementById(`aus-modeltrends-x-drop-${id}`);

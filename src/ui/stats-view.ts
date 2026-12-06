@@ -8,6 +8,7 @@ import { BAR_SQUARE, barTopRadius, estimateBarWidth } from './chart-bar';
 import { CHART_TOOLTIP_CONFIG, registerChartTooltipDismiss } from './chart-tooltip';
 import { attachChartZoom, clearChartRanges, detachChartZoom, getChartRange, type RangeZoomHandle } from './range-zoom';
 import { renderModelTrends, initModelTrends } from './model-trends';
+import { installChartFullscreen, registerChartFullscreenPainter } from './chart-fullscreen';
 import { DataEvents, on as onDataEvent } from '../data/events';
 import {
   STATS_FILTER_ALL,
@@ -1214,6 +1215,14 @@ export function initStatsView() {
   bindChartSelectors();
   try { bindSummarySort(); } catch {}
   try { initModelTrends(); } catch {}
+  // 图表全屏：按钮点击委托只装一次；主图的重画回调跟着当前筛选走，全屏里改 Y/X 也是这套口径
+  try { installChartFullscreen(); } catch {}
+  try {
+    registerChartFullscreenPainter('aus-stats-chart', () => {
+      const filtered = filterStatsHistory(lastStatsHistory, currentStatsFilter());
+      return renderChart(filtered);
+    });
+  } catch {}
   updatePickerLabel();
   renderStatsView();
 }

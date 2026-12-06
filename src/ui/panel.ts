@@ -22,6 +22,7 @@ import {
 } from './nav-model';
 import type { AppView } from './nav-model';
 import { initStatsView, positionFilterDropdown, renderStatsView } from './stats-view';
+import { disposeChartFullscreen, exitChartFullscreen } from './chart-fullscreen';
 import { initExtraCharts, renderExtraCharts, resetChartThemeCache } from './extra-charts';
 import { renderForecastView, initForecastView } from './forecast-view';
 import { disposeForecastCharts } from './forecast-chart';
@@ -1761,6 +1762,8 @@ function openTap(from: AppView): void {
 }
 
 function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
+  // 切页先退出图表全屏：全屏层盖着整块面板，不退出会挡在目标页上面
+  try { exitChartFullscreen(); } catch {}
   // 切页时先把图表悬浮窗收掉：页面隐藏后浮层仍留在 DOM 里，回到该页会“凭空”浮着一张旧卡片
   try { hideAllChartTooltips(); } catch {}
   const prevView = currentView;
@@ -2698,6 +2701,8 @@ function releaseBackGuard(stepBack = true): void {
 }
 
 export function resetPanelState() {
+  // 扩展被禁用 / 重载：先摘掉挂在宿主文档上的全屏监听（否则旧监听器会留在宿主页面）
+  try { disposeChartFullscreen(); } catch {}
   panelCreated = false;
   panelOpen = false;
   // 扩展被禁用/重载时面板 DOM 已被移除，等于关闭面板：把压入的历史记录一并弹掉
@@ -2766,6 +2771,8 @@ export function openPanel() {
 }
 export function closePanel() {
   const doc = getDoc();
+  // 关面板前先退出图表全屏（把卡片放回原位、解除原生全屏与横屏锁）
+  try { exitChartFullscreen(); } catch {}
   // 关面板前把图表悬浮窗收掉，下次打开不会残留一张旧浮层
   try { hideAllChartTooltips(); } catch {}
   const ov = doc.getElementById('aus-overlay') as HTMLElement | null;

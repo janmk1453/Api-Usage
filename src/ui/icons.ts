@@ -23,6 +23,8 @@ export type IconName =
   | 'refresh'
   | 'close'
   | 'menu'
+  | 'maximize'
+  | 'minimize'
   | 'brand';
 
 const PATHS: Record<IconName, string> = {
@@ -50,6 +52,9 @@ const PATHS: Record<IconName, string> = {
     '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   menu: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  // 图表全屏 / 退出全屏：四角张开与收拢（Lucide maximize / minimize）
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
   // 品牌标识：圆角外框 + 三根柱，与导航图标同线宽风格
   brand: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 15v-3"/><path d="M12 15V9"/><path d="M16 15v-2"/>',
 };

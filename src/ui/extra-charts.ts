@@ -6,6 +6,7 @@ import { Y_OPTIONS, X_OPTIONS, X_OPTIONS_WITHOUT_ROUND, getYSelected as getMainY
 import { formatMoney, getDisplayCurrency } from '../services/currency';
 import { attachChartZoom, detachChartZoom, getChartRange } from './range-zoom';
 import { readChartPrefs, writeChartPrefs } from './chart-prefs';
+import { registerChartFullscreenPainter } from './chart-fullscreen';
 import { afterNextPaint, closeDropdownThenPaint } from './dropdown-close';
 // 本文件内的 `state` 是各图表自己的选中态，应用状态需要别名
 import { state as appState } from '../store/index';
@@ -409,6 +410,10 @@ async function drawBarLine(el:HTMLElement, id:ChartId, labels:string[], series:A
 
 export function initExtraCharts(){
   const doc=getDoc();
+  // 全屏重画：每张图注册自己的重画函数，用的是最近一次的筛选结果，不会因为进全屏而重算整页
+  for (const id of Object.keys(CHART_DEFS) as ChartId[]){
+    registerChartFullscreenPainter(`aus-chart-${id}`, () => renderOne(id, lastFiltered));
+  }
   // 先把恢复出来的配置画到胶囊上（不依赖用户点开下拉，刷新后文案即为上次选择）
   for (const id of Object.keys(CHART_DEFS) as ChartId[]){
     if (!CHART_DEFS[id].hasX) continue;

@@ -1,6 +1,6 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
-import { m as APP_VERSION, r as markAnnouncementsRead, s as unreadAnnouncementsFor, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cprxu-Nn.js";
-import { t as icon } from "./icons-BBwmzRpr.js";
+import { m as APP_VERSION, r as markAnnouncementsRead, s as unreadAnnouncementsFor, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-qiPEjEO0.js";
+import { t as icon } from "./icons-CfiATj0Y.js";
 //#region src/ui/announcement-dialog.ts
 var MASK_ID = "aus-an-mask";
 /** 弹窗 HTML（纯函数：只吃条目数组，不碰 DOM，测试可直接断言字符串） */

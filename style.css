@@ -221,6 +221,77 @@
   #aus-panel .aus-chart-dropdown[data-axis="y"] { left: auto; right: 0; min-width: min(220px, calc(100vw - 48px)); }
 }
 
+
+/* ── 图表全屏（单图放大到整块可见区域）─────────────────────────────────────────
+   结构：每张图表卡片标题行右侧一枚「全屏展示」按钮，由 ui/chart-fullscreen.ts 把整张卡搬进
+   #aus-chart-fs，退出时按占位块放回原处（Y/X 胶囊在卡片里，所以全屏内照样能改）。
+   三条硬约束：
+   ① 层必须是 #aus-panel 的直属子级、且用 absolute 贴住面板——#aus-panel-body 带 container-type，
+      会把 fixed 后代变成「相对它定位」；面板自身是 fixed 且高度已由 syncViewportHeight() 贴到
+      可视视口，absolute + inset:0 才既等于整块可见区域、又不会跑到移动端浏览器工具栏后面。
+   ② 层内布局只用 @media，绝不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支。
+   ③ 原生全屏 / 横屏锁定是增强项，被拒绝就只是「铺满面板」，所以这里的样式必须能独立成立。
+   层级 80：压住顶栏(20) / 底栏(30) / 下拉(50)，但仍低于更新弹窗(90)——弹窗该盖住全屏。 */
+#aus-panel #aus-chart-fs {
+  position: absolute; inset: 0; z-index: 80;
+  display: flex; flex-direction: column;
+  box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--ds-panel-bg); color: var(--ds-text);
+  overscroll-behavior: contain;
+}
+/* 原生全屏时 UA 把元素放进 top layer，这里只补尺寸兜底（个别内核按 absolute 处理 :fullscreen） */
+#aus-panel #aus-chart-fs:fullscreen { position: fixed; inset: 0; width: 100%; height: 100%; }
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs {
+  flex: 1 1 auto; min-height: 0; height: auto;
+  display: flex; flex-direction: column;
+  margin: 0; background: transparent;
+}
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > .aus-chart-card-head {
+  flex: 0 0 auto; margin-bottom: 8px;
+}
+/* 图表容器（卡片的最后一个子级）撑满剩余高度：模板里的内联 height 用 !important 压掉，
+   退出全屏后内联值仍在，卡片回到原尺寸时不用再写一遍 */
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > div:last-child {
+  flex: 1 1 auto; min-height: 0; height: auto !important;
+}
+/* 标题行右侧工具组：Y/X 胶囊在前、全屏按钮在末位，整组靠右；窄屏一起换行 */
+#aus-panel .aus-chart-card-head .aus-chart-card-tools {
+  display: flex; align-items: center; justify-content: flex-end;
+  flex-wrap: wrap; gap: 8px; min-width: 0; margin-left: auto;
+}
+#aus-panel .aus-chart-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; min-height: 0; padding: 0;
+  border: 1px solid var(--ds-border); border-radius: 8px;
+  background: var(--ds-card-inner); color: var(--ds-text-2);
+  font-family: inherit; line-height: 1; cursor: pointer; flex: 0 0 auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-image 120ms ease, transform 120ms ease, color 120ms ease;
+}
+#aus-panel .aus-chart-expand:hover {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05));
+  color: var(--ds-text);
+}
+[data-extension="api-usage-stat"][data-ds-theme="dark"] #aus-panel .aus-chart-expand:hover {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08));
+}
+#aus-panel .aus-chart-expand:active { transform: scale(0.96); }
+#aus-panel .aus-chart-expand:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: 1px; }
+#aus-panel .aus-chart-expand[data-chart-full-state="open"] { color: var(--ds-text); }
+/* 全屏里的下拉：可用高度有限（手机横屏通常只有 300~400px），浮层按可视高度收 */
+#aus-panel #aus-chart-fs .aus-chart-dropdown { max-height: calc(100dvh - 96px); }
+/* 手机横过来（矮横屏）：压小边距、标题降一档，把高度让给图 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #aus-panel #aus-chart-fs { padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); }
+  #aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > .aus-chart-card-head { margin-bottom: 4px; }
+  #aus-panel #aus-chart-fs .aus-chart-card-title { font-size: var(--aus-fs-sm); }
+  #aus-panel #aus-chart-fs .aus-chart-dropdown { max-height: calc(100dvh - 64px); }
+}
+/* 窄屏竖屏（横屏锁不可用时的主要形态）：边距再收一档 */
+@media (max-width: 760px) {
+  #aus-panel #aus-chart-fs { padding: calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); }
+}
 /* ── 胶囊下拉浮层：开 / 合过渡（纯 CSS，无需改 50 多处开关逻辑）────────────────
    display 也参与过渡（allow-discrete），所以关闭时元素不会瞬间消失，而是先淡出+微缩；
    打开时靠 @starting-style 提供"变化前"起始态，实现从按钮下方弹出。
