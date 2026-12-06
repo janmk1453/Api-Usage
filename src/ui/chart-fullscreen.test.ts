@@ -3,6 +3,7 @@ import {
   CHART_FS_CARD_CLASS,
   CHART_FS_LAYER_ID,
   CHART_FS_PLACEHOLDER_ATTR,
+  CHART_FS_ROTATE_CLASS,
   chartFullscreenTargetId,
   disposeChartFullscreen,
   enterChartFullscreen,
@@ -10,9 +11,11 @@ import {
   isChartFullscreen,
   registerChartFullscreenPainter,
 } from './chart-fullscreen';
+import { resetMobileDeviceHint, setMobileDeviceHint } from '../utils/device';
 import panelSrc from './panel.ts?raw';
 import fullscreenSrc from './chart-fullscreen.ts?raw';
 import pickerSrc from './chart-picker.ts?raw';
+import cssSrc from '../../style.css?raw';
 
 /**
  * 全屏行为测试：用极简 fake DOM（只实现这个模块真正用到的节点方法）跑「搬卡 → 占位 → 回位」全流程。
@@ -71,6 +74,7 @@ function createEl(tag = 'div'): FakeNode {
     remove: () => { node.parentNode?.removeChild(node); },
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    requestFullscreen: vi.fn(),
     closest: (sel: string) => {
       const want = sel.replace(/^\./, '');
       let cur: FakeNode = node;
@@ -118,12 +122,15 @@ function createDoc() {
   return doc;
 }
 
-type Fixture = { doc: any; view: FakeNode; card: FakeNode; btn: FakeNode; main: FakeNode };
+type Fixture = { doc: any; panel: FakeNode; view: FakeNode; card: FakeNode; btn: FakeNode; main: FakeNode };
 
 function buildFixture(): Fixture {
   const doc = createDoc();
   const panel = createEl('div');
   panel.id = 'aus-panel';
+  // 默认按手机竖握给尺寸：390×800（转屏用例会自己改这两个值）
+  panel.clientWidth = 390;
+  panel.clientHeight = 800;
   doc.body.appendChild(panel);
   const main = createEl('div');
   main.id = 'aus-main';
@@ -142,7 +149,7 @@ function buildFixture(): Fixture {
   const chartEl = createEl('div');
   chartEl.id = 'aus-chart-token';
   card.appendChild(chartEl);
-  return { doc, view, card, btn, main };
+  return { doc, panel, view, card, btn, main };
 }
 
 let fixture: Fixture;
@@ -155,6 +162,7 @@ beforeEach(() => {
 afterEach(() => {
   try { exitChartFullscreen(); } catch {}
   disposeChartFullscreen();
+  resetMobileDeviceHint();
   vi.unstubAllGlobals();
 });
 
@@ -230,6 +238,81 @@ describe('图表全屏：搬卡与回位', () => {
   });
 });
 
+function fireViewportChange(doc: any, name: 'resize' | 'orientationchange'): void {
+  const call = doc.defaultView.addEventListener.mock.calls.find((c: any[]) => c[0] === name);
+  if (call) (call[1] as () => void)();
+}
+
+/**
+ * 手机竖握时全屏层要自己转 90°（iPhone Safari / 部分 WebView 根本不支持横屏锁，等系统等于点了没反应）。
+ * 这里断言的是「转 / 不转的判定」与「尺寸真的互换了」——样式表只负责 transform，宽高必须由 JS 写。
+ */
+describe('图表全屏：移动端竖握强制横屏', () => {
+  const layerOf = () => fixture.doc.getElementById(CHART_FS_LAYER_ID);
+
+  it('移动端竖握时把层宽高互换并打上旋转标记，且不请求原生全屏', () => {
+    setMobileDeviceHint(true);
+    enterChartFullscreen('aus-chart-token');
+    const layer = layerOf();
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(true);
+    expect(layer.style.width).toBe('800px');
+    expect(layer.style.height).toBe('390px');
+    // 全屏元素的 100% 尺寸会和互换后的宽高打架，所以旋转形态下必须放弃原生全屏
+    expect(layer.requestFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('已经横握（视口本身是横的）时不转，铺满并请求原生全屏', () => {
+    setMobileDeviceHint(true);
+    fixture.panel.clientWidth = 800;
+    fixture.panel.clientHeight = 390;
+    enterChartFullscreen('aus-chart-token');
+    const layer = layerOf();
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(false);
+    expect(layer.style.width).toBe('');
+    expect(layer.requestFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('桌面端永远不转：窗口再窄也不是旋转的理由', () => {
+    enterChartFullscreen('aus-chart-token');
+    const layer = layerOf();
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(false);
+    expect(layer.style.height).toBe('');
+    expect(layer.requestFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('把手机横过来（视口转横）后自动撤销旋转，图跟着重排', () => {
+    setMobileDeviceHint(true);
+    enterChartFullscreen('aus-chart-token');
+    const layer = layerOf();
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(true);
+    fixture.panel.clientWidth = 800;
+    fixture.panel.clientHeight = 390;
+    fireViewportChange(fixture.doc, 'resize');
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(false);
+    expect(layer.style.width).toBe('');
+    expect(layer.style.height).toBe('');
+  });
+
+  it('退出全屏把旋转标记与 inline 尺寸清干净（层回到 inset:0 的默认形态）', () => {
+    setMobileDeviceHint(true);
+    enterChartFullscreen('aus-chart-token');
+    exitChartFullscreen();
+    const layer = layerOf();
+    expect(layer.classList.contains(CHART_FS_ROTATE_CLASS)).toBe(false);
+    expect(layer.style.width).toBe('');
+    expect(layer.style.height).toBe('');
+    expect(layer.style.display).toBe('none');
+  });
+
+  it('面板尺寸拿不到时（还没建好）一律不转，绝不瞎写像素', () => {
+    setMobileDeviceHint(true);
+    fixture.panel.clientWidth = 0;
+    fixture.panel.clientHeight = 0;
+    enterChartFullscreen('aus-chart-token');
+    expect(layerOf().classList.contains(CHART_FS_ROTATE_CLASS)).toBe(false);
+  });
+});
+
 describe('图表全屏：按钮目标解析', () => {
   it('从按钮属性取目标图表 id，缺失或空串一律返回空（不拿空 id 去开层）', () => {
     expect(chartFullscreenTargetId({ getAttribute: () => 'aus-chart-pie' })).toBe('aus-chart-pie');
@@ -262,16 +345,28 @@ describe('图表全屏：接线与降级守护', () => {
     expect(fsCode).not.toContain('aus-panel-body');
   });
 
-  it('原生全屏与横屏锁定都允许失败：调用处必须有 try/catch，Promise 失败要有 catch 兜底', () => {
+  it('原生全屏允许失败：调用处必须有 try/catch，Promise 失败要有 catch 兜底', () => {
     expect(fsCode).toContain('requestFullscreen');
-    expect(fsCode).toContain("orientation.lock('landscape')");
-    // 每个 API 调用的返回值都接 .catch，且整段包在 try/catch 里（iOS Safari / WebView 会直接抛）
-    const lockBlock = fsCode.slice(fsCode.indexOf('function lockLandscapeIfMobile'), fsCode.indexOf('function unlockOrientation'));
-    expect(lockBlock).toContain('try {');
-    expect(lockBlock).toContain('typeof ret.catch');
     const nativeBlock = fsCode.slice(fsCode.indexOf('function requestNativeFullscreen'), fsCode.indexOf('function exitNativeFullscreen'));
     expect(nativeBlock).toContain('try {');
     expect(nativeBlock).toContain('typeof ret.catch');
+  });
+
+  it('横屏由自己转，不等系统：移动端竖握才转，转着的形态绝不请求原生全屏', () => {
+    expect(fsCode).toContain('CHART_FS_ROTATE_CLASS');
+    expect(fsCode).toContain('mobileDeviceHint()');
+    const enterBody = fsCode.slice(fsCode.indexOf('export function enterChartFullscreen'), fsCode.indexOf('export function exitChartFullscreen'));
+    expect(enterBody).toContain('applyOrientation()');
+    expect(enterBody).toContain('if (!layer.classList.contains(CHART_FS_ROTATE_CLASS)) requestNativeFullscreen(layer);');
+    // 旧路子（等系统锁横屏）已删：iOS Safari / 多数 WebView 上它就是「点了没反应」
+    expect(fsCode).not.toContain("orientation.lock('landscape')");
+  });
+
+  it('样式表里必须有旋转规则和互换后的下拉高度（别指望 UA 自己转）', () => {
+    const css = stripComments(cssSrc);
+    expect(css).toContain('#aus-panel #aus-chart-fs.is-landscape');
+    expect(css).toContain('rotate(90deg) translateY(-100%)');
+    expect(css).toContain('#aus-panel #aus-chart-fs.is-landscape .aus-chart-dropdown');
   });
 
   it('卡片骨架给每张图都带全屏按钮（chart-picker 是唯一来源，九张卡自动都有）', () => {

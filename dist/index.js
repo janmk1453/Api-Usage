@@ -4124,8 +4124,10 @@ function detachChartZoom(chart) {
 *     不会像 fixed 那样跑到移动端浏览器工具栏后面。
 *  ② 全屏内布局自己写 @media，不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支
 *     （侧栏 / 底栏规则全乱），全屏层必须与面板断点解耦。
-*  ③ 原生全屏与横屏锁定都只是「锦上添花」：requestFullscreen / screen.orientation.lock 在 iOS Safari、
-*     部分 WebView 里不存在或被拒绝，一律 try/catch 静默降级成「面板内铺满」，绝不能出现点了没反应。
+*  ③ 手机竖握时由本模块把层转 90° 强制横屏（transform 写在样式表里）：iOS Safari 与不少 WebView
+*     根本没有横屏锁、原生全屏也会被拒，等系统能力等于「点了没反应」。原生全屏只在不需要旋转的形态
+*     （桌面 / 已经横握）请求，且一律 try/catch；两者的尺寸模型互斥，绝不能叠加——否则全屏元素的
+*     100% 尺寸会和互换后的宽高打架。
 */
 /** 全屏层 id（样式、测试与接线共用这一份） */
 var CHART_FS_LAYER_ID = "aus-chart-fs";
@@ -4135,6 +4137,8 @@ var CHART_FS_CARD_CLASS = "is-chart-fs";
 var CHART_FS_BUTTON_ATTR = "data-chart-full";
 /** 原位占位块标记：退出时靠它把卡片放回原处 */
 var CHART_FS_PLACEHOLDER_ATTR = "data-chart-fs-placeholder";
+/** 强制横屏标记：样式表据此把层转 90°（宽高由 applyOrientation 写 inline） */
+var CHART_FS_ROTATE_CLASS = "is-landscape";
 var painters = /* @__PURE__ */ new Map();
 var installed$3 = false;
 var active = null;
@@ -4241,8 +4245,55 @@ function observeSize(layer, card) {
 		observer$2 = null;
 	}
 }
+/** 面板的可见尺寸（手机竖握时就是竖屏视口；桌面端是主内容区） */
+function panelSize(doc) {
+	const panel = doc.getElementById("aus-panel");
+	return {
+		w: Math.max(0, Math.round(Number(panel?.clientWidth) || 0)),
+		h: Math.max(0, Math.round(Number(panel?.clientHeight) || 0))
+	};
+}
+/**
+* 只有「移动端 + 竖握」才需要把层转 90°：桌面窗口再窄也有横向空间，已经横握的手机更不用转
+* （转了反而侧躺）。拿不到面板尺寸（面板没建好 / 测试替身）一律当作不需要，绝不瞎转。
+*/
+function shouldForceLandscape(doc) {
+	try {
+		if (!mobileDeviceHint()) return false;
+		const { w, h } = panelSize(doc);
+		return w > 0 && h > 0 && h > w;
+	} catch {
+		return false;
+	}
+}
+/**
+* 应用 / 撤销「强制横屏」：宽高互换写 inline（转 90° 后层的宽来自视口高度，横向空间直接翻倍），
+* transform 在样式表里（`#aus-panel #aus-chart-fs.is-landscape`）。方向一变就让尺寸缓存失效，
+* 下一次 ResizeObserver 必定重画。
+*/
+function applyOrientation() {
+	const a = active;
+	if (!a) return;
+	const { w, h } = panelSize(a.doc);
+	const rotate = shouldForceLandscape(a.doc);
+	const was = a.layer.classList.contains(CHART_FS_ROTATE_CLASS);
+	if (rotate) {
+		a.layer.classList.add(CHART_FS_ROTATE_CLASS);
+		a.layer.style.width = h + "px";
+		a.layer.style.height = w + "px";
+	} else {
+		a.layer.classList.remove(CHART_FS_ROTATE_CLASS);
+		a.layer.style.width = "";
+		a.layer.style.height = "";
+	}
+	if (was !== rotate) lastSize = {
+		w: 0,
+		h: 0
+	};
+}
 function onViewportChange() {
 	if (!active) return;
+	applyOrientation();
 	scheduleRepaint();
 }
 function onKeyDown(ev) {
@@ -4262,26 +4313,8 @@ function onFullscreenChange() {
 	const doc = a.doc;
 	const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
 	const layer = doc.getElementById(CHART_FS_LAYER_ID);
-	if (el && el === layer) {
-		lockLandscapeIfMobile(doc);
-		return;
-	}
+	if (el && el === layer) return;
 	exitChartFullscreen({ nativeExit: true });
-}
-function lockLandscapeIfMobile(doc) {
-	try {
-		if (!mobileDeviceHint()) return;
-		const orientation = doc.defaultView?.screen?.orientation;
-		if (!orientation || typeof orientation.lock !== "function") return;
-		const ret = orientation.lock("landscape");
-		if (ret && typeof ret.catch === "function") ret.catch(() => {});
-	} catch {}
-}
-function unlockOrientation(doc) {
-	try {
-		const orientation = doc.defaultView?.screen?.orientation;
-		if (orientation && typeof orientation.unlock === "function") orientation.unlock();
-	} catch {}
 }
 function requestNativeFullscreen(layer) {
 	const el = layer;
@@ -4293,7 +4326,6 @@ function requestNativeFullscreen(layer) {
 	} catch {}
 }
 function exitNativeFullscreen(doc) {
-	unlockOrientation(doc);
 	const d = doc;
 	if (!(d.fullscreenElement ?? d.webkitFullscreenElement ?? null)) return;
 	const fn = d.exitFullscreen || d.webkitExitFullscreen || d.webkitCancelFullScreen || d.mozCancelFullScreen || d.msExitFullscreen;
@@ -4357,12 +4389,14 @@ function enterChartFullscreen(chartId) {
 		holder,
 		main,
 		scrollTop,
-		doc
+		doc,
+		layer
 	};
 	bindActiveListeners(doc);
+	applyOrientation();
 	observeSize(layer, card);
 	repaint(id);
-	requestNativeFullscreen(layer);
+	if (!layer.classList.contains("is-landscape")) requestNativeFullscreen(layer);
 }
 /** 退出全屏；nativeExit=true 表示浏览器已经把全屏收掉了，不能再反向调 exitFullscreen */
 function exitChartFullscreen(opts) {
@@ -4385,6 +4419,9 @@ function exitChartFullscreen(opts) {
 		a.holder.remove();
 	} catch {}
 	if (layer) {
+		layer.classList.remove(CHART_FS_ROTATE_CLASS);
+		layer.style.width = "";
+		layer.style.height = "";
 		layer.style.display = "none";
 		layer.setAttribute("aria-label", "图表全屏");
 	}
@@ -13995,8 +14032,7 @@ var GUIDES = [
 		[
 			"用时间、模型、对话、接入类型、API 密钥五个胶囊筛选，模型可多选。",
 			"三块总量、四个小块、模型汇总表与全部图表都跟随筛选。",
-			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积。",
-			"每张图右上角有全屏按钮，点一下单张铺满屏幕，全屏里照样能切 Y / X。",
+			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积；每张图右上角有全屏按钮，手机上点一下直接横屏。",
 			"筛选结果会记住，点「重置筛选」可回到默认范围。"
 		]
 	],

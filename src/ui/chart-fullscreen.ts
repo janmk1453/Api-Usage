@@ -16,8 +16,10 @@
  *     不会像 fixed 那样跑到移动端浏览器工具栏后面。
  *  ② 全屏内布局自己写 @media，不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支
  *     （侧栏 / 底栏规则全乱），全屏层必须与面板断点解耦。
- *  ③ 原生全屏与横屏锁定都只是「锦上添花」：requestFullscreen / screen.orientation.lock 在 iOS Safari、
- *     部分 WebView 里不存在或被拒绝，一律 try/catch 静默降级成「面板内铺满」，绝不能出现点了没反应。
+ *  ③ 手机竖握时由本模块把层转 90° 强制横屏（transform 写在样式表里）：iOS Safari 与不少 WebView
+ *     根本没有横屏锁、原生全屏也会被拒，等系统能力等于「点了没反应」。原生全屏只在不需要旋转的形态
+ *     （桌面 / 已经横握）请求，且一律 try/catch；两者的尺寸模型互斥，绝不能叠加——否则全屏元素的
+ *     100% 尺寸会和互换后的宽高打架。
  */
 import { icon } from './icons';
 import { mobileDeviceHint } from '../utils/device';
@@ -30,6 +32,8 @@ export const CHART_FS_CARD_CLASS = 'is-chart-fs';
 export const CHART_FS_BUTTON_ATTR = 'data-chart-full';
 /** 原位占位块标记：退出时靠它把卡片放回原处 */
 export const CHART_FS_PLACEHOLDER_ATTR = 'data-chart-fs-placeholder';
+/** 强制横屏标记：样式表据此把层转 90°（宽高由 applyOrientation 写 inline） */
+export const CHART_FS_ROTATE_CLASS = 'is-landscape';
 
 /** 重画一张图：由各图模块注册（不在这里 import 页面模块，避免循环依赖） */
 export type ChartFullscreenPainter = (chartId: string) => void | Promise<void>;
@@ -43,6 +47,7 @@ type ActiveFullscreen = {
   main: HTMLElement | null;
   scrollTop: number;
   doc: Document;
+  layer: HTMLElement;
 };
 
 let installed = false;
@@ -145,8 +150,53 @@ function observeSize(layer: HTMLElement, card: HTMLElement): void {
   } catch { observer = null; }
 }
 
+/** 面板的可见尺寸（手机竖握时就是竖屏视口；桌面端是主内容区） */
+function panelSize(doc: Document): { w: number; h: number } {
+  const panel = doc.getElementById('aus-panel') as HTMLElement | null;
+  const w = Math.max(0, Math.round(Number(panel?.clientWidth) || 0));
+  const h = Math.max(0, Math.round(Number(panel?.clientHeight) || 0));
+  return { w, h };
+}
+
+/**
+ * 只有「移动端 + 竖握」才需要把层转 90°：桌面窗口再窄也有横向空间，已经横握的手机更不用转
+ * （转了反而侧躺）。拿不到面板尺寸（面板没建好 / 测试替身）一律当作不需要，绝不瞎转。
+ */
+function shouldForceLandscape(doc: Document): boolean {
+  try {
+    if (!mobileDeviceHint()) return false;
+    const { w, h } = panelSize(doc);
+    return w > 0 && h > 0 && h > w;
+  } catch { return false; }
+}
+
+/**
+ * 应用 / 撤销「强制横屏」：宽高互换写 inline（转 90° 后层的宽来自视口高度，横向空间直接翻倍），
+ * transform 在样式表里（`#aus-panel #aus-chart-fs.is-landscape`）。方向一变就让尺寸缓存失效，
+ * 下一次 ResizeObserver 必定重画。
+ */
+function applyOrientation(): void {
+  const a = active;
+  if (!a) return;
+  const { w, h } = panelSize(a.doc);
+  const rotate = shouldForceLandscape(a.doc);
+  const was = a.layer.classList.contains(CHART_FS_ROTATE_CLASS);
+  if (rotate) {
+    a.layer.classList.add(CHART_FS_ROTATE_CLASS);
+    a.layer.style.width = h + 'px';
+    a.layer.style.height = w + 'px';
+  } else {
+    a.layer.classList.remove(CHART_FS_ROTATE_CLASS);
+    a.layer.style.width = '';
+    a.layer.style.height = '';
+  }
+  if (was !== rotate) lastSize = { w: 0, h: 0 };
+}
+
 function onViewportChange(): void {
   if (!active) return;
+  // 手机横过来 / 竖回去都会走到这里：先按新方向决定还转不转，再重画（柱宽与轴密度都变了）
+  applyOrientation();
   scheduleRepaint();
 }
 
@@ -165,30 +215,10 @@ function onFullscreenChange(): void {
   const doc: any = a.doc;
   const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
   const layer = doc.getElementById(CHART_FS_LAYER_ID) as HTMLElement | null;
-  if (el && el === layer) {
-    // 真的进了原生全屏：这时锁横屏才有效（Chromium 要求先全屏）
-    lockLandscapeIfMobile(doc);
-    return;
-  }
+  // 真的进了原生全屏：尺寸交给 UA，样式表 :fullscreen 兜底；旋转形态根本不会走这条路
+  if (el && el === layer) return;
   // 浏览器把全屏收掉了（Esc / 系统手势）：同步退出，别留一个半全屏的层
   exitChartFullscreen({ nativeExit: true });
-}
-
-function lockLandscapeIfMobile(doc: Document): void {
-  try {
-    if (!mobileDeviceHint()) return;
-    const orientation: any = (doc.defaultView as any)?.screen?.orientation;
-    if (!orientation || typeof orientation.lock !== 'function') return;
-    const ret = orientation.lock('landscape');
-    if (ret && typeof ret.catch === 'function') ret.catch(() => {});
-  } catch {}
-}
-
-function unlockOrientation(doc: Document): void {
-  try {
-    const orientation: any = (doc.defaultView as any)?.screen?.orientation;
-    if (orientation && typeof orientation.unlock === 'function') orientation.unlock();
-  } catch {}
 }
 
 function requestNativeFullscreen(layer: HTMLElement): void {
@@ -203,7 +233,6 @@ function requestNativeFullscreen(layer: HTMLElement): void {
 }
 
 function exitNativeFullscreen(doc: Document): void {
-  unlockOrientation(doc);
   const d: any = doc;
   const el = d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
   if (!el) return;
@@ -254,12 +283,15 @@ export function enterChartFullscreen(chartId: string): void {
   card.classList.add(CHART_FS_CARD_CLASS);
   paintExpandButton(card, true);
   layer.style.display = 'flex';
-  active = { chartId: id, card, holder, main, scrollTop, doc };
+  active = { chartId: id, card, holder, main, scrollTop, doc, layer };
   bindActiveListeners(doc);
+  // 手机竖握先转成横向（宽高互换），尺寸定下来之后再观察尺寸、重画
+  applyOrientation();
   observeSize(layer, card);
   // 先让布局落到新尺寸，再重画（轴上所有按宽度算的参数都会重算）
   repaint(id);
-  requestNativeFullscreen(layer);
+  // 已经转成横向的形态不再请求原生全屏：全屏元素的 100% 尺寸会和互换后的宽高打架
+  if (!layer.classList.contains(CHART_FS_ROTATE_CLASS)) requestNativeFullscreen(layer);
 }
 
 /** 退出全屏；nativeExit=true 表示浏览器已经把全屏收掉了，不能再反向调 exitFullscreen */
@@ -280,6 +312,9 @@ export function exitChartFullscreen(opts?: { nativeExit?: boolean }): void {
   } catch {}
   try { a.holder.remove(); } catch {}
   if (layer) {
+    layer.classList.remove(CHART_FS_ROTATE_CLASS);
+    layer.style.width = '';
+    layer.style.height = '';
     layer.style.display = 'none';
     layer.setAttribute('aria-label', '图表全屏');
   }
