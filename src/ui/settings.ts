@@ -4,6 +4,7 @@ import { state } from '../store/index';
 import { saveHot } from '../store/persistence';
 import { saveApiKey } from '../services/balance';
 import { doSyncNow, saveWebdavPass } from '../services/sync';
+import { ensureHostProxy } from '../services/host-proxy';
 import { decryptKey } from '../utils/crypto';
 import { applyTheme, syncThemeWatcher } from '../services/theme';
 import { renderStorageUsageCard, bindStorageUsageCard, refreshStorageUsage } from './storage-usage-card';
@@ -332,6 +333,12 @@ export function renderSettings(doc: Document) {
   (doc.getElementById('aus-webdav-user') as HTMLInputElement | null)!.value = (s.webdav as any)?.username || '';
   (doc.getElementById('aus-webdav-path') as HTMLInputElement | null)!.value = (s.webdav as any)?.path || '';
   (doc.getElementById('aus-webdav-proxy') as HTMLInputElement | null)!.value = (s.webdav as any)?.proxy || '';
+  // TauriTavern ≥2.5.0 会由宿主直连（/proxy），代理留空即可；已填过代理的老用户保持原样，不覆盖用户选择。
+  void ensureHostProxy().then((prefix: string) => {
+    const el = doc.getElementById('aus-webdav-proxy') as HTMLInputElement | null;
+    if (!el || !prefix || el.value.trim()) return;
+    el.placeholder = '可留空：TauriTavern 已内置直连（如需自建代理再填）';
+  }).catch(() => {});
   try {
     const pass = localStorage.getItem('ds_ds_webdav_pass') || '';
     const el = doc.getElementById('aus-webdav-pass') as HTMLInputElement | null;

@@ -5,6 +5,8 @@ import { repository } from '../data/repository';
 import { isUnsafeKey } from '../utils/date';
 import { mergeWalletCollections } from '../data/wallets';
 import { historyRecordKey } from '../utils/history-key';
+import { ensureHostProxy, hostProxyPrefix, wrapWithProxy } from './host-proxy';
+import { describeWebdavFailure } from './webdav-error';
 
 const WEBDAV_PASS_KEY = 'ds_webdav_pass';
 
@@ -31,10 +33,10 @@ function realUrl(): string {
   return u;
 }
 function reqUrl(u: string): string {
-  const proxy = ((state.settings.webdav as any)?.proxy || '').trim();
-  if (!proxy) return u;
-  if (proxy.indexOf('?') !== -1) return proxy + encodeURIComponent(u);
-  return proxy.replace(/\/+$/, '') + '/' + encodeURIComponent(u);
+  // 用户自填的代理优先（语义与以前完全一致）；留空时用 TauriTavern ≥2.5.0 的内置 /proxy。
+  // 内置代理由宿主 Rust 侧发出请求，浏览器看到的只是同源 fetch，因此不需要任何 CORS 代理。
+  const proxy = ((state.settings.webdav as any)?.proxy || '').trim() || hostProxyPrefix();
+  return wrapWithProxy(proxy, u);
 }
 function dirs(): string[] {
   const cfg: any = state.settings.webdav || {};
@@ -48,16 +50,26 @@ function dirs(): string[] {
 async function webdavGet(): Promise<any> {
   const url = reqUrl(realUrl());
   try {
-    const r: any = await rawFetch()(url, { method: 'GET', headers: { Authorization: authHeader(), Accept: '*/*' } });
+    const r: any = await rawFetch()(url, {
+      method: 'GET',
+      headers: { Authorization: authHeader(), Accept: '*/*' },
+      // 走宿主内置 /proxy 时浏览器按同源规则会带上酒馆 Cookie，宿主又会把请求头原样转发给 WebDAV，
+      // 所以显式不带凭据；Authorization 是本函数自己设的头，不受影响。
+      credentials: 'omit',
+    });
     if (r.status === 404) return { exists: false };
-    if (!r.ok) return { exists: true, error: true, status: r.status };
+    if (!r.ok) {
+      let errorText = '';
+      try { errorText = String(await r.text() || '').slice(0, 300); } catch {}
+      return { exists: true, error: true, status: r.status, errorText };
+    }
     const t = await r.text(); return { exists: true, text: t };
   } catch (e: any) { return { exists: false, netError: true, errName: e?.name || '', errMsg: e?.message || String(e) }; }
 }
 async function webdavMkcol(dir: string) {
   const url = reqUrl(dir);
   try {
-    const r: any = await rawFetch()(url, { method: 'MKCOL', headers: { Authorization: authHeader() } });
+    const r: any = await rawFetch()(url, { method: 'MKCOL', headers: { Authorization: authHeader() }, credentials: 'omit' });
     if (r.status === 201 || r.status === 405 || r.status === 204) return true;
     if (r.status === 409) return false; // 父目录不存在，提示用户检查路径
     return false;
@@ -66,7 +78,7 @@ async function webdavMkcol(dir: string) {
 async function webdavPut(text: string) {
   for (const d of dirs()) await webdavMkcol(d);
   const url = reqUrl(realUrl());
-  const r: any = await rawFetch()(url, { method: 'PUT', headers: { Authorization: authHeader(), 'Content-Type': 'application/json; charset=utf-8' }, body: text });
+  const r: any = await rawFetch()(url, { method: 'PUT', headers: { Authorization: authHeader(), 'Content-Type': 'application/json; charset=utf-8' }, body: text, credentials: 'omit' });
   if (!r.ok) throw new Error('上传失败 HTTP ' + r.status);
 }
 
@@ -167,13 +179,18 @@ export async function doSyncNow() {
   const btn = (window.parent as any)?.document?.getElementById('aus-webdav-sync') as HTMLButtonElement | null;
   if (btn) { btn.disabled = true; btn.textContent = '同步中…'; }
   try {
+    // 探测一次宿主内置代理（TauriTavern ≥2.5.0 才有）。探测失败或版本不够时 reqUrl 会自动直连。
+    await ensureHostProxy();
     const local = await buildLocalBundle();
     const res: any = await webdavGet();
     if (res.netError) {
       const isCors = res.errName === 'TypeError' || /Failed to fetch|NetworkError|CORS/i.test(res.errMsg || '');
-      throw new Error(isCors ? 'CORS 被拦截，请配置 CORS 代理' : '网络错误: ' + (res.errMsg || '未知'));
+      const viaHostProxy = !proxy && !!hostProxyPrefix();
+      throw new Error(isCors
+        ? (viaHostProxy ? 'CORS 被拦截（宿主内置代理未生效），请稍后重试或改用自建 CORS 代理' : 'CORS 被拦截，请配置 CORS 代理')
+        : '网络错误: ' + (res.errMsg || '未知'));
     }
-    if (res.error) throw new Error('读取云端失败 HTTP ' + res.status);
+    if (res.error) throw new Error(describeWebdavFailure(res));
     let merged: any;
     if (!res.exists) merged = { mergedData: local.data, pulled: 0, pushed: 0 };
     else {
