@@ -611,6 +611,55 @@ function readModelPrices(row: HTMLElement): Record<'offpeak' | 'peak', WalletPri
   });
   return result;
 }
+
+/**
+ * 价格输入框改动后就地更新，**绝不整卡重画**。
+ * 移动端浏览器在 pointerdown 那一刻就定下焦点归属：用户点另一个价格框时，先触发旧框的 change，
+ * 若这里重画整卡，被点的 input 已被换成新节点，焦点落回已脱离文档的旧节点，输入法随即被收起。
+ * 所以只改这一行的状态类与卡头计数文案，其余数字等下次进入钱包页等正常渲染刷新。
+ */
+function paintPricedRow(row: HTMLElement): void {
+  row.removeAttribute('data-pending');
+  row.querySelectorAll('input[data-wallet-price]').forEach((input: any) => input.classList.remove('is-pending'));
+  const source = row.querySelector('.aus-wallet-src') as HTMLElement | null;
+  if (source) {
+    source.classList.remove('is-pending', 'is-sync');
+    source.textContent = '自定义';
+  }
+}
+
+/** 卡头「N 个待定价」徽标、「N 个待匹配」灰字与「有待定价」筛选计数只改文案，不重建节点。 */
+function refreshWalletPendingHints(doc: Document, walletId: string): void {
+  const wallet = repository.getWallets().find((item) => item.id === walletId);
+  if (!wallet) return;
+  const card = Array.from(doc.querySelectorAll<HTMLElement>('[data-wallet-card]'))
+    .find((node) => node.getAttribute('data-wallet-card') === walletId);
+  if (!card) return;
+  const pending = walletPendingModelCount(wallet);
+  const badge = card.querySelector('.aus-wallet-name-row .aus-wallet-badge.is-warn') as HTMLElement | null;
+  if (badge) {
+    if (pending > 0) badge.textContent = pending + ' 个待定价';
+    else badge.remove();
+  }
+  const status = walletSyncStatus(wallet);
+  const note = card.querySelector('.aus-wallet-pill-note') as HTMLElement | null;
+  if (note) {
+    if (status.pending > 0) {
+      note.textContent = status.pending + ' 个待匹配';
+      note.setAttribute('title', status.label);
+    } else {
+      note.remove();
+    }
+  }
+  const ignored = repository.getIgnoredWalletIds();
+  const filterCount = doc.querySelector('[data-wallet-filter="pending"] span') as HTMLElement | null;
+  if (filterCount) {
+    filterCount.textContent = String(repository.getWallets()
+      .filter((item) => !ignored.includes(item.id))
+      .filter((item) => walletPendingModelCount(item) > 0).length);
+  }
+}
+
 function bindWalletView(doc: Document): void {
   doc.querySelectorAll('[data-wallet-toggle]').forEach((button: any) => {
     button.onclick = () => {
@@ -875,7 +924,9 @@ function bindWalletView(doc: Document): void {
         model.updatedAt = Date.now();
       });
       repository.recalcWallet(walletId).catch(() => {});
-      renderWalletView();
+      // 整卡重画会让「点下一个价格框」丢了焦点、输入法被收起，见 paintPricedRow 注释
+      paintPricedRow(row);
+      refreshWalletPendingHints(input.ownerDocument || doc, walletId);
     };
   });
 
