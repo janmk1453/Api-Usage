@@ -4221,7 +4221,7 @@ var CHART_FS_PLACEHOLDER_ATTR = "data-chart-fs-placeholder";
 /** 强制横屏标记：样式表据此把层转 90°（宽高由 applyOrientation 写 inline） */
 var CHART_FS_ROTATE_CLASS = "is-landscape";
 var painters = /* @__PURE__ */ new Map();
-var installed$3 = false;
+var installed$4 = false;
 var active = null;
 var observer$2 = null;
 var repaintTimer = null;
@@ -4568,8 +4568,8 @@ function unbindActiveListeners(doc) {
 }
 /** 装全屏按钮的点击委托（幂等；扩展重载前必须 dispose，否则旧监听器会留在宿主文档上） */
 function installChartFullscreen() {
-	if (installed$3) return;
-	installed$3 = true;
+	if (installed$4) return;
+	installed$4 = true;
 	const doc = getDoc$11();
 	try {
 		doc.addEventListener("click", onDelegateClick, true);
@@ -4580,11 +4580,11 @@ function disposeChartFullscreen() {
 	try {
 		exitChartFullscreen();
 	} catch {}
-	if (!installed$3) {
+	if (!installed$4) {
 		painters.clear();
 		return;
 	}
-	installed$3 = false;
+	installed$4 = false;
 	const doc = getDoc$11();
 	try {
 		doc.removeEventListener("click", onDelegateClick, true);
@@ -11896,7 +11896,7 @@ function sanitizeLogForUpload(record) {
 	return next;
 }
 var ring$1 = [];
-var installed$2 = false;
+var installed$3 = false;
 /** 把任意参数安全地转成一行文本 */
 function stringifyConsoleArgs(args) {
 	const parts = [];
@@ -11935,8 +11935,8 @@ function listConsoleEntries(limit = 80) {
 }
 /** 幂等安装：包一层 console.error / warn，并监听未捕获错误 */
 function installConsoleRing() {
-	if (installed$2) return;
-	installed$2 = true;
+	if (installed$3) return;
+	installed$3 = true;
 	try {
 		const con = globalThis.console;
 		if (con) for (const level of ["error", "warn"]) {
@@ -14337,7 +14337,7 @@ var BACK_DEBUG_KEY = "aus_back_debug_v1";
 var BACK_DEBUG_OFF_KEY = "aus_back_debug_off";
 var ring = [];
 var loaded = false;
-var installed$1 = false;
+var installed$2 = false;
 var flushTimer = null;
 var bootTs = Date.now();
 function storage$1() {
@@ -14475,8 +14475,8 @@ function backDebugClear() {
 * 保证面板还没打开时的返回事件也会被记上。
 */
 function installBackDebug(target) {
-	if (installed$1) return;
-	installed$1 = true;
+	if (installed$2) return;
+	installed$2 = true;
 	loadOnce();
 	const w = target || (typeof window !== "undefined" ? window : null);
 	if (!w) return;
@@ -18649,7 +18649,7 @@ function pickNearest(entries, ref) {
 var REFRESH_DEBOUNCE_MS = 250;
 /** 生成结束后记录可能还没入库，稍等再画一次 */
 var SETTLE_DELAY_MS = 400;
-var installed = false;
+var installed$1 = false;
 var observer = null;
 var timer = null;
 var painting = false;
@@ -18716,7 +18716,7 @@ function paintAll() {
 	}
 }
 function schedule(delay = 0) {
-	if (!installed) return;
+	if (!installed$1) return;
 	if (timer) clearTimeout(timer);
 	timer = setTimeout(() => {
 		timer = null;
@@ -18732,8 +18732,8 @@ function refreshMessageCost(delay = 0) {
 	schedule(delay);
 }
 function installMessageCost() {
-	if (installed) return;
-	installed = true;
+	if (installed$1) return;
+	installed$1 = true;
 	installMessageCostRows(() => schedule(0));
 	const es = ctx()?.eventSource;
 	const et = ctx()?.event_types;
@@ -18772,7 +18772,7 @@ function installMessageCost() {
 	schedule(0);
 }
 function uninstallMessageCost() {
-	installed = false;
+	installed$1 = false;
 	if (timer) {
 		clearTimeout(timer);
 		timer = null;
@@ -18782,6 +18782,99 @@ function uninstallMessageCost() {
 	removeMessageCostRows();
 	try {
 		document.querySelectorAll(`#chat .mes .${MESSAGE_META_CLASS}`).forEach((node) => node.remove());
+	} catch {}
+}
+//#endregion
+//#region src/services/slash-commands.ts
+/**
+* 斜杠命令：/aus（别名 /use、/usage）打开「API 用量统计」面板。
+*
+* 只做「打开面板」一件事：
+* - 面板是全屏覆盖层，命令的价值是省掉翻魔法棒菜单这一步（窄屏尤其明显）；
+* - 取数、口径与钱包规则仍归 data 层与面板，命令不新增任何数据通路；
+* - 与「让模型自己查用量」（函数工具）是两回事，各自独立，都不影响采集。
+*
+* 兼容性：addCommandObject 与 SlashCommand.fromProps 不是所有酒馆版本都有，
+* 一律能力检测，缺一样就静默不注册（面板、采集、统计完全不受影响）。
+*/
+var COMMAND_NAME = "aus";
+/**
+* use 是很常见的动词，可能已被别的扩展占用：注册前逐个别名检查，
+* 被占的别名直接跳过——绝不覆盖别人的命令（酒馆的重复注册是静默覆盖）。
+*/
+var PREFERRED_ALIASES = ["use", "usage"];
+var installed = false;
+var registered = null;
+function hasOwn(obj, key) {
+	return !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+}
+function readContext() {
+	try {
+		const st = globalThis.SillyTavern;
+		if (typeof st?.getContext === "function") return st.getContext();
+	} catch {}
+	return null;
+}
+/** 打开面板：优先走入口挂的门面，拿不到再直接取面板模块（两者都失败才返回 false） */
+async function openStatPanel() {
+	const api = globalThis.ApiUsageStat;
+	if (typeof api?.openPanel === "function") try {
+		api.openPanel();
+		return true;
+	} catch {}
+	try {
+		const mod = await Promise.resolve().then(() => panel_exports);
+		if (typeof mod?.openPanel === "function") {
+			mod.openPanel();
+			return true;
+		}
+	} catch {}
+	return false;
+}
+/**
+* 注册斜杠命令（幂等）。返回当前是否已注册成功；
+* 酒馆版本不支持或主名被占时返回 false，且不抛错、不改别人的命令。
+*/
+function installSlashCommands() {
+	if (installed) return true;
+	const ctx = readContext();
+	const parser = ctx?.SlashCommandParser;
+	const SlashCommand = ctx?.SlashCommand;
+	if (typeof parser?.addCommandObject !== "function" || typeof SlashCommand?.fromProps !== "function") return false;
+	const commands = parser.commands || {};
+	if (hasOwn(commands, COMMAND_NAME)) return false;
+	const aliases = PREFERRED_ALIASES.filter((name) => !hasOwn(commands, name));
+	try {
+		const command = SlashCommand.fromProps({
+			name: COMMAND_NAME,
+			aliases,
+			callback: async () => await openStatPanel() ? "已打开 API 用量统计面板" : "没打开：酒馆上下文还没就绪，稍后再试 /aus",
+			returns: "打开结果提示（配合 /echo 才会显示）",
+			helpString: "<div>打开「API 用量统计」面板，和自己点魔法棒菜单里的入口一样。</div><div>直接敲 <code>/aus</code> 即可" + (aliases.length ? "；也支持 " + aliases.map((a) => "<code>/" + a + "</code>").join("、") : "") + "。</div><div>想看到提示文字，写成 <code>/aus | /echo</code>。</div>"
+		});
+		parser.addCommandObject(command);
+		registered = command;
+		installed = true;
+		log.debug("斜杠命令已注册 /aus", aliases);
+		return true;
+	} catch (err) {
+		log.debug("斜杠命令注册失败", err);
+		return false;
+	}
+}
+/** 卸载时只摘掉自己注册的那一条（含自己的别名），不动别人的命令 */
+function uninstallSlashCommands() {
+	const command = registered;
+	installed = false;
+	registered = null;
+	if (!command) return;
+	try {
+		const commands = readContext()?.SlashCommandParser?.commands;
+		if (!commands) return;
+		const name = String(command.name || "");
+		if (name && commands[name] === command) delete commands[name];
+		const aliases = Array.isArray(command.aliases) ? command.aliases : [];
+		for (const alias of aliases) if (commands[alias] === command) delete commands[alias];
 	} catch {}
 }
 //#endregion
@@ -18854,6 +18947,9 @@ function onAppReady() {
 		ensureWandEntry();
 	} catch {}
 	try {
+		installSlashCommands();
+	} catch {}
+	try {
 		refreshUI();
 	} catch {}
 	try {
@@ -18872,6 +18968,9 @@ function onAppReady() {
 function onAppInitialized() {
 	try {
 		ensureWandEntry();
+	} catch {}
+	try {
+		installSlashCommands();
 	} catch {}
 	try {
 		import("./interception-BRlfLQY9.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
@@ -18947,6 +19046,9 @@ function ensureWandEntry() {
 async function teardownRuntime() {
 	try {
 		uninstallMessageCost();
+	} catch {}
+	try {
+		uninstallSlashCommands();
 	} catch {}
 	try {
 		import("./interception-BRlfLQY9.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
@@ -19060,6 +19162,9 @@ async function onActivate() {
 		ensureWandEntry();
 	} catch {}
 	try {
+		installSlashCommands();
+	} catch {}
+	try {
 		installInterception();
 	} catch {}
 }
@@ -19108,6 +19213,9 @@ async function init() {
 		} catch {}
 		try {
 			ensureWandEntry();
+		} catch {}
+		try {
+			installSlashCommands();
 		} catch {}
 		try {
 			createPeakDot();
