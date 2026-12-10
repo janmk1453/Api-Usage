@@ -385,7 +385,7 @@ function entryHtml(entry, open, isLatest) {
 	const dateText = formatChangelogDate(entry.date);
 	const meta = [dateText ? `${esc(dateText)} 更新` : ""].concat(isLatest ? ["<span class=\"aus-changelog-latest\">最新</span>"] : []).filter(Boolean).join("");
 	const sections = changelogSectionsHTML(entry);
-	return "<div class=\"aus-changelog-entry\" data-changelog-entry data-open=\"" + (open ? "1" : "0") + `"><button type="button" class="aus-changelog-head" data-changelog-toggle aria-expanded="${open ? "true" : "false"}"><span class="aus-changelog-version">${esc(entry.version)}</span>` + (entry.buildNo != null ? `<span class="aus-changelog-build">b${esc(String(entry.buildNo))}</span>` : "") + `<span class="aus-changelog-meta">${meta}</span><span class="aus-changelog-caret">${icon(open ? "chevron-up" : "chevron-down", 16)}</span></button><div class="aus-changelog-body"${open ? "" : " style=\"display:none;\""}>${sections}</div></div>`;
+	return "<div class=\"aus-changelog-entry\" data-changelog-entry data-open=\"" + (open ? "1" : "0") + `"><button type="button" class="aus-changelog-head" data-changelog-toggle aria-expanded="${open ? "true" : "false"}"><span class="aus-changelog-version">${esc(entry.version)}</span>` + (entry.buildNo != null ? `<span class="aus-changelog-build">b${esc(String(entry.buildNo))}</span>` : "") + `<span class="aus-changelog-meta">${meta}</span><span class="aus-changelog-caret">${icon("chevron-down", 16)}</span></button><div class="aus-changelog-body"><div class="aus-changelog-clip">${sections}</div></div></div>`;
 }
 /**
 * 关于页底部的「更新日志」块：默认只展开最新版本，其余版本点击表头展开/收起。
@@ -409,14 +409,10 @@ function bindChangelog(doc) {
 		const head = target && target.closest ? target.closest("[data-changelog-toggle]") : null;
 		if (!head || !root.contains(head)) return;
 		const entry = head.closest("[data-changelog-entry]");
-		const body = entry ? entry.querySelector(".aus-changelog-body") : null;
-		if (!entry || !body) return;
+		if (!entry) return;
 		const open = head.getAttribute("aria-expanded") === "true";
 		head.setAttribute("aria-expanded", open ? "false" : "true");
 		entry.setAttribute("data-open", open ? "0" : "1");
-		body.style.display = open ? "none" : "grid";
-		const caret = head.querySelector(".aus-changelog-caret");
-		if (caret) caret.innerHTML = icon(open ? "chevron-down" : "chevron-up", 16);
 	});
 }
 //#endregion
