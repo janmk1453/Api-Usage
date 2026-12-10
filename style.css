@@ -3871,9 +3871,41 @@
   background: var(--ds-orange-bg-strong); color: var(--ds-orange);
   font-size: var(--aus-fs-xs); font-weight: 600;
 }
-.aus-changelog-caret { display: inline-flex; flex-shrink: 0; color: var(--ds-text-3); }
+.aus-changelog-caret {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ds-text-3);
+  /* 图标固定朝下，展开时整体翻 180°（状态只认条目的 data-open） */
+  transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.aus-changelog-entry[data-open="1"] .aus-changelog-caret { transform: rotate(180deg); }
 .aus-changelog-head:hover .aus-changelog-caret { color: var(--ds-text-2); }
-.aus-changelog-body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+/* 各版本条目的收展与公告块同法：grid 行高 0fr↔1fr + 内距 + 透明度一起过渡，
+   收起后条目只剩表头；clip 负责裁切，左右内距留在 body 上，避免文字宽度跳动。 */
+.aus-changelog-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  padding: 0 12px;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 160ms ease,
+    visibility 0s linear 260ms;
+}
+.aus-changelog-entry[data-open="1"] .aus-changelog-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  padding: 2px 12px 12px;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 200ms ease 40ms,
+    visibility 0s linear 0s;
+}
+.aus-changelog-clip { min-height: 0; overflow: hidden; display: grid; gap: 10px; }
 .aus-changelog-section { display: grid; gap: 6px; }
 .aus-changelog-kind {
   justify-self: start; padding: 1px 8px; border-radius: 999px; line-height: 16px;
@@ -3890,8 +3922,14 @@
 /* 窄屏：收紧内距，条目字号降到次要档，避免长文案把卡片撑高 */
 @media (max-width: 760px) {
   .aus-changelog-head { padding: 8px 10px; gap: 6px; }
-  .aus-changelog-body { padding: 2px 10px 10px; }
+  .aus-changelog-body { padding: 0 10px; }
+  .aus-changelog-entry[data-open="1"] .aus-changelog-body { padding: 2px 10px 10px; }
   .aus-changelog-item { font-size: var(--aus-fs-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aus-changelog-body,
+  .aus-changelog-caret { transition: none !important; }
 }
 
 /* ==================== 更新弹窗（版本升级后首次打开面板 / 关于页连点十次唤出） ==================== */

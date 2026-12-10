@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 // 这里只守「结构、关键帧、时序分支」这些改坏了用户立刻能看见形状。
 import panelSrc from './panel.ts?raw';
 import cardSrc from './announcement-card.ts?raw';
+import changelogSrc from './changelog.ts?raw';
 import cssSrc from '../../style.css?raw';
 
 function stripComments(src: string): string {
@@ -76,5 +77,32 @@ describe('历史详情：收起动画', () => {
   it('收尾定时器比关键帧略长，只作 animationend 不触发时的兜底', () => {
     expect(panelCode).toContain('const HISTORY_DETAIL_CLOSE_MS = 200;');
     expect(panelCode).toContain('setTimeout(settle, HISTORY_DETAIL_CLOSE_MS + 80)');
+  });
+});
+
+describe('更新日志块：条目收展动画', () => {
+  it('正文用同样的行高过渡，且不再写内联 display:none', () => {
+    expect(cssSrc).toContain('.aus-changelog-body {');
+    expect(cssSrc).toContain('.aus-changelog-entry[data-open="1"] .aus-changelog-body {');
+    expect(cssSrc).toMatch(/\.aus-changelog-body \{[^}]*grid-template-rows: 0fr;/);
+    expect(cssSrc).toMatch(/\.aus-changelog-entry\[data-open="1"\] \.aus-changelog-body \{[^}]*grid-template-rows: 1fr;/);
+    expect(changelogSrc).not.toContain('display:none');
+  });
+
+  it('裁切层承担滚动与间距，左右内距留在 body 上避免文字宽度跳动', () => {
+    expect(changelogSrc).toContain('<div class="aus-changelog-body"><div class="aus-changelog-clip">');
+    expect(cssSrc).toContain('.aus-changelog-clip { min-height: 0; overflow: hidden; display: grid; gap: 10px; }');
+    expect(cssSrc).toMatch(/\.aus-changelog-body \{[^}]*padding: 0 12px;/);
+  });
+
+  it('箭头固定朝下、展开旋转，窄屏自己的内距也随状态走', () => {
+    expect(changelogSrc).toContain("icon('chevron-down', 16)");
+    expect(cssSrc).toContain('.aus-changelog-entry[data-open="1"] .aus-changelog-caret { transform: rotate(180deg); }');
+    expect(cssSrc).toContain('.aus-changelog-entry[data-open="1"] .aus-changelog-body { padding: 2px 10px 10px; }');
+  });
+
+  it('点击只翻状态位，收展由样式表负责', () => {
+    expect(stripComments(changelogSrc)).toContain("entry.setAttribute('data-open', open ? '0' : '1');");
+    expect(stripComments(changelogSrc)).not.toContain("body.style.display = open ? 'none' : 'grid';");
   });
 });
