@@ -86,10 +86,12 @@ describe('announcementCardHTML', () => {
     expect(html).not.toContain('条未读');
   });
 
-  it('收起态写 display:none 且 aria-expanded=false', () => {
+  it('收起态只翻 data-open 且 aria-expanded=false，高度交给 CSS 过渡', () => {
     const html = announcementCardHTML([item()], { open: false, now: NOW });
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('style="display:none;"');
+    expect(html).toContain('data-open="0"');
+    // 写死 display:none 会让 grid-template-rows 过渡没有起点，展开时直接跳变
+    expect(html).not.toContain('display:none');
   });
 
   it('链接只在有地址时出现，标题与正文都做转义', () => {

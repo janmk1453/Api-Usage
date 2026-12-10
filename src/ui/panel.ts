@@ -483,6 +483,12 @@ let activeHistoryDetailPanel: HTMLElement | null = null;
 let activeHistoryDetailHost: HTMLElement | null = null;
 let activeHistoryDetailBtn: HTMLElement | null = null;
 
+// 收起动画：抽屉先滑出、遮罩同步淡出，结束后才把面板搬回列表并清状态。
+// 定时器只是兜底——抽屉中途被隐藏时 animationend 不会来。
+const HISTORY_DETAIL_CLOSE_MS = 200;
+let historyDetailClosing = false;
+let historyDetailCloseTimer: any = null;
+
 /**
  * 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
  * 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
@@ -506,6 +512,7 @@ function syncHistoryDetailInteraction(doc: Document) {
 }
 
 function resetHistoryDetailState(doc: Document, clearBody = false) {
+  cancelHistoryDetailClose(doc);
   try {
     const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
     if (body && clearBody) body.innerHTML = '';
@@ -521,7 +528,25 @@ function resetHistoryDetailState(doc: Document, clearBody = false) {
   syncHistoryDetailInteraction(doc);
 }
 
-function closeHistoryDetail(doc: Document) {
+/**
+ * 撤掉正在播放的收起动画：清兜底定时器、摘掉 is-closing。
+ * 重新打开 / 立即关闭 / 状态复位都先走这一步，避免半个透明度留在 DOM 上。
+ */
+function cancelHistoryDetailClose(doc: Document) {
+  if (historyDetailCloseTimer) {
+    try { clearTimeout(historyDetailCloseTimer); } catch {}
+    historyDetailCloseTimer = null;
+  }
+  historyDetailClosing = false;
+  try {
+    doc.getElementById('aus-history-detail')?.classList.remove('is-closing');
+    doc.getElementById('aus-content-body')?.classList.remove('is-closing');
+  } catch {}
+}
+
+/** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
+function finishHistoryDetailClose(doc: Document) {
+  cancelHistoryDetailClose(doc);
   const panel = activeHistoryDetailPanel;
   const host = activeHistoryDetailHost;
   if (panel) {
@@ -547,10 +572,41 @@ function closeHistoryDetail(doc: Document) {
   resetHistoryDetailState(doc);
 }
 
+/**
+ * 收起历史详情。默认播收起动画（桌面右滑淡出、窄屏下滑退场，遮罩同步淡出）；
+ * immediate=true 时不播——切页、返回键关面板、重绘前的清理都是「这一下就要干净」的场景。
+ */
+function closeHistoryDetail(doc: Document, immediate = false) {
+  if (!activeHistoryDetailPanel) { resetHistoryDetailState(doc); return; }
+  // 动画还在播时再点一下：直接当已关闭处理，免得重复挂监听与定时器
+  if (historyDetailClosing) return;
+  const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
+  const animate = !immediate && !!drawer && drawer.style.display !== 'none' && !prefersReducedMotion();
+  if (!animate) { finishHistoryDetailClose(doc); return; }
+  historyDetailClosing = true;
+  try {
+    drawer.classList.add('is-closing');
+    doc.getElementById('aus-content-body')?.classList.add('is-closing');
+  } catch {}
+  const settle = (ev?: any) => {
+    // 只认抽屉自己的 animationend，内部 Tab / 面板的入场动画冒泡上来不算
+    if (ev && ev.target !== drawer) return;
+    if (!historyDetailClosing) return;
+    try { drawer.removeEventListener('animationend', settle); } catch {}
+    finishHistoryDetailClose(doc);
+  };
+  try { drawer.addEventListener('animationend', settle); } catch {}
+  try {
+    historyDetailCloseTimer = setTimeout(settle, HISTORY_DETAIL_CLOSE_MS + 80);
+  } catch { settle(); }
+}
+
 function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) {
   const ts = btn.getAttribute('data-ts') || '';
-  if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) { closeHistoryDetail(doc); return; }
-  if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc);
+  if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) { closeHistoryDetail(doc, true); return; }
+  if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc, true);
+  // 上一次收起还没播完就要打开：先复位，别让抽屉带着收起的透明度重新出现
+  cancelHistoryDetailClose(doc);
   const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
   const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
   const title = doc.getElementById('aus-history-detail-title') as HTMLElement | null;
@@ -1803,7 +1859,8 @@ function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
   if (opts?.track !== false) { try { trackPage(view); } catch {} }
   const doc = getDoc();
   const bottom = bottomNavActive(doc);
-  if (view !== 'history') closeHistoryDetail(doc);
+    // 切页要立刻干净，不等收起动画
+    if (view !== 'history') closeHistoryDetail(doc, true);
   doc.querySelectorAll('[data-view]').forEach((el: any) => {
     const v = el.getAttribute('data-view');
     const on = v === view;
@@ -2656,7 +2713,8 @@ function closeTopOverlay(): boolean {
     }
   } catch {}
   if (activeHistoryDetailTs !== null) {
-    try { closeHistoryDetail(doc); return true; } catch {}
+    // 返回键 / Esc 紧接着就会关面板，动画来不及看，直接收干净
+    try { closeHistoryDetail(doc, true); return true; } catch {}
   }
   return false;
 }

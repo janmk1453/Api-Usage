@@ -14586,7 +14586,7 @@ function announcementCardHTML(items, options = {}) {
 	for (const id of options.seenIds || []) seen.add(String(id));
 	const unread = list.filter((item) => !seen.has(item.id)).length;
 	const body = list.length ? "<div class=\"aus-an-list\">" + list.map((item) => itemHtml(item, !seen.has(item.id), now)).join("") + "</div>" : "<div class=\"aus-an-card-empty\">当前版本没有可展示的公告</div>";
-	return "<div class=\"ds-card\" id=\"aus-announcements\"><button type=\"button\" class=\"aus-an-card-head\" data-an-card-toggle aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"aus-announcements-body\"><span class=\"aus-an-card-title\">公告</span><span class=\"aus-an-card-count\">" + esc$3(countText(list.length, unread)) + "</span><span class=\"aus-an-card-caret\">" + icon(open ? "chevron-up" : "chevron-down", 16) + "</span></button><div class=\"aus-an-card-body\" id=\"aus-announcements-body\"" + (open ? "" : " style=\"display:none;\"") + ">" + body + "</div></div>";
+	return "<div class=\"ds-card\" id=\"aus-announcements\"><button type=\"button\" class=\"aus-an-card-head\" data-an-card-toggle aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"aus-announcements-body\"><span class=\"aus-an-card-title\">公告</span><span class=\"aus-an-card-count\">" + esc$3(countText(list.length, unread)) + "</span><span class=\"aus-an-card-caret\">" + icon("chevron-down", 16) + "</span></button><div class=\"aus-an-card-body\" id=\"aus-announcements-body\" data-open=\"" + (open ? "1" : "0") + "\"><div class=\"aus-an-card-clip\">" + body + "</div></div></div>";
 }
 /** 本地缓存里当前可用的公告 */
 function cachedItems() {
@@ -14616,12 +14616,8 @@ function setOpen(root, open) {
 	cardOpen = open;
 	const head = root.querySelector("[data-an-card-toggle]");
 	const body = root.querySelector(".aus-an-card-body");
-	if (head) {
-		head.setAttribute("aria-expanded", open ? "true" : "false");
-		const caret = head.querySelector(".aus-an-card-caret");
-		if (caret) caret.innerHTML = icon(open ? "chevron-up" : "chevron-down", 16);
-	}
-	if (body) body.style.display = open ? "grid" : "none";
+	if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
+	if (body) body.setAttribute("data-open", open ? "1" : "0");
 }
 /** 绑定收起展开（事件委托，只绑一次；表头是原生 button，键盘回车 / 空格同样可用） */
 function bindAnnouncementCard(doc) {
@@ -15692,6 +15688,8 @@ var activeHistoryDetailTs = null;
 var activeHistoryDetailPanel = null;
 var activeHistoryDetailHost = null;
 var activeHistoryDetailBtn = null;
+var historyDetailClosing = false;
+var historyDetailCloseTimer = null;
 /**
 * 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
 * 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
@@ -15712,6 +15710,7 @@ function syncHistoryDetailInteraction(doc) {
 	} catch {}
 }
 function resetHistoryDetailState(doc, clearBody = false) {
+	cancelHistoryDetailClose(doc);
 	try {
 		const body = doc.getElementById("aus-history-detail-body");
 		if (body && clearBody) body.innerHTML = "";
@@ -15726,7 +15725,26 @@ function resetHistoryDetailState(doc, clearBody = false) {
 	activeHistoryDetailBtn = null;
 	syncHistoryDetailInteraction(doc);
 }
-function closeHistoryDetail(doc) {
+/**
+* 撤掉正在播放的收起动画：清兜底定时器、摘掉 is-closing。
+* 重新打开 / 立即关闭 / 状态复位都先走这一步，避免半个透明度留在 DOM 上。
+*/
+function cancelHistoryDetailClose(doc) {
+	if (historyDetailCloseTimer) {
+		try {
+			clearTimeout(historyDetailCloseTimer);
+		} catch {}
+		historyDetailCloseTimer = null;
+	}
+	historyDetailClosing = false;
+	try {
+		doc.getElementById("aus-history-detail")?.classList.remove("is-closing");
+		doc.getElementById("aus-content-body")?.classList.remove("is-closing");
+	} catch {}
+}
+/** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
+function finishHistoryDetailClose(doc) {
+	cancelHistoryDetailClose(doc);
 	const panel = activeHistoryDetailPanel;
 	const host = activeHistoryDetailHost;
 	if (panel) {
@@ -15751,13 +15769,51 @@ function closeHistoryDetail(doc) {
 	}
 	resetHistoryDetailState(doc);
 }
+/**
+* 收起历史详情。默认播收起动画（桌面右滑淡出、窄屏下滑退场，遮罩同步淡出）；
+* immediate=true 时不播——切页、返回键关面板、重绘前的清理都是「这一下就要干净」的场景。
+*/
+function closeHistoryDetail(doc, immediate = false) {
+	if (!activeHistoryDetailPanel) {
+		resetHistoryDetailState(doc);
+		return;
+	}
+	if (historyDetailClosing) return;
+	const drawer = doc.getElementById("aus-history-detail");
+	if (!(!immediate && !!drawer && drawer.style.display !== "none" && !prefersReducedMotion())) {
+		finishHistoryDetailClose(doc);
+		return;
+	}
+	historyDetailClosing = true;
+	try {
+		drawer.classList.add("is-closing");
+		doc.getElementById("aus-content-body")?.classList.add("is-closing");
+	} catch {}
+	const settle = (ev) => {
+		if (ev && ev.target !== drawer) return;
+		if (!historyDetailClosing) return;
+		try {
+			drawer.removeEventListener("animationend", settle);
+		} catch {}
+		finishHistoryDetailClose(doc);
+	};
+	try {
+		drawer.addEventListener("animationend", settle);
+	} catch {}
+	try {
+		historyDetailCloseTimer = setTimeout(settle, 280);
+	} catch {
+		settle();
+	}
+}
 function openHistoryDetail(doc, panel, btn) {
 	const ts = btn.getAttribute("data-ts") || "";
 	if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) {
-		closeHistoryDetail(doc);
+		closeHistoryDetail(doc, true);
 		return;
 	}
-	if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc);
+	if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc, true);
+	cancelHistoryDetailClose(doc);
 	const body = doc.getElementById("aus-history-detail-body");
 	const drawer = doc.getElementById("aus-history-detail");
 	const title = doc.getElementById("aus-history-detail-title");
@@ -17030,7 +17086,7 @@ function switchView(view, opts) {
 	} catch {}
 	const doc = getDoc$1();
 	const bottom = bottomNavActive(doc);
-	if (view !== "history") closeHistoryDetail(doc);
+	if (view !== "history") closeHistoryDetail(doc, true);
 	doc.querySelectorAll("[data-view]").forEach((el) => {
 		const on = el.getAttribute("data-view") === view;
 		el.style.display = on ? "block" : "none";
@@ -17958,7 +18014,7 @@ function closeTopOverlay() {
 		}
 	} catch {}
 	if (activeHistoryDetailTs !== null) try {
-		closeHistoryDetail(doc);
+		closeHistoryDetail(doc, true);
 		return true;
 	} catch {}
 	return false;
