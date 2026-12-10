@@ -4,14 +4,14 @@ import { a as HIDDEN_PRICING_MODELS, l as PRICING, p as WEBDAV_SYNC_FILE, r as D
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { o as detailStorageStats } from "./detail-store-CqNNEAWB.js";
 import { _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, p as isMigrationBackupKey, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-DxC_A6kv.js";
+import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-BPKAVZ6t.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { a as getDisplayCurrency, r as fetchLiveRate } from "./currency-WNr8ECMS.js";
-import { r as recalcAllCosts } from "./interception-BRlfLQY9.js";
-import { i as saveApiKey } from "./balance-Bb1_luSH.js";
+import { r as recalcAllCosts } from "./interception-VbTx4Fp5.js";
+import { i as saveApiKey } from "./balance--j28Bbxs.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-BXb4kWzD.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-Cg4_KvBU.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2230,7 +2230,7 @@ function renderSettings(doc) {
 	if (!host) return;
 	const s = state.settings;
 	host.innerHTML = `
-    <div style="display:grid;gap:12px;">
+    <div style="display:grid;gap:var(--aus-block-gap, 12px);">
       <!-- 颜色模式（与用量统计·模型选择一致的胶囊下拉） -->
       <div class="ds-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">颜色模式</span><div id="aus-theme-btn" class="aus-pill"><span style="color:var(--ds-text-2);">模式</span><span id="aus-theme-label" style="font-weight:600;color:var(--ds-text);">浅色</span>${icon("chevron-down", 14)}</div></div><div id="aus-theme-dropdown" style="display:none;position:absolute;top:44px;right:12px;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:140px;padding:8px;"></div><div id="aus-theme-hint" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;">切换扩展颜色模式</div></div>
 
@@ -2558,7 +2558,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-Bb1_luSH.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance--j28Bbxs.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2602,7 +2602,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-DxC_A6kv.js").then((n) => n.n);
+				const { repository } = await import("./repository-BPKAVZ6t.js").then((n) => n.n);
 				const { state: st } = await import("./store-NBl_hgTZ.js").then((n) => n.a);
 				await repository.replaceAll({ history: (st.history || []).filter((h) => h._debug !== true) });
 				await repository.recalcAll();
@@ -2757,7 +2757,7 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-BXb4kWzD.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 						import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};
