@@ -1346,6 +1346,7 @@
 /* ===== 历史记录详情窗口 =====
    桌面：右侧压缩式侧栏 —— 抽屉用 --ds-card 灰底，信息块用 --ds-card-inner 白底，
    靠底色深浅分层（块面不画描边）；窄屏：底部约 3/4 高悬浮面板 + 顶部把手 + 上滑入场。 */
+#aus-history-detail-scrim { display: none; }
 #aus-history-detail {
   box-sizing: border-box;
   min-width: 0;
@@ -1793,8 +1794,13 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes ausScrimIn {
+  from { opacity: 0; }
+  to { opacity: 0.62; }
+}
 @media (prefers-reduced-motion: reduce) {
   #aus-history-detail,
+  #aus-history-detail-scrim,
   .aus-detail-panel,
   .aus-dt-pre,
   .aus-detail-panel .aus-tab-content pre { animation: none !important; }
@@ -1832,7 +1838,47 @@
   text-align: left;
 }
 
+/* 窄屏详情是二级页：遮罩盖住列表与筛选栏，点上方即关闭详情返回列表。
+   桌面是并排抽屉（列表仍可点），所以遮罩只在窄屏出现；两套断点必须同步。 */
+@container ausbody (max-width: 760px) {
+  /* 只盖内容区、不到底栏背后：底栏是毛玻璃，遮罩垫在它下面会被 backdrop-filter 采样成灰色。
+     下边界与详情浮层同源（--aus-bottomnav-h + 安全区），两者始终对齐。 */
+  #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: calc(var(--aus-bottomnav-h, 58px) + env(safe-area-inset-bottom));
+    z-index: 24;
+    background: var(--ds-overlay);
+    opacity: 0.62;
+    touch-action: none;
+    animation: ausScrimIn 180ms ease;
+  }
+  /* 关掉移动端兼容 UI 时没有底栏，遮罩一直盖到面板底部 */
+  #aus-panel[data-mobile-nav="sidebar"] #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    bottom: 0;
+  }
+}
 @media (max-width: 760px) {
+  /* 与上面的容器查询那份保持同步：视口命中时同样封住上方列表与筛选栏 */
+  #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: calc(var(--aus-bottomnav-h, 58px) + env(safe-area-inset-bottom));
+    z-index: 24;
+    background: var(--ds-overlay);
+    opacity: 0.62;
+    touch-action: none;
+    animation: ausScrimIn 180ms ease;
+  }
+  #aus-panel[data-mobile-nav="sidebar"] #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    bottom: 0;
+  }
   /* 窄屏详情浮层必须停在底栏之上，否则底部按钮被底栏压住 */
   #aus-history-detail {
     position: absolute !important;

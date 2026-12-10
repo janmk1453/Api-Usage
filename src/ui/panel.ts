@@ -483,6 +483,28 @@ let activeHistoryDetailPanel: HTMLElement | null = null;
 let activeHistoryDetailHost: HTMLElement | null = null;
 let activeHistoryDetailBtn: HTMLElement | null = null;
 
+/**
+ * 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
+ * 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
+ * inert 拿不到（旧内核）时由遮罩兜底，键盘焦点也不会落进被盖住的区域。
+ */
+function syncHistoryDetailInteraction(doc: Document) {
+  const main = doc.getElementById('aus-main') as HTMLElement | null;
+  if (!main) return;
+  // 与遮罩的显示条件同源：按 #aus-panel-body 实际宽度判定（容器查询同一元素），
+  // 平板横屏 / 桌面并排抽屉不锁，避免出现「看不到遮罩但列表点不动」
+  const locked = activeHistoryDetailPanel !== null && isNarrowPanel(doc);
+  try {
+    if (locked) {
+      main.setAttribute('inert', '');
+      main.setAttribute('aria-hidden', 'true');
+    } else {
+      main.removeAttribute('inert');
+      main.removeAttribute('aria-hidden');
+    }
+  } catch {}
+}
+
 function resetHistoryDetailState(doc: Document, clearBody = false) {
   try {
     const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
@@ -496,6 +518,7 @@ function resetHistoryDetailState(doc: Document, clearBody = false) {
   activeHistoryDetailPanel = null;
   activeHistoryDetailHost = null;
   activeHistoryDetailBtn = null;
+  syncHistoryDetailInteraction(doc);
 }
 
 function closeHistoryDetail(doc: Document) {
@@ -562,6 +585,7 @@ function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) 
   if (content) content.classList.add('has-history-detail');
   // 打开时先填默认激活的「请求参数」；其余 Tab 等切过去再读
   void fillDetailTab(doc, panel, 'req', ts);
+  syncHistoryDetailInteraction(doc);
 }
 
 /**
@@ -1882,6 +1906,7 @@ function positionPanel() {
   // 已改为 fixed，无需手动跟随滚动；保留空实现以兼容旧调用
   // 但浏览器工具栏（移动端底部地址栏）显隐会改可视视口高度，底栏必须始终贴在可见底部
   try { syncViewportHeight(); } catch {}
+  try { syncHistoryDetailInteraction(getDoc()); } catch {}
   try {
     const doc = getDoc();
     const charts: any[] = [];
@@ -2277,6 +2302,7 @@ export function createPanel() {
           </div>
         </div>
       </div>
+      <div id="aus-history-detail-scrim" aria-hidden="true"></div>
       <aside id="aus-history-detail" style="display:none;">
         <div id="aus-history-detail-head">
           <span id="aus-history-detail-grip" aria-hidden="true"></span>
@@ -2318,6 +2344,8 @@ export function createPanel() {
   doc.getElementById('aus-panel-close')?.addEventListener('click', closePanel);
   doc.getElementById('aus-mobile-panel-close')?.addEventListener('click', closePanel);
   doc.getElementById('aus-history-detail-close')?.addEventListener('click', () => closeHistoryDetail(doc));
+  // 窄屏二级页：点上方遮罩 = 返回历史列表
+  doc.getElementById('aus-history-detail-scrim')?.addEventListener('click', () => closeHistoryDetail(doc));
   // 侧栏（仅桌面显示）：直接切页，不做底栏的重复点语义
   doc.querySelectorAll('#aus-sidebar [data-nav]').forEach((el: any) => {
     el.addEventListener('click', () => {

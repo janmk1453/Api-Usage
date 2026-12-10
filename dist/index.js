@@ -15692,6 +15692,25 @@ var activeHistoryDetailTs = null;
 var activeHistoryDetailPanel = null;
 var activeHistoryDetailHost = null;
 var activeHistoryDetailBtn = null;
+/**
+* 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
+* 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
+* inert 拿不到（旧内核）时由遮罩兜底，键盘焦点也不会落进被盖住的区域。
+*/
+function syncHistoryDetailInteraction(doc) {
+	const main = doc.getElementById("aus-main");
+	if (!main) return;
+	const locked = activeHistoryDetailPanel !== null && isNarrowPanel(doc);
+	try {
+		if (locked) {
+			main.setAttribute("inert", "");
+			main.setAttribute("aria-hidden", "true");
+		} else {
+			main.removeAttribute("inert");
+			main.removeAttribute("aria-hidden");
+		}
+	} catch {}
+}
 function resetHistoryDetailState(doc, clearBody = false) {
 	try {
 		const body = doc.getElementById("aus-history-detail-body");
@@ -15705,6 +15724,7 @@ function resetHistoryDetailState(doc, clearBody = false) {
 	activeHistoryDetailPanel = null;
 	activeHistoryDetailHost = null;
 	activeHistoryDetailBtn = null;
+	syncHistoryDetailInteraction(doc);
 }
 function closeHistoryDetail(doc) {
 	const panel = activeHistoryDetailPanel;
@@ -15772,6 +15792,7 @@ function openHistoryDetail(doc, panel, btn) {
 	const content = doc.getElementById("aus-content-body");
 	if (content) content.classList.add("has-history-detail");
 	fillDetailTab(doc, panel, "req", ts);
+	syncHistoryDetailInteraction(doc);
 }
 /**
 * 在重绘列表期间保持 #aus-main 的滚动位置不变：翻页、异步补齐全量数据都只换内容，
@@ -17107,6 +17128,9 @@ function positionPanel() {
 		syncViewportHeight();
 	} catch {}
 	try {
+		syncHistoryDetailInteraction(getDoc$1());
+	} catch {}
+	try {
 		const doc = getDoc$1();
 		for (const id of [
 			"aus-stats-chart",
@@ -17607,6 +17631,7 @@ function createPanel() {
           </div>
         </div>
       </div>
+      <div id="aus-history-detail-scrim" aria-hidden="true"></div>
       <aside id="aus-history-detail" style="display:none;">
         <div id="aus-history-detail-head">
           <span id="aus-history-detail-grip" aria-hidden="true"></span>
@@ -17649,6 +17674,7 @@ function createPanel() {
 	doc.getElementById("aus-panel-close")?.addEventListener("click", closePanel);
 	doc.getElementById("aus-mobile-panel-close")?.addEventListener("click", closePanel);
 	doc.getElementById("aus-history-detail-close")?.addEventListener("click", () => closeHistoryDetail(doc));
+	doc.getElementById("aus-history-detail-scrim")?.addEventListener("click", () => closeHistoryDetail(doc));
 	doc.querySelectorAll("#aus-sidebar [data-nav]").forEach((el) => {
 		el.addEventListener("click", () => {
 			const v = el.getAttribute("data-nav");
