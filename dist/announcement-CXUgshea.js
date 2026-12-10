@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
-import { t as icon } from "./icons-BBwmzRpr.js";
-import { t as remoteSources } from "./update-BsrR54Lw.js";
+import { t as icon } from "./icons-CfiATj0Y.js";
+import { t as remoteSources } from "./update-fKBm_L4f.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.4");
+var APP_VERSION = String("3.2.5");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -13,11 +13,35 @@ var APP_VERSION = String("3.2.4");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("6");
+var BUILD_NO = String("7");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.5",
+		buildNo: 7,
+		date: "2026-12-06",
+		sections: [
+			{
+				kind: "feature",
+				items: [
+					"自动匹配价格现在支持更多厂商，优化了匹配逻辑",
+					"图表支持全屏/横屏查看",
+					"TT酒馆中的WebDAV现在不再需要CORS代理",
+					"现在可以在对话框通过/use命令打开扩展面板"
+				]
+			},
+			{
+				kind: "improve",
+				items: ["钱包体验", "改进UI细节和功能体验"]
+			},
+			{
+				kind: "fix",
+				items: ["修复了一些已知问题"]
+			}
+		]
+	},
 	{
 		version: "r3.2.4",
 		buildNo: 6,
@@ -373,7 +397,7 @@ function entryHtml(entry, open, isLatest) {
 	const dateText = formatChangelogDate(entry.date);
 	const meta = [dateText ? `${esc(dateText)} 更新` : ""].concat(isLatest ? ["<span class=\"aus-changelog-latest\">最新</span>"] : []).filter(Boolean).join("");
 	const sections = changelogSectionsHTML(entry);
-	return "<div class=\"aus-changelog-entry\" data-changelog-entry data-open=\"" + (open ? "1" : "0") + `"><button type="button" class="aus-changelog-head" data-changelog-toggle aria-expanded="${open ? "true" : "false"}"><span class="aus-changelog-version">${esc(entry.version)}</span>` + (entry.buildNo != null ? `<span class="aus-changelog-build">b${esc(String(entry.buildNo))}</span>` : "") + `<span class="aus-changelog-meta">${meta}</span><span class="aus-changelog-caret">${icon(open ? "chevron-up" : "chevron-down", 16)}</span></button><div class="aus-changelog-body"${open ? "" : " style=\"display:none;\""}>${sections}</div></div>`;
+	return "<div class=\"aus-changelog-entry\" data-changelog-entry data-open=\"" + (open ? "1" : "0") + `"><button type="button" class="aus-changelog-head" data-changelog-toggle aria-expanded="${open ? "true" : "false"}"><span class="aus-changelog-version">${esc(entry.version)}</span>` + (entry.buildNo != null ? `<span class="aus-changelog-build">b${esc(String(entry.buildNo))}</span>` : "") + `<span class="aus-changelog-meta">${meta}</span><span class="aus-changelog-caret">${icon("chevron-down", 16)}</span></button><div class="aus-changelog-body"><div class="aus-changelog-clip">${sections}</div></div></div>`;
 }
 /**
 * 关于页底部的「更新日志」块：默认只展开最新版本，其余版本点击表头展开/收起。
@@ -397,14 +421,10 @@ function bindChangelog(doc) {
 		const head = target && target.closest ? target.closest("[data-changelog-toggle]") : null;
 		if (!head || !root.contains(head)) return;
 		const entry = head.closest("[data-changelog-entry]");
-		const body = entry ? entry.querySelector(".aus-changelog-body") : null;
-		if (!entry || !body) return;
+		if (!entry) return;
 		const open = head.getAttribute("aria-expanded") === "true";
 		head.setAttribute("aria-expanded", open ? "false" : "true");
 		entry.setAttribute("data-open", open ? "0" : "1");
-		body.style.display = open ? "none" : "grid";
-		const caret = head.querySelector(".aus-changelog-caret");
-		if (caret) caret.innerHTML = icon(open ? "chevron-down" : "chevron-up", 16);
 	});
 }
 //#endregion

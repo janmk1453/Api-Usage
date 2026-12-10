@@ -3,7 +3,7 @@ import { i as state } from "./store-NBl_hgTZ.js";
 import { a as HIDDEN_PRICING_MODELS, d as PRICING_SYNC_SOURCE, l as PRICING, u as PRICING_SYNC_FALLBACK } from "./pricing-Bc-qEvy8.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { g as normalizeModel, p as isDeepSeekOfficialModel, t as repository, v as cloneWallet } from "./repository-DQzcy9_C.js";
+import { A as WALLET_CATALOG_PROVIDERS, g as normalizeModel, p as isDeepSeekOfficialModel, t as repository, v as cloneWallet } from "./repository-BPKAVZ6t.js";
 import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
 /** 已知同义模型名（仅做等价加分，不强绑）：归一化后仍不同但确为同一模型的写法 */
 var MODEL_ALIAS_HINTS = {
@@ -28,22 +28,17 @@ var NEUTRAL_SUFFIX_TOKENS = /* @__PURE__ */ new Set([
 	"exp",
 	"online"
 ]);
+/** 变体缓存：目录里有上千条模型名，同一串会被反复归一化 */
+var VARIANT_CACHE_LIMIT = 2e4;
+var variantCache = /* @__PURE__ */ new Map();
 var DATE_SUFFIX_8 = /-\d{8}$/;
 var DATE_SUFFIX_DASHED = /-\d{4}-\d{2}-\d{2}$/;
 var DATE_SUFFIX_4 = /-\d{4}$/;
 var VERSION_SUFFIX = /-v\d+:\d+$/;
-/**
-* 归一化模型名：只保留字母数字与连字符。
-* 依次做：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
-* 去版本后缀 → **把中文等非 ASCII 段与一切分隔符（. _ 空格 , : – — 等）统一成 "-"**
-* → 去日期后缀 → 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
-* 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空字符串，由调用方判为不可匹配。
-*/
-function normalizeModelName(raw) {
-	let key = String(raw ?? "").trim().normalize("NFKC").toLowerCase();
+/** 把已切好的片段压成只含字母数字与连字符的键 */
+function normalizeKey(raw) {
+	let key = raw;
 	if (!key) return "";
-	key = key.replace(/^\[[^\]]*\]\s*/, "");
-	key = key.split("/").pop() || key;
 	key = key.replace(/:(?:free|nitro|beta|extended|online)$/, "");
 	key = key.replace(VERSION_SUFFIX, "");
 	key = key.replace(/[^a-z0-9]+/g, "-");
@@ -52,8 +47,44 @@ function normalizeModelName(raw) {
 	key = key.replace(DATE_SUFFIX_4, "");
 	key = key.replace(/^deepseek-ai-/, "");
 	key = key.replace(/-latest$/, "");
-	key = key.replace(/-+/g, "-").replace(/^-|-$/g, "");
-	return key;
+	return key.replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+/**
+* 归一化模型名的**全部候选写法**（首个是主写法，供 normalizeModelName 使用）。
+* 主写法：全角转半角 → 去方括号前缀 → 取供应商路径末段 → 去 :free 之类后缀 →
+* 去版本后缀 → 把中文等非 ASCII 段与一切分隔符统一成 "-" → 去日期后缀 →
+* 去 deepseek-ai- 前缀与 -latest 后缀 → 压平多余连字符。
+* 另外补两个候选：
+* ① 首段——本地模型名常写成「模型名/渠道后缀」，如 deepseek-flash/rewrite4-27B，
+*    此时真正的模型名在斜杠**前面**，只取末段会变成 rewrite4-27b 而漏配；
+*    首段太短（如 o1/xxx 里的 o1）不足以当模型名，跳过以免巧合误配；
+* ② 整串——两侧都带信息时还能靠前缀/词元匹配上（斜杠按分隔符压平）。
+* 中文修饰段剥掉后若什么都不剩（如纯中文名）则返回空数组，由调用方判为不可匹配。
+*/
+function normalizeModelNameVariants(raw) {
+	const text = String(raw ?? "").trim().normalize("NFKC").toLowerCase();
+	if (!text) return [];
+	const cached = variantCache.get(text);
+	if (cached) return cached;
+	const stripped = text.replace(/^\[[^\]]*\]\s*/, "");
+	const segments = stripped.split("/").map((part) => part.trim()).filter(Boolean);
+	const variants = [];
+	const push = (part) => {
+		const key = normalizeKey(part);
+		if (key && !variants.includes(key)) variants.push(key);
+	};
+	push(segments.length ? segments[segments.length - 1] : stripped);
+	if (segments.length > 1) {
+		const head = normalizeKey(segments[0]);
+		if (head && head.replace(/-/g, "").length >= 4) push(head);
+		push(stripped);
+	}
+	if (variantCache.size >= VARIANT_CACHE_LIMIT) variantCache.clear();
+	variantCache.set(text, variants);
+	return variants;
+}
+function normalizeModelName(raw) {
+	return normalizeModelNameVariants(raw)[0] || "";
 }
 function numericTokens(value) {
 	return value.split("-").filter((token) => /^\d+$/.test(token) || /^v\d+$/.test(token));
@@ -102,20 +133,11 @@ function aliasEquivalent(a, b) {
 	const reverse = MODEL_ALIAS_HINTS[b];
 	return !!reverse && reverse.includes(a);
 }
-/**
-* 计算单对模型名相似度。
-* 返回 score 与判定原因，score 已包含版本/变体惩罚。
-*/
-function scoreModelName(local, catalog) {
-	const a = normalizeModelName(local);
-	const b = normalizeModelName(catalog);
+/** 计算单对（已归一化）名字的相似度，score 已包含版本/变体惩罚 */
+function scoreNormalizedPair(a, b) {
 	if (!a || !b) return {
 		score: 0,
 		reason: "fuzzy"
-	};
-	if (String(local).trim().toLowerCase() === String(catalog).trim().toLowerCase()) return {
-		score: 1,
-		reason: "exact"
 	};
 	if (a === b) return {
 		score: 1,
@@ -165,6 +187,36 @@ function scoreModelName(local, catalog) {
 		reason
 	};
 }
+/**
+* 计算单对模型名相似度。
+* 双方都可能带「模型名/渠道后缀」这类斜杠写法，故取全部候选变体里分数最高的一对：
+* deepseek-flash/rewrite4-27B 的候选包含 deepseek-flash，能直接对上目录同名模型。
+* 返回 score 与判定原因，score 已包含版本/变体惩罚。
+*/
+function scoreModelName(local, catalog) {
+	const rawLocal = String(local ?? "").trim();
+	const rawCatalog = String(catalog ?? "").trim();
+	if (!rawLocal || !rawCatalog) return {
+		score: 0,
+		reason: "fuzzy"
+	};
+	if (rawLocal.toLowerCase() === rawCatalog.toLowerCase()) return {
+		score: 1,
+		reason: "exact"
+	};
+	const left = normalizeModelNameVariants(rawLocal);
+	const right = normalizeModelNameVariants(rawCatalog);
+	let best = {
+		score: 0,
+		reason: "fuzzy"
+	};
+	for (const a of left) for (const b of right) {
+		const pair = scoreNormalizedPair(a, b);
+		if (pair.score > best.score) best = pair;
+		if (best.score >= 1) return best;
+	}
+	return best;
+}
 /** 对给定本地模型名，在目录模型名列表中排序候选项 */
 function rankModelCandidates(local, catalogModels, limit = 5) {
 	const rows = [];
@@ -202,6 +254,7 @@ var pricing_sync_exports = /* @__PURE__ */ __exportAll({
 	SYNCED_MARK_VERSION: () => 2,
 	applySyncPlan: () => applySyncPlan,
 	buildSyncPlan: () => buildSyncPlan,
+	catalogProviderLabel: () => catalogProviderLabel,
 	fetchModelsDevCatalog: () => fetchModelsDevCatalog,
 	hasSyncableWallet: () => hasSyncableWallet,
 	isSyncedCustomModel: () => isSyncedCustomModel,
@@ -309,23 +362,27 @@ function buildProviderPrices(catalog, providerId, rate) {
 	}
 	return out;
 }
-function providerLabel(providerId) {
-	return {
-		deepseek: "DeepSeek",
-		openai: "OpenAI",
-		anthropic: "Anthropic",
-		google: "Google",
-		mistral: "Mistral",
-		xai: "xAI",
-		moonshotai: "Moonshot AI",
-		zai: "Z.AI",
-		minimax: "MiniMax",
-		cohere: "Cohere"
-	}[providerId] || providerId;
+/** 供应商 id → 展示名（预览里用来标注这条价格来自哪家目录；`WALLET_CATALOG_PROVIDERS` 是唯一来源） */
+function catalogProviderLabel(providerId) {
+	return WALLET_CATALOG_PROVIDERS.find((item) => item.id === providerId)?.label || providerId;
+}
+/** 目录 → 全部厂商目录的价格池（顺序即取价优先级，见 WALLET_CATALOG_PROVIDERS） */
+function buildCatalogPool(catalog, rate) {
+	const pool = [];
+	for (const item of WALLET_CATALOG_PROVIDERS) for (const price of buildProviderPrices(catalog, item.id, rate)) pool.push({
+		...price,
+		provider: item.id
+	});
+	return pool;
 }
 /**
-* 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在供应商目录中找对应价格。
+* 构建同步计划：**只遍历钱包里已识别的模型**，用模糊匹配在目录中找对应价格。
 * 不新增模型（历史 bug：add-missing 会把整个供应商目录灌进钱包）。
+*
+* 匹配范围是**全部厂商目录**（WALLET_CATALOG_PROVIDERS），钱包不需要、也没有「价格来源」
+* 这个东西了：同一个钱包里混有 DeepSeek / OpenAI / 千问 / 混元等不同厂商的模型，一次同步
+* 就能全部对上；同一个模型名在多家乡商目录里都登记时，按清单顺序取优先级最高的那家
+* （官方直营优先，云平台托管目录垫底）。
 */
 function buildSyncPlan(catalog, opts = {}) {
 	const rate = getWalletExchangeRate() || 7.2;
@@ -351,31 +408,61 @@ function buildSyncPlan(catalog, opts = {}) {
 		update: 0,
 		skipped: 0
 	};
-	const providers = /* @__PURE__ */ new Set();
+	let pool = null;
+	let names = [];
+	let byKey = /* @__PURE__ */ new Map();
+	let catalogProviders = [];
+	const ensurePool = () => {
+		if (pool) return pool;
+		pool = buildCatalogPool(catalog, rate);
+		byKey = /* @__PURE__ */ new Map();
+		for (const entry of pool) {
+			const key = normalizeModelName(entry.catalogModel);
+			if (!key) continue;
+			const list = byKey.get(key);
+			if (list) list.push(entry);
+			else byKey.set(key, [entry]);
+		}
+		names = Array.from(byKey.values()).map((list) => list[0].catalogModel);
+		catalogProviders = Array.from(new Set(pool.map((entry) => entry.provider)));
+		return pool;
+	};
+	/** 同名模型跨厂商出现时取清单里靠前的那家：官方直营在前，云平台托管目录垫底 */
+	const pickEntry = (catalogModel) => {
+		const list = byKey.get(normalizeModelName(catalogModel));
+		return list && list.length ? list[0] : null;
+	};
+	const resolveMatch = (localName) => {
+		const matched = matchModelName(localName, names);
+		if (!matched.best) return {
+			matched: null,
+			entry: null
+		};
+		return {
+			matched,
+			entry: pickEntry(matched.best.model)
+		};
+	};
 	for (const wallet of wallets) {
-		const provider = opts.providerOverride || wallet.catalogProvider;
-		if (!provider) continue;
-		const prices = buildProviderPrices(catalog, provider, rate);
-		if (!prices.length) continue;
+		const models = wallet.models.filter((model) => String(model.model || model.sourceModel || "").trim());
+		if (!models.length) continue;
+		ensurePool();
+		if (!names.length) continue;
 		summary.wallets += 1;
-		summary.catalogModels += prices.length;
-		providers.add(provider);
-		const catalogModels = prices.map((item) => item.catalogModel);
-		const byModel = new Map(prices.map((item) => [item.catalogModel, item]));
-		for (const model of wallet.models) {
+		summary.catalogModels = names.length;
+		for (const model of models) {
 			const localName = String(model.model || model.sourceModel || "").trim();
-			if (!localName) continue;
-			const matched = matchModelName(localName, catalogModels);
+			const { matched, entry } = resolveMatch(localName);
 			const base = {
 				key: wallet.id + "|" + model.id,
 				walletId: wallet.id,
 				walletName: wallet.name,
-				provider,
+				provider: entry?.provider || "",
 				modelId: model.id,
 				localModel: localName,
 				locked: model.locked === true
 			};
-			if (!matched.best) {
+			if (!matched || !matched.best || !entry) {
 				summary.unmatched += 1;
 				rows.push({
 					...base,
@@ -392,7 +479,7 @@ function buildSyncPlan(catalog, opts = {}) {
 				});
 				continue;
 			}
-			const price = byModel.get(matched.best.model);
+			const price = entry;
 			const ambiguous = matched.ambiguous;
 			const usePeakPricing = model.price.usePeakPricing === true;
 			const next = { ...price.offpeak };
@@ -428,10 +515,10 @@ function buildSyncPlan(catalog, opts = {}) {
 			});
 		}
 	}
-	const provider = Array.from(providers)[0] || "";
 	return {
-		provider,
-		providerLabel: providers.size === 1 ? providerLabel(provider) : providers.size > 1 ? "多供应商" : "",
+		provider: "",
+		providerLabel: "全部厂商目录",
+		catalogProviders,
 		mode,
 		rate,
 		createdAt: Date.now(),
@@ -516,10 +603,10 @@ async function applySyncPlan(plan, opts = {}) {
 		wallets: Array.from(affected)
 	};
 }
-/** 是否存在需要同步的钱包：未忽略且已在钱包页选定价格来源（catalogProvider）。没有就完全不联网 */
+/** 是否存在需要同步的钱包：未忽略且钱包里已经识别出模型。一个都没有就完全不联网 */
 function hasSyncableWallet() {
 	const ignored = new Set(state.walletIgnored || []);
-	return repository.getWallets().some((wallet) => !ignored.has(wallet.id) && !!wallet.catalogProvider);
+	return repository.getWallets().some((wallet) => !ignored.has(wallet.id) && (wallet.models || []).some((model) => String(model.model || model.sourceModel || "").trim()));
 }
 /** 按钱包同步价格：构建计划 → 自动应用（排除歧义行） */
 async function syncPricingFromModelsDev(opts = {}) {
@@ -527,7 +614,7 @@ async function syncPricingFromModelsDev(opts = {}) {
 	if (!state.settings.pricingSync) return null;
 	if (silent && !opts.force && Date.now() - lastAutoSync < AUTO_SYNC_THROTTLE) return null;
 	if (!hasSyncableWallet()) {
-		if (!silent) toast("warning", "没有可用于比对的模型：请先在钱包页为钱包选择价格来源，并等待识别到模型");
+		if (!silent) toast("warning", "没有可用于比对的模型：等扩展识别到模型后再同步");
 		return null;
 	}
 	if (silent) lastAutoSync = Date.now();
@@ -537,7 +624,7 @@ async function syncPricingFromModelsDev(opts = {}) {
 			mode: opts.mode
 		});
 		if (!plan.rows.length) {
-			if (!silent) toast("warning", "没有可用于比对的模型：请先为钱包选择价格来源，并等待识别到模型");
+			if (!silent) toast("warning", "没有可用于比对的模型：等扩展识别到模型后再同步");
 			return plan;
 		}
 		if (opts.autoApply === false) return plan;
@@ -604,13 +691,8 @@ function walletSyncStatus(wallet) {
 	const visible = (wallet.models || []).filter((model) => model.hidden !== true);
 	const pending = visible.filter((model) => model.price.priceConfigured !== true).length;
 	const synced = visible.filter((model) => model.priceMatch && model.price.priceConfigured === true).length;
-	if (!wallet.catalogProvider) return {
-		label: "未配置价格来源",
-		pending,
-		synced
-	};
 	return {
-		label: providerLabel(wallet.catalogProvider) + (synced ? " · 已同步 " + synced : ""),
+		label: "全部厂商目录" + (synced ? " · 已同步 " + synced : ""),
 		pending,
 		synced
 	};
@@ -672,7 +754,7 @@ async function markLegacySyncedModels(opts) {
 			globalThis.ApiUsageStat?.refreshUI?.();
 		} catch {}
 		if (!opts?.skipRerender) try {
-			const { renderSettings } = await import("./settings-BOk1HdPZ.js").then((n) => n.n);
+			const { renderSettings } = await import("./settings-M4lJ9IBm.js").then((n) => n.n);
 			const doc = window.parent?.document ?? document;
 			if (doc?.getElementById("aus-settings")) renderSettings(doc);
 		} catch {}
@@ -687,4 +769,4 @@ async function markLegacySyncedModels(opts) {
 	};
 }
 //#endregion
-export { pricing_sync_exports as a, walletSyncStatus as c, isSyncedCustomModel as i, buildSyncPlan as n, removeSyncedModels as o, fetchModelsDevCatalog as r, syncPricingFromModelsDev as s, applySyncPlan as t };
+export { isSyncedCustomModel as a, syncPricingFromModelsDev as c, fetchModelsDevCatalog as i, walletSyncStatus as l, buildSyncPlan as n, pricing_sync_exports as o, catalogProviderLabel as r, removeSyncedModels as s, applySyncPlan as t };

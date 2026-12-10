@@ -22,6 +22,7 @@ import {
 } from './nav-model';
 import type { AppView } from './nav-model';
 import { initStatsView, positionFilterDropdown, renderStatsView } from './stats-view';
+import { disposeChartFullscreen, exitChartFullscreen } from './chart-fullscreen';
 import { initExtraCharts, renderExtraCharts, resetChartThemeCache } from './extra-charts';
 import { renderForecastView, initForecastView } from './forecast-view';
 import { disposeForecastCharts } from './forecast-chart';
@@ -225,7 +226,7 @@ try {
 } catch {}
 
 type HistoryFilterKind = keyof typeof historyFilters;
-type HistoryFilterOption = { id: string; label: string; title?: string; unknown?: boolean };
+type HistoryFilterOption = { id: string; label: string; title?: string; unknown?: boolean; count?: number };
 
 // 每一维对应的 DOM id 片段：请求类型的字段名是 requestType，元素 id 用更短的 type
 const HISTORY_FILTER_ID: Record<HistoryFilterKind, string> = {
@@ -252,7 +253,8 @@ function resetHistoryFilters() {
 }
 
 function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
-  const map = new Map<string, { id: string; label: string; title: string; lastSeen: number }>();
+  // count = 该对话的记录条数，只用于「轮数 ≤ 5 默认隐藏」判断，不显示
+  const map = new Map<string, { id: string; label: string; title: string; lastSeen: number; count: number }>();
   for (const entry of history || []) {
     const chatId = entry?.chatId ?? null;
     const id = chatId ?? '__null__';
@@ -263,8 +265,9 @@ function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
     const timestamp = Number(entry?.timestamp) || 0;
     const current = map.get(id);
     if (!current) {
-      map.set(id, { id, label, title: String(chatId || label), lastSeen: timestamp });
+      map.set(id, { id, label, title: String(chatId || label), lastSeen: timestamp, count: 1 });
     } else {
+      current.count += 1;
       if (timestamp >= current.lastSeen && chatName) {
         current.label = chatName;
         current.title = String(chatId || chatName);
@@ -274,7 +277,7 @@ function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
   }
   return Array.from(map.values())
     .sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, 'zh-CN'))
-    .map(({ id, label, title }) => ({ id, label, title }));
+    .map(({ id, label, title, count }) => ({ id, label, title, count }));
 }
 
 function closeHistoryFilterDropdowns() {
@@ -482,7 +485,36 @@ let activeHistoryDetailPanel: HTMLElement | null = null;
 let activeHistoryDetailHost: HTMLElement | null = null;
 let activeHistoryDetailBtn: HTMLElement | null = null;
 
+// 收起动画：抽屉先滑出、遮罩同步淡出，结束后才把面板搬回列表并清状态。
+// 定时器只是兜底——抽屉中途被隐藏时 animationend 不会来。
+const HISTORY_DETAIL_CLOSE_MS = 200;
+let historyDetailClosing = false;
+let historyDetailCloseTimer: any = null;
+
+/**
+ * 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
+ * 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
+ * inert 拿不到（旧内核）时由遮罩兜底，键盘焦点也不会落进被盖住的区域。
+ */
+function syncHistoryDetailInteraction(doc: Document) {
+  const main = doc.getElementById('aus-main') as HTMLElement | null;
+  if (!main) return;
+  // 与遮罩的显示条件同源：按 #aus-panel-body 实际宽度判定（容器查询同一元素），
+  // 平板横屏 / 桌面并排抽屉不锁，避免出现「看不到遮罩但列表点不动」
+  const locked = activeHistoryDetailPanel !== null && isNarrowPanel(doc);
+  try {
+    if (locked) {
+      main.setAttribute('inert', '');
+      main.setAttribute('aria-hidden', 'true');
+    } else {
+      main.removeAttribute('inert');
+      main.removeAttribute('aria-hidden');
+    }
+  } catch {}
+}
+
 function resetHistoryDetailState(doc: Document, clearBody = false) {
+  cancelHistoryDetailClose(doc);
   try {
     const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
     if (body && clearBody) body.innerHTML = '';
@@ -495,9 +527,28 @@ function resetHistoryDetailState(doc: Document, clearBody = false) {
   activeHistoryDetailPanel = null;
   activeHistoryDetailHost = null;
   activeHistoryDetailBtn = null;
+  syncHistoryDetailInteraction(doc);
 }
 
-function closeHistoryDetail(doc: Document) {
+/**
+ * 撤掉正在播放的收起动画：清兜底定时器、摘掉 is-closing。
+ * 重新打开 / 立即关闭 / 状态复位都先走这一步，避免半个透明度留在 DOM 上。
+ */
+function cancelHistoryDetailClose(doc: Document) {
+  if (historyDetailCloseTimer) {
+    try { clearTimeout(historyDetailCloseTimer); } catch {}
+    historyDetailCloseTimer = null;
+  }
+  historyDetailClosing = false;
+  try {
+    doc.getElementById('aus-history-detail')?.classList.remove('is-closing');
+    doc.getElementById('aus-content-body')?.classList.remove('is-closing');
+  } catch {}
+}
+
+/** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
+function finishHistoryDetailClose(doc: Document) {
+  cancelHistoryDetailClose(doc);
   const panel = activeHistoryDetailPanel;
   const host = activeHistoryDetailHost;
   if (panel) {
@@ -523,10 +574,41 @@ function closeHistoryDetail(doc: Document) {
   resetHistoryDetailState(doc);
 }
 
+/**
+ * 收起历史详情。默认播收起动画（桌面右滑淡出、窄屏下滑退场，遮罩同步淡出）；
+ * immediate=true 时不播——切页、返回键关面板、重绘前的清理都是「这一下就要干净」的场景。
+ */
+function closeHistoryDetail(doc: Document, immediate = false) {
+  if (!activeHistoryDetailPanel) { resetHistoryDetailState(doc); return; }
+  // 动画还在播时再点一下：直接当已关闭处理，免得重复挂监听与定时器
+  if (historyDetailClosing) return;
+  const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
+  const animate = !immediate && !!drawer && drawer.style.display !== 'none' && !prefersReducedMotion();
+  if (!animate) { finishHistoryDetailClose(doc); return; }
+  historyDetailClosing = true;
+  try {
+    drawer.classList.add('is-closing');
+    doc.getElementById('aus-content-body')?.classList.add('is-closing');
+  } catch {}
+  const settle = (ev?: any) => {
+    // 只认抽屉自己的 animationend，内部 Tab / 面板的入场动画冒泡上来不算
+    if (ev && ev.target !== drawer) return;
+    if (!historyDetailClosing) return;
+    try { drawer.removeEventListener('animationend', settle); } catch {}
+    finishHistoryDetailClose(doc);
+  };
+  try { drawer.addEventListener('animationend', settle); } catch {}
+  try {
+    historyDetailCloseTimer = setTimeout(settle, HISTORY_DETAIL_CLOSE_MS + 80);
+  } catch { settle(); }
+}
+
 function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) {
   const ts = btn.getAttribute('data-ts') || '';
-  if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) { closeHistoryDetail(doc); return; }
-  if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc);
+  if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) { closeHistoryDetail(doc, true); return; }
+  if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc, true);
+  // 上一次收起还没播完就要打开：先复位，别让抽屉带着收起的透明度重新出现
+  cancelHistoryDetailClose(doc);
   const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
   const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
   const title = doc.getElementById('aus-history-detail-title') as HTMLElement | null;
@@ -561,6 +643,7 @@ function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) 
   if (content) content.classList.add('has-history-detail');
   // 打开时先填默认激活的「请求参数」；其余 Tab 等切过去再读
   void fillDetailTab(doc, panel, 'req', ts);
+  syncHistoryDetailInteraction(doc);
 }
 
 /**
@@ -982,7 +1065,7 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
     const recordDateText = recordDate.toLocaleDateString('zh-CN');
     const recordTimeText = recordDate.toLocaleTimeString('zh-CN', { hour12: false });
     return `
-    <div style="padding:10px 12px;background:var(--ds-card);border-radius:10px;margin-bottom:8px;font-size:var(--aus-fs-base);">
+    <div style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
       <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
         <div class="aus-history-card-main" style="min-width:0;flex:1;">
           <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.model)} · ${esc(localTimeHM(h.timestamp))}</span></div>
@@ -993,9 +1076,9 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
             <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 6px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
-            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 6px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 8px;border:1px solid var(--ds-black);border-radius:6px;background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
+            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
           </div>
         </div>
       </div>
@@ -1761,6 +1844,8 @@ function openTap(from: AppView): void {
 }
 
 function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
+  // 切页先退出图表全屏：全屏层盖着整块面板，不退出会挡在目标页上面
+  try { exitChartFullscreen(); } catch {}
   // 切页时先把图表悬浮窗收掉：页面隐藏后浮层仍留在 DOM 里，回到该页会“凭空”浮着一张旧卡片
   try { hideAllChartTooltips(); } catch {}
   const prevView = currentView;
@@ -1776,7 +1861,8 @@ function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
   if (opts?.track !== false) { try { trackPage(view); } catch {} }
   const doc = getDoc();
   const bottom = bottomNavActive(doc);
-  if (view !== 'history') closeHistoryDetail(doc);
+    // 切页要立刻干净，不等收起动画
+    if (view !== 'history') closeHistoryDetail(doc, true);
   doc.querySelectorAll('[data-view]').forEach((el: any) => {
     const v = el.getAttribute('data-view');
     const on = v === view;
@@ -1879,13 +1965,18 @@ function positionPanel() {
   // 已改为 fixed，无需手动跟随滚动；保留空实现以兼容旧调用
   // 但浏览器工具栏（移动端底部地址栏）显隐会改可视视口高度，底栏必须始终贴在可见底部
   try { syncViewportHeight(); } catch {}
+  try { syncHistoryDetailInteraction(getDoc()); } catch {}
   try {
     const doc = getDoc();
     const charts: any[] = [];
     // 触发图表自适应（解决 resize 不重算）
     for (const id of ['aus-stats-chart','aus-chart-token','aus-chart-cost','aus-chart-hit','aus-chart-req','aus-chart-dur','aus-chart-pie','aus-chart-model-token','aus-chart-model-req','aus-forecast-main-chart','aus-forecast-hit-chart','aus-forecast-cost-chart']) {
       const el = doc.getElementById(id) as any;
-      if (el && (el as any).__echarts_instance) try { (el as any).__echarts_instance.resize(); } catch {}
+      // 显式带尺寸：init 时给过兜底宽高的图（扩展图 / 模型趋势）无参 resize 不会重算容器尺寸
+      const chart = el && (el as any).__echarts_instance;
+      const w = el ? Number(el.clientWidth) || 0 : 0;
+      const h = el ? Number(el.clientHeight) || 0 : 0;
+      if (chart && w > 0 && h > 0) try { chart.resize({ width: w, height: h }); } catch {}
     }
   } catch {}
 }
@@ -1952,18 +2043,18 @@ export function createPanel() {
       </div>
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
-        <div style="max-width:1100px;margin:0 auto;display:grid;gap:16px;">
+        <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
           <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon('chevron-down', 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;overflow:auto;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               <div class="ds-card" id="aus-overview-history"></div>
               <div class="ds-card" id="aus-overview-spend"></div>
             </div>
-            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:12px;width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
+            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">Token 使用量热力图</div>
                 <div id="aus-heatmap-legend-overview" style="display:flex;align-items:center;gap:3px;font-size:var(--aus-fs-sm);color:var(--ds-text-3);"></div>
@@ -1979,7 +2070,7 @@ export function createPanel() {
                 <span style="color:var(--ds-text-2);">悬停查看日期</span>
               </div>
             </div>
-            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:12px;">
+            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">按对话统计</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -2009,7 +2100,7 @@ export function createPanel() {
              <div id="aus-log-body"></div>
            </div>
            <div data-view="stats" style="display:none;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;position:relative;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon('chevron-down', 14)}</div>
                 <div id="aus-range-dropdown" style="display:none;position:absolute;top:40px;left:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);overflow:hidden;flex-direction:row;">
@@ -2048,13 +2139,13 @@ export function createPanel() {
               </div>
               <div id="aus-stats-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon('refresh', 14)}<span>重置筛选</span></div>
             </div>
-            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--aus-block-gap, 12px);">
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">消费金额</div><div id="aus-stats-cost" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">¥0.00 CNY</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">API 请求次数</div><div id="aus-stats-req" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">Tokens</div><div id="aus-stats-tok" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
             </div>
-            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-model-summary" class="ds-card" style="margin-top:12px;">
+            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-model-summary" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">模型汇总</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -2069,13 +2160,13 @@ export function createPanel() {
                 </table>
               </div>
             </div>
-            <div style="margin-top:12px;">
+            <div style="margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: '自定义图表', chartId: 'aus-stats-chart', height: 300, pills: [
                 { key: 'Y', btnId: 'aus-chart-y-btn', labelId: 'aus-chart-y-label', dropId: 'aus-chart-y-dropdown', label: '5 项' },
                 { key: 'X', btnId: 'aus-chart-x-btn', labelId: 'aus-chart-x-label', dropId: 'aus-chart-x-dropdown', label: '轮次' },
               ] })}
             </div>
-            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: 'Token 趋势', chartId: 'aus-chart-token', pills: [
                 { key: 'Y', btnId: 'aus-extra-y-btn-token', labelId: 'aus-extra-y-label-token', dropId: 'aus-extra-y-drop-token', label: '3 项' },
                 { key: 'X', btnId: 'aus-extra-x-btn-token', labelId: 'aus-extra-x-label-token', dropId: 'aus-extra-x-drop-token', label: '轮次' },
@@ -2097,7 +2188,7 @@ export function createPanel() {
                 { key: '口径', btnId: 'aus-pie-toggle', labelId: 'aus-pie-toggle-val', dropId: '', label: 'Token', dropdown: false },
               ] })}
             </div>
-            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: '模型 Token 趋势', chartId: 'aus-chart-model-token', pills: [
                 { key: 'X', btnId: 'aus-modeltrends-x-btn-token', labelId: 'aus-modeltrends-x-label-token', dropId: 'aus-modeltrends-x-drop-token', label: '每日' },
               ] })}
@@ -2195,7 +2286,7 @@ export function createPanel() {
           <div data-view="history" style="display:none;">
             <div id="${COLD_WARN_HOST_ID}" style="display:none;"></div>
             <div id="aus-history-health" style="display:none;"></div>
-            <div id="aus-history-filter-host" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;position:relative;flex-wrap:wrap;">
+            <div id="aus-history-filter-host" style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-history-type-btn" class="aus-pill"><span style="color:var(--ds-text-2);">请求类型</span><span id="aus-history-type-label" style="font-weight:600;color:var(--ds-text);">全部</span>${icon('chevron-down', 14)}</div>
                 <div id="aus-history-type-dropdown" style="display:none;position:absolute;top:40px;left:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:150px;max-height:260px;overflow:auto;padding:8px;"></div>
@@ -2219,11 +2310,11 @@ export function createPanel() {
               <div id="aus-history-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon('refresh', 14)}<span>重置筛选</span></div>
               <button id="aus-history-log-btn" type="button" class="aus-pill" title="问题反馈：查看最近一轮请求的标头、正文与响应元数据（与设置页「问题反馈」是同一页）">反馈</button>
             </div>
-            <div id="aus-diff" class="ds-card" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
+            <div id="aus-diff" class="ds-card" style="margin-bottom:var(--aus-block-gap, 12px);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
             <div id="aus-history"></div>
           </div>
           <div data-view="settings" style="display:none;">
-            <div id="aus-settings-entries" style="display:none;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">${SETTINGS_ENTRIES.map((e) => {
+            <div id="aus-settings-entries" style="display:none;grid-template-columns:1fr;gap:var(--aus-block-gap, 12px);margin-bottom:var(--aus-block-gap, 12px);">${SETTINGS_ENTRIES.map((e) => {
               // 「关于」入口带上当前版本号：桌面端入口在侧栏、版本显示在品牌区，这里补上窄屏设置页的版本信息
               const version = e.view === 'about' && appVersionText() ? '<span class="aus-settings-entry-version" title="当前版本与构建号">v' + appVersionText() + (appBuildText() ? ' · b' + appBuildText() : '') + '</span>' : '';
               return `
@@ -2242,7 +2333,7 @@ export function createPanel() {
           </div>
           <div data-view="help" style="display:none;">${helpViewHTML()}</div>
           <div data-view="about" style="display:none;">
-            <div style="display:grid;gap:12px;">
+            <div style="display:grid;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card" style="line-height:1.7;font-size:var(--aus-fs-base);color:var(--ds-text);">
                 <div id="aus-about-brand" style="font-size:var(--aus-fs-base);font-weight:600;cursor:default;user-select:none;">关于<br/>API用量统计</div>
                 <div style="margin-top:6px;font-size:var(--aus-fs-sm);color:var(--ds-text-3);">v${appVersionText()}${appBuildText() ? ' · 构建 ' + appBuildText() : ''}</div>
@@ -2270,6 +2361,7 @@ export function createPanel() {
           </div>
         </div>
       </div>
+      <div id="aus-history-detail-scrim" aria-hidden="true"></div>
       <aside id="aus-history-detail" style="display:none;">
         <div id="aus-history-detail-head">
           <span id="aus-history-detail-grip" aria-hidden="true"></span>
@@ -2311,6 +2403,8 @@ export function createPanel() {
   doc.getElementById('aus-panel-close')?.addEventListener('click', closePanel);
   doc.getElementById('aus-mobile-panel-close')?.addEventListener('click', closePanel);
   doc.getElementById('aus-history-detail-close')?.addEventListener('click', () => closeHistoryDetail(doc));
+  // 窄屏二级页：点上方遮罩 = 返回历史列表
+  doc.getElementById('aus-history-detail-scrim')?.addEventListener('click', () => closeHistoryDetail(doc));
   // 侧栏（仅桌面显示）：直接切页，不做底栏的重复点语义
   doc.querySelectorAll('#aus-sidebar [data-nav]').forEach((el: any) => {
     el.addEventListener('click', () => {
@@ -2621,7 +2715,8 @@ function closeTopOverlay(): boolean {
     }
   } catch {}
   if (activeHistoryDetailTs !== null) {
-    try { closeHistoryDetail(doc); return true; } catch {}
+    // 返回键 / Esc 紧接着就会关面板，动画来不及看，直接收干净
+    try { closeHistoryDetail(doc, true); return true; } catch {}
   }
   return false;
 }
@@ -2698,6 +2793,8 @@ function releaseBackGuard(stepBack = true): void {
 }
 
 export function resetPanelState() {
+  // 扩展被禁用 / 重载：先摘掉挂在宿主文档上的全屏监听（否则旧监听器会留在宿主页面）
+  try { disposeChartFullscreen(); } catch {}
   panelCreated = false;
   panelOpen = false;
   // 扩展被禁用/重载时面板 DOM 已被移除，等于关闭面板：把压入的历史记录一并弹掉
@@ -2766,6 +2863,8 @@ export function openPanel() {
 }
 export function closePanel() {
   const doc = getDoc();
+  // 关面板前先退出图表全屏（把卡片放回原位、解除原生全屏与横屏锁）
+  try { exitChartFullscreen(); } catch {}
   // 关面板前把图表悬浮窗收掉，下次打开不会残留一张旧浮层
   try { hideAllChartTooltips(); } catch {}
   const ov = doc.getElementById('aus-overlay') as HTMLElement | null;

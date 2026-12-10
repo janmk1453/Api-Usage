@@ -55,9 +55,9 @@ function entryHtml(entry: ChangelogEntry, open: boolean, isLatest: boolean): str
     + `<span class="aus-changelog-version">${esc(entry.version)}</span>`
     + (entry.buildNo != null ? `<span class="aus-changelog-build">b${esc(String(entry.buildNo))}</span>` : '')
     + `<span class="aus-changelog-meta">${meta}</span>`
-    + `<span class="aus-changelog-caret">${icon(open ? 'chevron-up' : 'chevron-down', 16)}</span>`
+    + `<span class="aus-changelog-caret">${icon('chevron-down', 16)}</span>`
     + '</button>'
-    + `<div class="aus-changelog-body"${open ? '' : ' style="display:none;"'}>${sections}</div>`
+    + `<div class="aus-changelog-body"><div class="aus-changelog-clip">${sections}</div></div>`
     + '</div>';
 }
 
@@ -94,13 +94,10 @@ export function bindChangelog(doc: Document): void {
     const head = target && target.closest ? (target.closest('[data-changelog-toggle]') as HTMLElement | null) : null;
     if (!head || !root.contains(head)) return;
     const entry = head.closest('[data-changelog-entry]') as HTMLElement | null;
-    const body = entry ? (entry.querySelector('.aus-changelog-body') as HTMLElement | null) : null;
-    if (!entry || !body) return;
+    if (!entry) return;
     const open = head.getAttribute('aria-expanded') === 'true';
     head.setAttribute('aria-expanded', open ? 'false' : 'true');
     entry.setAttribute('data-open', open ? '0' : '1');
-    body.style.display = open ? 'none' : 'grid';
-    const caret = head.querySelector('.aus-changelog-caret') as HTMLElement | null;
-    if (caret) caret.innerHTML = icon(open ? 'chevron-down' : 'chevron-up', 16);
+    // 收展交给 CSS 的行高 / 内距过渡（见 style.css「关于页更新日志块」段），这里只翻状态位
   });
 }

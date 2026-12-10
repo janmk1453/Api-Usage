@@ -149,6 +149,9 @@
   --ds-radius-card: 14px;
   --ds-radius-pill: 999px;
   --ds-gap: 12px;
+  /* 卡片块间距唯一来源：概览 / 统计页的卡片之间、四小块网格的 gap 全取此值；
+     窄屏按断点收紧（容器查询与媒体查询成对），避免「小块之间 8px、卡片之间 12px」的错位 */
+  --aus-block-gap: 12px;
   --ds-shadow: 0 1px 8px rgba(0,0,0,0.45);
   background: var(--ds-bg);
   color: var(--ds-text);
@@ -221,6 +224,93 @@
   #aus-panel .aus-chart-dropdown[data-axis="y"] { left: auto; right: 0; min-width: min(220px, calc(100vw - 48px)); }
 }
 
+
+/* ── 图表全屏（单图放大到整块可见区域）─────────────────────────────────────────
+   结构：每张图表卡片标题行右侧一枚「全屏展示」按钮，由 ui/chart-fullscreen.ts 把整张卡搬进
+   #aus-chart-fs，退出时按占位块放回原处（Y/X 胶囊在卡片里，所以全屏内照样能改）。
+   三条硬约束：
+   ① 层必须是 #aus-panel 的直属子级、且用 absolute 贴住面板——#aus-panel-body 带 container-type，
+      会把 fixed 后代变成「相对它定位」；面板自身是 fixed 且高度已由 syncViewportHeight() 贴到
+      可视视口，absolute + inset:0 才既等于整块可见区域、又不会跑到移动端浏览器工具栏后面。
+   ② 层内布局只用 @media，绝不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支。
+   ③ 原生全屏 / 横屏锁定是增强项，被拒绝就只是「铺满面板」，所以这里的样式必须能独立成立。
+   层级 80：压住顶栏(20) / 底栏(30) / 下拉(50)，但仍低于更新弹窗(90)——弹窗该盖住全屏。 */
+#aus-panel #aus-chart-fs {
+  position: absolute; inset: 0; z-index: 80;
+  display: flex; flex-direction: column;
+  box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--ds-panel-bg); color: var(--ds-text);
+  overscroll-behavior: contain;
+}
+/* 原生全屏时 UA 把元素放进 top layer，这里只补尺寸兜底（个别内核按 absolute 处理 :fullscreen） */
+#aus-panel #aus-chart-fs:fullscreen { position: fixed; inset: 0; width: 100%; height: 100%; }
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs {
+  flex: 1 1 auto; min-height: 0; height: auto;
+  display: flex; flex-direction: column;
+  margin: 0; background: transparent;
+}
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > .aus-chart-card-head {
+  flex: 0 0 auto; margin-bottom: 8px;
+}
+/* 图表容器（卡片的最后一个子级）撑满剩余高度：模板里的内联 height 用 !important 压掉，
+   退出全屏后内联值仍在，卡片回到原尺寸时不用再写一遍 */
+#aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > div:last-child {
+  flex: 1 1 auto; min-height: 0; height: auto !important;
+}
+/* 标题行右侧工具组：Y/X 胶囊在前、全屏按钮在末位，整组靠右；窄屏一起换行 */
+#aus-panel .aus-chart-card-head .aus-chart-card-tools {
+  display: flex; align-items: center; justify-content: flex-end;
+  flex-wrap: wrap; gap: 8px; min-width: 0; margin-left: auto;
+}
+#aus-panel .aus-chart-expand {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; min-height: 0; padding: 0;
+  border: 1px solid var(--ds-border); border-radius: 8px;
+  background: var(--ds-card-inner); color: var(--ds-text-2);
+  font-family: inherit; line-height: 1; cursor: pointer; flex: 0 0 auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-image 120ms ease, transform 120ms ease, color 120ms ease;
+}
+#aus-panel .aus-chart-expand:hover {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05));
+  color: var(--ds-text);
+}
+[data-extension="api-usage-stat"][data-ds-theme="dark"] #aus-panel .aus-chart-expand:hover {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08));
+}
+#aus-panel .aus-chart-expand:active { transform: scale(0.96); }
+#aus-panel .aus-chart-expand:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: 1px; }
+#aus-panel .aus-chart-expand[data-chart-full-state="open"] { color: var(--ds-text); }
+/* 全屏里的下拉：可用高度有限（手机横屏通常只有 300~400px），浮层按可视高度收 */
+#aus-panel #aus-chart-fs .aus-chart-dropdown { max-height: calc(100dvh - 96px); }
+/* 手机横过来（矮横屏）：压小边距、标题降一档，把高度让给图 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #aus-panel #aus-chart-fs { padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); }
+  #aus-panel #aus-chart-fs .aus-chart-card.is-chart-fs > .aus-chart-card-head { margin-bottom: 4px; }
+  #aus-panel #aus-chart-fs .aus-chart-card-title { font-size: var(--aus-fs-sm); }
+  #aus-panel #aus-chart-fs .aus-chart-dropdown { max-height: calc(100dvh - 64px); }
+}
+/* 窄屏竖屏：边距再收一档 */
+@media (max-width: 760px) {
+  #aus-panel #aus-chart-fs { padding: calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* 移动端竖握：宽高互换 + 转 90°，点一下就是横屏，用户把手机横过来看到的就是横向铺满的图。
+   互换后的像素值 CSS 算不出来，尺寸由 ui/chart-fullscreen.ts#applyOrientation() 写 inline。
+   只在这一种形态出现——桌面端与已横握的手机走原生全屏，那边不能转，否则会侧躺。 */
+#aus-panel #aus-chart-fs.is-landscape {
+  inset: auto; left: 0; top: 0;
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100%);
+  /* 转 90° 后逻辑「上边」落在屏幕右侧、「下边」落在屏幕左侧，安全区跟着换向 */
+  padding:
+    calc(8px + env(safe-area-inset-right))
+    12px
+    calc(8px + env(safe-area-inset-left));
+}
+/* 转 90° 后层的「高度」来自竖屏视口的宽度，下拉可用高度得按它算，不能再用 100dvh */
+#aus-panel #aus-chart-fs.is-landscape .aus-chart-dropdown { max-height: calc(100vw - 96px); }
 /* ── 胶囊下拉浮层：开 / 合过渡（纯 CSS，无需改 50 多处开关逻辑）────────────────
    display 也参与过渡（allow-discrete），所以关闭时元素不会瞬间消失，而是先淡出+微缩；
    打开时靠 @starting-style 提供"变化前"起始态，实现从按钮下方弹出。
@@ -417,13 +507,14 @@
   #aus-panel[data-mobile-nav="bottom"] #aus-main {
     padding-bottom: calc(var(--aus-bottomnav-h) + 12px + env(safe-area-inset-bottom)) !important;
   }
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: clamp(8px, 1.5cqi, 10px) !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: clamp(8px, 1.5cqi, 10px) !important; }
+  #aus-panel { --aus-block-gap: 10px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   /* 统计页三块：消费金额独占一行，API 请求次数与 Tokens 一行两列 */
-  #aus-stats-three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #aus-stats-three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   #aus-stats-three > .ds-card { min-width: 0; }
   #aus-stats-three > .ds-card:first-child { grid-column: 1 / -1; }
-  #aus-extra-charts, #aus-model-trends { grid-template-columns: 1fr !important; }
+  #aus-extra-charts, #aus-model-trends { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @container ausbody (min-width: 761px) {
   #aus-mobile-header { display: none !important; }
@@ -437,14 +528,13 @@
   #aus-panel[data-mobile-nav="sidebar"] #aus-sidebar.is-open { width: 200px !important; min-width: 200px !important; max-width: 200px !important; }
 }
 /* 四宫格自适应列数：删硬断点，auto-fit 流体 */
+/* 间距由模板内联的 --aus-block-gap 提供（见下方断点覆盖），这里只管列数 */
 #aus-overview-four {
   display: grid;
-  gap: clamp(8px, 1.5cqi, 12px);
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 #aus-stats-four {
   display: grid;
-  gap: clamp(8px, 1.5cqi, 12px);
   grid-template-columns: repeat(4, 1fr);
 }
 /* 钱包收起态：单行卡片（方形标识 + 名称/副标题 + 五项指标 + 图标操作） */
@@ -679,7 +769,6 @@
 #aus-panel .aus-wallet-pill-label { flex: 0 0 auto; color: var(--ds-text-3); }
 #aus-panel .aus-wallet-pill-value { min-width: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 #aus-panel .aus-wallet-pill-icon { flex: 0 0 auto; display: inline-flex; color: var(--ds-text-2); }
-#aus-panel .aus-wallet-catalog-picker { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 1 auto; min-width: 0; }
 #aus-panel .aus-wallet-pill-note { max-width: 190px; font-size: var(--aus-fs-xs); color: var(--ds-text-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #aus-panel .aus-wallet-pill-note.is-warn { color: var(--ds-red); }
 #aus-panel .aus-wallet-adapter-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -913,7 +1002,6 @@
      被挤到第二、第三行右对齐，看着像三根散落的胶囊 */
   #aus-panel .aus-wallet-sec-head.is-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-sec-actions { margin-left: 0; justify-content: flex-start; gap: 6px; }
-  #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-catalog-picker { align-items: flex-start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-pill-note { text-align: left; }
 }
 @container ausbody (max-width: 760px) {
@@ -954,7 +1042,6 @@
      被挤到第二、第三行右对齐，看着像三根散落的胶囊 */
   #aus-panel .aus-wallet-sec-head.is-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-sec-actions { margin-left: 0; justify-content: flex-start; gap: 6px; }
-  #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-catalog-picker { align-items: flex-start; }
   #aus-panel .aus-wallet-sec-head.is-actions .aus-wallet-pill-note { text-align: left; }
 }
 
@@ -1008,33 +1095,6 @@
 }
 #aus-wallet [data-wallet-dropdown] {
   z-index: 120 !important;
-}
-/* 价格来源胶囊：兜底可见性。
-   曾有部分移动端反馈该入口整块消失（同一份数据在别的设备正常），
-   排查后按钮本身是无条件渲染的，因此这里用 !important 兜住
-   display / flex-shrink / visibility / opacity——无论宿主、第三方扩展样式
-   还是极端窄屏布局把它压掉，都保证这颗胶囊仍然可见、且不会被压成 0 宽。 */
-#aus-wallet .aus-wallet-catalog-picker {
-  flex: 0 0 auto !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-}
-#aus-wallet .aus-wallet-catalog-btn {
-  display: inline-flex !important;
-  align-items: center;
-  flex: 0 0 auto !important;
-  min-height: 30px;
-  max-width: 100%;
-  box-sizing: border-box;
-  visibility: visible !important;
-  opacity: 1 !important;
-}
-#aus-wallet .aus-wallet-catalog-btn > span {
-  flex: 0 0 auto;
-}
-#aus-wallet .aus-wallet-catalog-btn > span:nth-child(3) {
-  flex: 0 1 auto;
-  min-width: 0;
 }
 /* 表格：全宽横向滚动，不做首列粘性（避免与 ds-card 灰底形成白/灰切割，图1底色问题） */
 #aus-model-summary { background: transparent; }
@@ -1197,8 +1257,9 @@
   [id^="aus-extra-x-drop-"],
   [id^="aus-modeltrends-x-drop-"] { z-index: 50 !important; }
   /* 网格：用量概览 8 块保持 2 列，统计 4 块保持 2 列，其余竖排 */
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  #aus-panel { --aus-block-gap: 10px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   [data-view="overview"] > div:first-child { grid-template-columns: 1fr !important; }
   [data-view="overview"] > div:nth-child(2) { grid-template-columns: 1fr !important; }
   [data-view="stats"] > div:nth-child(2) { grid-template-columns: 1fr !important; }
@@ -1275,11 +1336,15 @@
   [data-extension="api-usage-stat"] .ds-card-val { word-break: break-all !important; }
 }
 @media (max-width: 480px) {
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  #aus-panel { --aus-block-gap: 8px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
   #aus-overview-four .ds-card { padding: 10px 12px !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   #aus-stats-four .ds-card { padding: 10px 12px !important; }
   #aus-main { padding: 10px !important; }
+}
+@container ausbody (max-width: 480px) {
+  #aus-panel { --aus-block-gap: 8px; }
 }
 @media (min-width: 761px) {
   #aus-mobile-header { display:none !important; }
@@ -1289,6 +1354,7 @@
 /* ===== 历史记录详情窗口 =====
    桌面：右侧压缩式侧栏 —— 抽屉用 --ds-card 灰底，信息块用 --ds-card-inner 白底，
    靠底色深浅分层（块面不画描边）；窄屏：底部约 3/4 高悬浮面板 + 顶部把手 + 上滑入场。 */
+#aus-history-detail-scrim { display: none; }
 #aus-history-detail {
   box-sizing: border-box;
   min-width: 0;
@@ -1736,11 +1802,40 @@
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes ausScrimIn {
+  from { opacity: 0; }
+  to { opacity: 0.62; }
+}
+/* 收起是入场的镜像：桌面往右退、窄屏往下退，遮罩同时淡出。
+   播完由 JS 摘 is-closing 并真正清 DOM（见 panel.ts#finishHistoryDetailClose）。 */
+@keyframes ausDetailSlideRightOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(18px); }
+}
+@keyframes ausDetailSlideUpOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(22px); }
+}
+#aus-history-detail.is-closing {
+  animation: ausDetailSlideRightOut 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+/* 遮罩比抽屉早一点点淡掉：先透出列表，再收抽屉。
+   多带一个 .is-closing 提高特异性，压过断点里的 opacity: 0.62 与 ausScrimIn。 */
+#aus-content-body.has-history-detail.is-closing #aus-history-detail-scrim {
+  animation: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   #aus-history-detail,
+  #aus-history-detail-scrim,
   .aus-detail-panel,
   .aus-dt-pre,
   .aus-detail-panel .aus-tab-content pre { animation: none !important; }
+  #aus-history-detail.is-closing,
+  #aus-content-body.has-history-detail.is-closing #aus-history-detail-scrim { transition: none !important; }
   #aus-history-detail-close,
   .aus-detail-panel .aus-tab-btn,
   .aus-res-raw-btn { transition: none !important; }
@@ -1775,7 +1870,47 @@
   text-align: left;
 }
 
+/* 窄屏详情是二级页：遮罩盖住列表与筛选栏，点上方即关闭详情返回列表。
+   桌面是并排抽屉（列表仍可点），所以遮罩只在窄屏出现；两套断点必须同步。 */
+@container ausbody (max-width: 760px) {
+  /* 只盖内容区、不到底栏背后：底栏是毛玻璃，遮罩垫在它下面会被 backdrop-filter 采样成灰色。
+     下边界与详情浮层同源（--aus-bottomnav-h + 安全区），两者始终对齐。 */
+  #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: calc(var(--aus-bottomnav-h, 58px) + env(safe-area-inset-bottom));
+    z-index: 24;
+    background: var(--ds-overlay);
+    opacity: 0.62;
+    touch-action: none;
+    animation: ausScrimIn 180ms ease;
+  }
+  /* 关掉移动端兼容 UI 时没有底栏，遮罩一直盖到面板底部 */
+  #aus-panel[data-mobile-nav="sidebar"] #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    bottom: 0;
+  }
+}
 @media (max-width: 760px) {
+  /* 与上面的容器查询那份保持同步：视口命中时同样封住上方列表与筛选栏 */
+  #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: calc(var(--aus-bottomnav-h, 58px) + env(safe-area-inset-bottom));
+    z-index: 24;
+    background: var(--ds-overlay);
+    opacity: 0.62;
+    touch-action: none;
+    animation: ausScrimIn 180ms ease;
+  }
+  #aus-panel[data-mobile-nav="sidebar"] #aus-content-body.has-history-detail #aus-history-detail-scrim {
+    bottom: 0;
+  }
   /* 窄屏详情浮层必须停在底栏之上，否则底部按钮被底栏压住 */
   #aus-history-detail {
     position: absolute !important;
@@ -1794,6 +1929,8 @@
     animation-name: ausDetailSlideUp;
     z-index: 25;
   }
+  /* 窄屏收起跟着入场方向往下退，别横向甩出去 */
+  #aus-history-detail.is-closing { animation-name: ausDetailSlideUpOut; }
   /* 顶部把手（提示这块可以往下收起）与略高的标题行，让浮层更像原生底部弹层 */
   #aus-history-detail-head {
     height: 54px;
@@ -1835,8 +1972,8 @@
     box-sizing: border-box;
     height: 26px !important;
     min-height: 26px !important;
-    min-width: 34px;
-    padding: 0 8px !important;
+    min-width: 40px;
+    padding: 0 10px !important;
     line-height: 1;
   }
   /* 概览余额卡操作按钮保持紧凑，避免粗指针通用触控高度造成变形 */
@@ -3719,8 +3856,13 @@
   padding: 9px 12px; border: 0; background: transparent;
   color: var(--ds-text); font-family: inherit; font-size: var(--aus-fs-base);
   text-align: left; cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.aus-changelog-head:hover { background: var(--ds-card-hover); }
+/* 触屏点一下之后 :hover 会一直粘在表头上（变成灰底不再恢复），只在真能悬停的设备上给反馈 */
+@media (hover: hover) {
+  .aus-changelog-head:hover { background: var(--ds-card-hover); }
+}
 .aus-changelog-head:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: -2px; }
 .aus-changelog-version {
   flex-shrink: 0; padding: 1px 10px; border-radius: 999px;
@@ -3742,9 +3884,43 @@
   background: var(--ds-orange-bg-strong); color: var(--ds-orange);
   font-size: var(--aus-fs-xs); font-weight: 600;
 }
-.aus-changelog-caret { display: inline-flex; flex-shrink: 0; color: var(--ds-text-3); }
-.aus-changelog-head:hover .aus-changelog-caret { color: var(--ds-text-2); }
-.aus-changelog-body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.aus-changelog-caret {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ds-text-3);
+  /* 图标固定朝下，展开时整体翻 180°（状态只认条目的 data-open） */
+  transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.aus-changelog-entry[data-open="1"] .aus-changelog-caret { transform: rotate(180deg); }
+@media (hover: hover) {
+  .aus-changelog-head:hover .aus-changelog-caret { color: var(--ds-text-2); }
+}
+/* 各版本条目的收展与公告块同法：grid 行高 0fr↔1fr + 内距 + 透明度一起过渡，
+   收起后条目只剩表头；clip 负责裁切，左右内距留在 body 上，避免文字宽度跳动。 */
+.aus-changelog-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  padding: 0 12px;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 160ms ease,
+    visibility 0s linear 260ms;
+}
+.aus-changelog-entry[data-open="1"] .aus-changelog-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  padding: 2px 12px 12px;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 200ms ease 40ms,
+    visibility 0s linear 0s;
+}
+.aus-changelog-clip { min-height: 0; overflow: hidden; display: grid; gap: 10px; }
 .aus-changelog-section { display: grid; gap: 6px; }
 .aus-changelog-kind {
   justify-self: start; padding: 1px 8px; border-radius: 999px; line-height: 16px;
@@ -3761,8 +3937,14 @@
 /* 窄屏：收紧内距，条目字号降到次要档，避免长文案把卡片撑高 */
 @media (max-width: 760px) {
   .aus-changelog-head { padding: 8px 10px; gap: 6px; }
-  .aus-changelog-body { padding: 2px 10px 10px; }
+  .aus-changelog-body { padding: 0 10px; }
+  .aus-changelog-entry[data-open="1"] .aus-changelog-body { padding: 2px 10px 10px; }
   .aus-changelog-item { font-size: var(--aus-fs-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aus-changelog-body,
+  .aus-changelog-caret { transition: none !important; }
 }
 
 /* ==================== 更新弹窗（版本升级后首次打开面板 / 关于页连点十次唤出） ==================== */
@@ -3975,7 +4157,9 @@
 .aus-an-link:hover { text-decoration: underline; }
 
 /* ==================== 关于页「公告」块（复用 .aus-an-* 条目排版，外壳换成本地折叠卡） ==================== */
-#aus-announcements { display: grid; gap: 10px; }
+/* 标题与正文之间的间距交给正文内部（list 的 padding-top）：
+   根容器留 gap 的话，正文收到 0 高之后那 10px 还会占着，卡片底部会多出一条空。 */
+#aus-announcements { display: grid; gap: 0; }
 
 .aus-an-card-head {
   display: flex;
@@ -3989,21 +4173,66 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .aus-an-card-head:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: 2px; border-radius: 6px; }
 .aus-an-card-title { font-size: var(--aus-fs-base); font-weight: 600; color: var(--ds-text); }
 .aus-an-card-count { font-size: var(--aus-fs-sm); color: var(--ds-text-3); }
-.aus-an-card-caret { margin-left: auto; align-self: center; display: inline-flex; flex-shrink: 0; color: var(--ds-text-3); }
-.aus-an-card-head:hover .aus-an-card-caret { color: var(--ds-text-2); }
+.aus-an-card-caret {
+  margin-left: auto;
+  align-self: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ds-text-3);
+  /* 图标固定朝下，展开时整体翻 180°，与高度过渡同时进行（状态只认 aria-expanded） */
+  transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.aus-an-card-head[aria-expanded="true"] .aus-an-card-caret { transform: rotate(180deg); }
+@media (hover: hover) {
+  .aus-an-card-head:hover .aus-an-card-caret { color: var(--ds-text-2); }
+}
 
-/* 块内属二级面板：必须自带白底（卡片本身是灰面）；公告可能很长，限高后内部滚动 */
+/* 块内属二级面板：必须自带白底（卡片本身是灰面）；公告可能很长，限高后内部滚动。
+   展开收起用 grid-template-rows 0fr↔1fr 过渡——改 display 就没有过渡起点，会直接跳变；
+   clip 只负责裁切，滚动留给列表自己，避免动画途中滚动条被裁掉一半。
+   收起时 visibility 延迟到高度收完再隐藏，键盘焦点不会落进折叠区域。 */
 #aus-announcements .aus-an-card-body {
   display: grid;
-  gap: 8px;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 160ms ease,
+    visibility 0s linear 260ms;
+}
+
+#aus-announcements .aus-an-card-body[data-open="1"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 200ms ease 40ms,
+    visibility 0s linear 0s;
+}
+
+#aus-announcements .aus-an-card-clip { min-height: 0; overflow: hidden; }
+
+#aus-announcements .aus-an-card-clip > .aus-an-list {
+  padding-top: 10px;
   max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+#aus-announcements .aus-an-card-clip > .aus-an-card-empty { padding-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #aus-announcements .aus-an-card-body,
+  .aus-an-card-caret { transition: none !important; }
 }
 
 #aus-announcements .aus-an-list { gap: 8px; }
@@ -5543,4 +5772,3 @@
   /* 窄屏消息头一行塞不下四项，只留价格 */
   #chat .mes .aus-mes-meta:not([data-kind="cost"]) { display: none; }
 }
-

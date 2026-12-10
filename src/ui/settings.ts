@@ -4,6 +4,7 @@ import { state } from '../store/index';
 import { saveHot } from '../store/persistence';
 import { saveApiKey } from '../services/balance';
 import { doSyncNow, saveWebdavPass } from '../services/sync';
+import { ensureHostProxy } from '../services/host-proxy';
 import { decryptKey } from '../utils/crypto';
 import { applyTheme, syncThemeWatcher } from '../services/theme';
 import { renderStorageUsageCard, bindStorageUsageCard, refreshStorageUsage } from './storage-usage-card';
@@ -15,7 +16,7 @@ import { generateDebugBatch } from '../services/debug';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
 import { getDisplayCurrency } from '../services/currency';
 import { getPricing as resolvePricing } from '../services/pricing';
-import { syncPricingFromModelsDev, buildSyncPlan, fetchModelsDevCatalog, removeSyncedModels, isSyncedCustomModel } from '../services/pricing-sync';
+import { syncPricingFromModelsDev, buildSyncPlan, catalogProviderLabel, fetchModelsDevCatalog, removeSyncedModels, isSyncedCustomModel } from '../services/pricing-sync';
 import { fetchLiveRate } from '../services/currency';
 import { toast } from '../utils/logger';
 import { repository } from '../data/repository';
@@ -166,7 +167,7 @@ export function renderSettings(doc: Document) {
   if (!host) return;
   const s = state.settings as any;
   host.innerHTML = `
-    <div style="display:grid;gap:12px;">
+    <div style="display:grid;gap:var(--aus-block-gap, 12px);">
       <!-- 颜色模式（与用量统计·模型选择一致的胶囊下拉） -->
       <div class="ds-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">颜色模式</span><div id="aus-theme-btn" class="aus-pill"><span style="color:var(--ds-text-2);">模式</span><span id="aus-theme-label" style="font-weight:600;color:var(--ds-text);">浅色</span>${icon('chevron-down', 14)}</div></div><div id="aus-theme-dropdown" style="display:none;position:absolute;top:44px;right:12px;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:140px;padding:8px;"></div><div id="aus-theme-hint" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;">切换扩展颜色模式</div></div>
 
@@ -230,7 +231,7 @@ export function renderSettings(doc: Document) {
       <!-- 汇率与价格同步（models.dev）：无总开关，同步与币种都由各钱包自己的设置决定 -->
       <div class="ds-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">汇率与价格同步（models.dev）</span></div>
         <div id="aus-pricing-sync-panel" style="display:grid;margin-top:10px;gap:10px;">
-          <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);line-height:1.6;"><b style="color:var(--ds-text);">价格同步没有总开关</b>：在钱包页为某个钱包选定「价格来源」后，该钱包里已识别的模型才会按 <a href="https://models.dev" target="_blank" style="color:var(--ds-text);text-decoration:underline;">models.dev</a> 价格同步；DeepSeek 峰价按谷价 2× 合成。<br /><b style="color:var(--ds-text);">显示币种同样由钱包决定</b>：未忽略的钱包全部为美元时全站按 $ 显示（按下方汇率换算），否则按 ¥ CNY；</div>
+          <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);line-height:1.6;"><b style="color:var(--ds-text);">价格同步没有总开关</b>：钱包页点「同步价格」，或按下方的自动同步间隔跑时，会拿钱包里已识别的模型名去 <a href="https://models.dev" target="_blank" style="color:var(--ds-text);text-decoration:underline;">models.dev</a> 的全部厂商目录里模糊匹配（DeepSeek / OpenAI / 千问 / 混元 / 豆包等一起比，同名模型取官方直营价）；DeepSeek 峰价按谷价 2× 合成。<br /><b style="color:var(--ds-text);">显示币种同样由钱包决定</b>：未忽略的钱包全部为美元时全站按 $ 显示（按下方汇率换算），否则按 ¥ CNY；</div>
           <div style="display:flex;align-items:center;justify-content:space-between;position:relative;"><span style="font-size:var(--aus-fs-base);color:var(--ds-text);">同步模式</span><div id="aus-pricing-sync-mode-btn" class="aus-pill"><span id="aus-pricing-sync-mode-label" style="font-weight:600;color:var(--ds-text);">仅新增</span>${icon('chevron-down', 14)}</div><div id="aus-pricing-sync-mode-dropdown" style="display:none;position:absolute;top:40px;right:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:160px;padding:8px;"></div></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">汇率 USD→CNY</div><input id="aus-exchange-rate" type="number" step="0.0001" min="0" style="width:100%;padding:7px 8px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);font-size:var(--aus-fs-base);" /></div>
@@ -332,6 +333,12 @@ export function renderSettings(doc: Document) {
   (doc.getElementById('aus-webdav-user') as HTMLInputElement | null)!.value = (s.webdav as any)?.username || '';
   (doc.getElementById('aus-webdav-path') as HTMLInputElement | null)!.value = (s.webdav as any)?.path || '';
   (doc.getElementById('aus-webdav-proxy') as HTMLInputElement | null)!.value = (s.webdav as any)?.proxy || '';
+  // TauriTavern ≥2.5.0 会由宿主直连（/proxy），代理留空即可；已填过代理的老用户保持原样，不覆盖用户选择。
+  void ensureHostProxy().then((prefix: string) => {
+    const el = doc.getElementById('aus-webdav-proxy') as HTMLInputElement | null;
+    if (!el || !prefix || el.value.trim()) return;
+    el.placeholder = '可留空：TauriTavern 已内置直连（如需自建代理再填）';
+  }).catch(() => {});
   try {
     const pass = localStorage.getItem('ds_ds_webdav_pass') || '';
     const el = doc.getElementById('aus-webdav-pass') as HTMLInputElement | null;
@@ -658,8 +665,8 @@ export function renderSettings(doc: Document) {
         previewHost.innerHTML = '<div style="font-weight:600;margin-bottom:6px;">匹配 ' + summary.matched
           + '（精确 ' + summary.exact + ' / 模糊 ' + summary.fuzzy + (summary.ambiguous ? ' / 歧义 ' + summary.ambiguous : '')
           + '）· 未匹配 ' + summary.unmatched + ' · 将写入 ' + summary.write + ' · 将更新 ' + summary.update + ' · 跳过 ' + summary.skipped + '</div>'
-          + rows.map((row) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.localModel) + '">' + esc(row.localModel) + '</span><span style="color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.catalogModel || '') + '">' + esc(row.catalogModel || '') + '</span><span>' + Math.round(row.score * 100) + '%</span></div>').join('')
-          + '<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;">按钱包已识别模型模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>';
+          + rows.map((row) => '<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ds-border);padding:4px 0;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;" title="' + esc(row.localModel) + '">' + esc(row.localModel) + '</span><span style="color:var(--ds-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;" title="' + esc(row.catalogModel ? row.catalogModel + ' · ' + catalogProviderLabel(row.provider) : '') + '">' + esc(row.catalogModel ? row.catalogModel + ' · ' + catalogProviderLabel(row.provider) : '') + '</span><span>' + Math.round(row.score * 100) + '%</span></div>').join('')
+          + '<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:6px;">按钱包已识别模型在全部厂商目录中模糊匹配，只写价格不新增模型；到钱包页可逐条勾选后应用。</div>';
       } catch (e: any) { previewHost.style.display = 'block'; previewHost.textContent = '预览失败：' + (e?.message || e); }
       finally { previewBtn.textContent = '预览'; (previewBtn as any).disabled = false; }
     };

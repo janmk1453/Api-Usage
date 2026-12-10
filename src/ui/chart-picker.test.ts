@@ -70,9 +70,27 @@ describe('chart-picker', () => {
     expect(html).toContain('id="aus-stats-chart" style="height:300px;"');
   });
 
-  it('没有胶囊时只留标题（不产生空的设置区）', () => {
+  it('默认每张卡都带「全屏展示」按钮，且按钮记着自己的图表容器 id', () => {
+    const html = chartCardHTML({ title: 'Token 趋势', chartId: 'aus-chart-token', pills: [pill] });
+    expect(html).toContain('class="aus-chart-expand"');
+    expect(html).toContain('data-chart-full="aus-chart-token"');
+    expect(html).toContain('title="全屏展示"');
+    // 胶囊与按钮同处一个右对齐工具容器，窄屏一起换行、不会把标题挤掉
+    expect(html).toContain('aus-chart-card-tools');
+    expect(html.indexOf('aus-chart-card-tools')).toBeLessThan(html.indexOf('aus-chart-expand'));
+  });
+
+  it('没有胶囊时只保留标题 + 全屏按钮（不产生空的轴设置区）', () => {
     const html = chartCardHTML({ title: '无设置', chartId: 'aus-chart-none' });
     expect(html).not.toContain('aus-chart-picker');
+    expect(html).toContain('data-chart-full="aus-chart-none"');
+  });
+
+  it('expandable:false 时既不生成轴设置区也不生成全屏按钮', () => {
+    const html = chartCardHTML({ title: '不可全屏', chartId: 'aus-chart-locked', expandable: false });
+    expect(html).not.toContain('aus-chart-card-tools');
+    expect(html).not.toContain('aus-chart-expand');
+    expect(html).not.toContain('data-chart-full');
   });
 
   it('标题与 id 中的特殊字符被转义', () => {

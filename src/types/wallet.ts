@@ -119,17 +119,42 @@ export type WalletConfig = {
 
 export const DEEPSEEK_WALLET_ID = 'wallet:deepseek-official';
 
+/**
+ * 价格同步的模型目录清单：models.dev 里**厂商自营**的那些目录（不含 OpenRouter / Groq /
+ * SiliconFlow 这类聚合渠道）。**数组顺序就是同名模型跨厂商出现时的取价优先级**——
+ * 官方直营目录在前、国内站先于海外站、云平台托管目录垫底，这样 `glm-5.4` 取的是智谱官方价，
+ * 而不是阿里云 / 腾讯云 / 华为云转售的同一模型价格。
+ */
 export const WALLET_CATALOG_PROVIDERS: Array<{ id: string; label: string }> = [
   { id: 'deepseek', label: 'DeepSeek' },
   { id: 'openai', label: 'OpenAI' },
   { id: 'anthropic', label: 'Anthropic' },
   { id: 'google', label: 'Google' },
-  { id: 'mistral', label: 'Mistral' },
   { id: 'xai', label: 'xAI' },
+  { id: 'mistral', label: 'Mistral' },
+  { id: 'moonshotai-cn', label: 'Kimi（月之暗面）' },
   { id: 'moonshotai', label: 'Moonshot AI' },
+  { id: 'zhipuai', label: '智谱 AI' },
   { id: 'zai', label: 'Z.AI' },
+  { id: 'minimax-cn', label: 'MiniMax（国内）' },
   { id: 'minimax', label: 'MiniMax' },
+  { id: 'xiaomi', label: '小米 MiMo' },
+  { id: 'longcat', label: '美团 LongCat' },
+  { id: 'bailing', label: '蚂蚁百灵' },
+  { id: 'stepfun', label: '阶跃星辰' },
+  { id: 'stepfun-ai', label: 'StepFun' },
+  { id: 'inception', label: 'Inception' },
+  { id: 'liquid', label: 'Liquid AI' },
+  { id: 'arcee', label: 'Arcee' },
+  { id: 'meta', label: 'Meta' },
+  { id: 'upstage', label: 'Upstage' },
   { id: 'cohere', label: 'Cohere' },
+  { id: 'alibaba-cn', label: '阿里云百炼（千问）' },
+  { id: 'alibaba', label: 'Alibaba' },
+  { id: 'volcengine', label: '火山方舟（豆包）' },
+  { id: 'byteplus', label: 'BytePlus' },
+  { id: 'tencent-tokenhub', label: '腾讯混元' },
+  { id: 'huawei-maas', label: '华为盘古' },
 ];
 
 export function isFirstPartyCatalogProvider(value: unknown): boolean {

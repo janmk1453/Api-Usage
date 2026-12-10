@@ -9,6 +9,12 @@ import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
 import { n as emit, t as DataEvents } from "./events-BD2MbRMW.js";
 //#region src/types/wallet.ts
 var DEEPSEEK_WALLET_ID = "wallet:deepseek-official";
+/**
+* 价格同步的模型目录清单：models.dev 里**厂商自营**的那些目录（不含 OpenRouter / Groq /
+* SiliconFlow 这类聚合渠道）。**数组顺序就是同名模型跨厂商出现时的取价优先级**——
+* 官方直营目录在前、国内站先于海外站、云平台托管目录垫底，这样 `glm-5.4` 取的是智谱官方价，
+* 而不是阿里云 / 腾讯云 / 华为云转售的同一模型价格。
+*/
 var WALLET_CATALOG_PROVIDERS = [
 	{
 		id: "deepseek",
@@ -27,28 +33,104 @@ var WALLET_CATALOG_PROVIDERS = [
 		label: "Google"
 	},
 	{
+		id: "xai",
+		label: "xAI"
+	},
+	{
 		id: "mistral",
 		label: "Mistral"
 	},
 	{
-		id: "xai",
-		label: "xAI"
+		id: "moonshotai-cn",
+		label: "Kimi（月之暗面）"
 	},
 	{
 		id: "moonshotai",
 		label: "Moonshot AI"
 	},
 	{
+		id: "zhipuai",
+		label: "智谱 AI"
+	},
+	{
 		id: "zai",
 		label: "Z.AI"
+	},
+	{
+		id: "minimax-cn",
+		label: "MiniMax（国内）"
 	},
 	{
 		id: "minimax",
 		label: "MiniMax"
 	},
 	{
+		id: "xiaomi",
+		label: "小米 MiMo"
+	},
+	{
+		id: "longcat",
+		label: "美团 LongCat"
+	},
+	{
+		id: "bailing",
+		label: "蚂蚁百灵"
+	},
+	{
+		id: "stepfun",
+		label: "阶跃星辰"
+	},
+	{
+		id: "stepfun-ai",
+		label: "StepFun"
+	},
+	{
+		id: "inception",
+		label: "Inception"
+	},
+	{
+		id: "liquid",
+		label: "Liquid AI"
+	},
+	{
+		id: "arcee",
+		label: "Arcee"
+	},
+	{
+		id: "meta",
+		label: "Meta"
+	},
+	{
+		id: "upstage",
+		label: "Upstage"
+	},
+	{
 		id: "cohere",
 		label: "Cohere"
+	},
+	{
+		id: "alibaba-cn",
+		label: "阿里云百炼（千问）"
+	},
+	{
+		id: "alibaba",
+		label: "Alibaba"
+	},
+	{
+		id: "volcengine",
+		label: "火山方舟（豆包）"
+	},
+	{
+		id: "byteplus",
+		label: "BytePlus"
+	},
+	{
+		id: "tencent-tokenhub",
+		label: "腾讯混元"
+	},
+	{
+		id: "huawei-maas",
+		label: "华为盘古"
 	}
 ];
 function isFirstPartyCatalogProvider(value) {
@@ -2312,7 +2394,7 @@ function fnv1a(hash, text) {
 }
 function safeAppVersion() {
 	try {
-		return "3.2.4";
+		return "3.2.5";
 	} catch {
 		return "";
 	}
@@ -2756,8 +2838,8 @@ var repository = {
 				if (shouldTrackWalletModel(wallet, model)) {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
-					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true && !!wallet.catalogProvider) try {
-						import("./pricing-sync-AcemdDRp.js").then((n) => n.a).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
+						import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;

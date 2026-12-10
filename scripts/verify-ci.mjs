@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -71,6 +72,33 @@ function stripCommentsForImportScan(source) {
     result += char;
   }
   return result;
+}
+
+/**
+ * 产物是否真的进了 git。
+ * 引用链只检查磁盘：本地构建后忘了 git add 的新分包照样能通过，
+ * 但用户拉下来就是 404（Failed to fetch dynamically imported module → 扩展加载失败）。
+ * 没有 git 可用时（预览包解压目录）直接跳过，不制造假失败。
+ */
+function checkDistTracked(distJsFiles) {
+  let tracked = [];
+  try {
+    tracked = execFileSync('git', ['ls-files', 'dist'], { cwd: root, encoding: 'utf8' })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch {
+    return;
+  }
+  const trackedSet = new Set(tracked);
+  const untracked = distJsFiles.filter((file) => !trackedSet.has(file));
+  if (untracked.length) {
+    errors.push('dist 产物未提交（用户端会 404）：' + untracked.join('、'));
+  }
+  const stillTracked = tracked.filter((file) => file.endsWith('.js') && !distJsFiles.includes(file));
+  if (stillTracked.length) {
+    errors.push('git 里还留着已删除的 dist 产物，请连同删除一起提交：' + stillTracked.join('、'));
+  }
 }
 
 function collectRelativeImports(source) {
@@ -166,6 +194,7 @@ if (entry) {
   }
   const orphanFiles = distJsFiles.filter((file) => !reachable.has(file));
   if (orphanFiles.length) errors.push(`发现未被入口引用的 dist 产物：${orphanFiles.join('、')}`);
+  checkDistTracked(distJsFiles);
 }
 
 if (errors.length) {

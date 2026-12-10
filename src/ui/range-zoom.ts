@@ -10,7 +10,13 @@
  * 为什么不用 ECharts 的 dataZoom.slider：它的手柄只监听 mousedown，
  * 触屏设备上抓不住；这里改成 Pointer Events + setPointerCapture，
  * 鼠标/触屏/手写笔一套逻辑，且可以自己控制尺寸与命中区域。
+ *
+ * 几何约定：拖动位移一律先经 `ui/local-coords.ts#projectLocalDelta` 投影回本地 X 轴。
+ * 图表全屏在手机上会把整层 rotate(90deg) 转成横向，此时屏幕的上下才是滑块的左右，
+ * 且 `getBoundingClientRect().width` 会变成滑块的高度（宽高互换）。
  */
+import { projectLocalDelta, readAncestorLinear, type LinearMatrix } from './local-coords';
+
 export type RangeZoomHandle = {
   setRange(start: number, end: number): void;
   getRange(): { start: number; end: number };
@@ -71,6 +77,9 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
   let end = 100;
   let dragging: 'move' | 'left' | 'right' | null = null;
   let dragStartX = 0;
+  let dragStartY = 0;
+  /** 拖动开始时读到的祖先变换线性部分（全屏横屏的 rotate(90deg) 会体现在这里） */
+  let dragMatrix: LinearMatrix | null = null;
   let dragStartValue = 0;
   let dragEndValue = 100;
 
@@ -81,8 +90,8 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
   paint();
 
   const width = () => {
-    const rect = root.getBoundingClientRect();
-    return rect.width || 1;
+    // 布局宽度：getBoundingClientRect 在祖先被旋转后返回轴对齐包围盒（宽高互换），不能拿来当分母
+    return root.offsetWidth || 1;
   };
 
   const emit = () => {
@@ -97,6 +106,8 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
     if (!handle && !isWindow) return;
     dragging = handle === 'left' ? 'left' : handle === 'right' ? 'right' : 'move';
     dragStartX = Number(event.clientX) || 0;
+    dragStartY = Number(event.clientY) || 0;
+    dragMatrix = readAncestorLinear(root);
     dragStartValue = start;
     dragEndValue = end;
     root.classList.add('is-dragging');
@@ -107,7 +118,10 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
 
   const onPointerMove = (event: any) => {
     if (!dragging) return;
-    const delta = ((Number(event.clientX) || 0) - dragStartX) / width() * 100;
+    // 先把屏幕位移投影回滑块的本地 X 轴（旋转形态下屏幕的上下对应滑块的左右）
+    const screenDx = (Number(event.clientX) || 0) - dragStartX;
+    const screenDy = (Number(event.clientY) || 0) - dragStartY;
+    const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
     if (dragging === 'move') {
       const span = dragEndValue - dragStartValue;
       start = clamp(dragStartValue + delta, 0, 100 - span);

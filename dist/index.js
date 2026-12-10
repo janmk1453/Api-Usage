@@ -4,17 +4,17 @@ import { s as MAX_HISTORY, t as DEFAULT_CONTEXT_LIMIT } from "./pricing-Bc-qEvy8
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-CqNNEAWB.js";
 import { a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { A as WALLET_CATALOG_PROVIDERS, C as mergeWalletCollections, S as findWalletModel, T as walletPendingModelCount, _ as pricingSourceLabel, c as sanitizeHistoryTiming, d as calcSavings, f as getPricing, g as normalizeModel, h as isWalletPeakHour, i as saveWalletApiKey, k as DEEPSEEK_WALLET_ID, l as isTruncatedOf, m as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, v as cloneWallet, w as walletBalanceToCny, x as findWalletForHistory, y as defaultContextLimitForModel } from "./repository-DQzcy9_C.js";
+import { C as mergeWalletCollections, S as findWalletModel, T as walletPendingModelCount, _ as pricingSourceLabel, c as sanitizeHistoryTiming, d as calcSavings, f as getPricing, g as normalizeModel, h as isWalletPeakHour, i as saveWalletApiKey, k as DEEPSEEK_WALLET_ID, l as isTruncatedOf, m as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, v as cloneWallet, w as walletBalanceToCny, x as findWalletForHistory, y as defaultContextLimitForModel } from "./repository-BPKAVZ6t.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { a as getDisplayCurrency, i as formatMoney, o as getWalletExchangeRate, t as cnyToDisplay$1 } from "./currency-WNr8ECMS.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-C5vwYHF1.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-VbTx4Fp5.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-D04vHVjN.js";
-import { a as BALANCE_ADAPTERS, c as vendorById, l as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DsYy25W5.js";
-import { t as icon } from "./icons-BBwmzRpr.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-BOk1HdPZ.js";
-import { c as walletSyncStatus, n as buildSyncPlan, r as fetchModelsDevCatalog, t as applySyncPlan } from "./pricing-sync-AcemdDRp.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-CXUgshea.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance--j28Bbxs.js";
+import { t as icon } from "./icons-CfiATj0Y.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-M4lJ9IBm.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-Cg4_KvBU.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BPJEDXOB.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -60,7 +60,7 @@ async function exportHistory() {
 		path: "",
 		proxy: ""
 	};
-	const _appVer = "3.2.4";
+	const _appVer = "3.2.5";
 	let fullHist = [];
 	try {
 		fullHist = await repository.getAllHistory();
@@ -382,7 +382,7 @@ function tokenTitle(value, unit) {
 //#region src/ui/compare.ts
 var selOld = null;
 var selNew = null;
-function getDoc$13() {
+function getDoc$14() {
 	return window.parent?.document ?? document;
 }
 function diffMessages(oldMsgs, newMsgs) {
@@ -396,7 +396,7 @@ function diffMessages(oldMsgs, newMsgs) {
 	return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">旧：${esc$3(a.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-red-bg);color:var(--ds-red);padding:0 2px;border-radius:3px;\">" + esc$3(a.slice(i, i + 200)) + "</span>" + esc$3(a.slice(i + 200, i + 280))}</div><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">新：${esc$3(b.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-green-bg);color:var(--ds-green);padding:0 2px;border-radius:3px;\">" + esc$3(b.slice(i, i + 200)) + "</span>" + esc$3(b.slice(i + 200, i + 280))}</div></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:8px;">差异起点即缓存发散位置，前 ${i} 字符一致为命中段</div>`;
 }
 function bindHistoryCompare() {
-	const doc = getDoc$13();
+	const doc = getDoc$14();
 	doc.addEventListener("click", (e) => {
 		const t = e.target;
 		if (!t) return;
@@ -413,7 +413,7 @@ function bindHistoryCompare() {
 	});
 }
 function renderDiff() {
-	const host = getDoc$13().getElementById("aus-diff");
+	const host = getDoc$14().getElementById("aus-diff");
 	if (!host) return;
 	if (selOld == null || selNew == null) {
 		host.innerHTML = "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">已选 " + (selOld != null ? "旧 " : "") + (selNew != null ? "新 " : "") + "，请在历史中各选一条 旧/新 进行对比</div>";
@@ -1849,6 +1849,11 @@ function sortRows(rows, state, pick, tie) {
 * `data/computed.ts#computeChatStats` 内部的聚合键保持一致，这样没有 chatId 的
 * 那一行也能被单独隐藏。旧版只有 `{ hidden }` 的数据照常读取，缺的集合视为空。
 *
+* 默认可关闭：轮数 ≤ `DEFAULT_HIDDEN_MAX_ROUNDS` 的对话（试聊、废聊）在两个位置都
+* 默认隐藏，不写任何偏好就能让列表干净。默认值只压「没有人为选择」的情况——
+* 显式隐藏 > 显式显示（`shown` / `shownPickers`）> 轮数默认值，用户单独打开一次就
+* 记一条显式显示，此后一直显示；点「全部显示」则一次性把默认会藏的对话全部记为显示。
+*
 * 读写全部包 try/catch：宿主禁用存储或隐私模式下静默退化为内存态
 * （本次会话有效，刷新后回到全部显示），不影响功能可用性。
 */
@@ -1874,7 +1879,9 @@ function normalizePrefs(value) {
 	const raw = value ?? {};
 	return {
 		hidden: normalizeHiddenKeys(raw.hidden),
-		hiddenPickers: normalizeHiddenKeys(raw.hiddenPickers)
+		hiddenPickers: normalizeHiddenKeys(raw.hiddenPickers),
+		shown: normalizeHiddenKeys(raw.shown),
+		shownPickers: normalizeHiddenKeys(raw.shownPickers)
 	};
 }
 function storage$5() {
@@ -1897,13 +1904,17 @@ function readPrefs() {
 		const raw = store.getItem(CHAT_VISIBILITY_KEY);
 		if (!raw) return {
 			hidden: [],
-			hiddenPickers: []
+			hiddenPickers: [],
+			shown: [],
+			shownPickers: []
 		};
 		return normalizePrefs(JSON.parse(raw));
 	} catch {
 		return {
 			hidden: [],
-			hiddenPickers: []
+			hiddenPickers: [],
+			shown: [],
+			shownPickers: []
 		};
 	}
 }
@@ -1919,66 +1930,151 @@ function writePrefs(prefs) {
 function listOf$1(prefs, target) {
 	return target === "picker" ? prefs.hiddenPickers : prefs.hidden;
 }
-function writeList$1(target, keys) {
-	const prefs = readPrefs();
-	if (target === "picker") prefs.hiddenPickers = normalizeHiddenKeys(keys);
-	else prefs.hidden = normalizeHiddenKeys(keys);
-	writePrefs(prefs);
+function shownListOf(prefs, target) {
+	return target === "picker" ? prefs.shownPickers : prefs.shown;
 }
-/** 读取某个展示位置的隐藏键列表（只读副本） */
-function readHiddenFor(target) {
-	return listOf$1(readPrefs(), target).slice();
+/** 把一对集合写回指定位置（内部用，写完由调用方统一 writePrefs） */
+function applyPair(prefs, target, hidden, shown) {
+	if (target === "picker") {
+		prefs.hiddenPickers = normalizeHiddenKeys(hidden);
+		prefs.shownPickers = normalizeHiddenKeys(shown);
+	} else {
+		prefs.hidden = normalizeHiddenKeys(hidden);
+		prefs.shown = normalizeHiddenKeys(shown);
+	}
 }
-/** 「按对话统计」表格的隐藏键列表 */
-function readHiddenKeys() {
-	return readHiddenFor("table");
+/**
+* 是否属于「轮数默认隐藏」：1 ~ DEFAULT_HIDDEN_MAX_ROUNDS 轮。
+* 0 / 负数 / 非数字（拿不到轮数）一律不算，避免误吞数据不全的行。
+*/
+function isDefaultHiddenByRounds(rounds) {
+	const n = Number(rounds);
+	if (!Number.isFinite(n) || n <= 0) return false;
+	return n <= 5;
 }
 /** 该对话在该位置是否被隐藏（入参是存储键） */
-function isHiddenFor(target, key) {
-	return listOf$1(readPrefs(), target).includes(key);
+function isHiddenFor(target, key, rounds = Number.POSITIVE_INFINITY) {
+	const prefs = readPrefs();
+	if (listOf$1(prefs, target).includes(key)) return true;
+	if (shownListOf(prefs, target).includes(key)) return false;
+	return isDefaultHiddenByRounds(rounds);
 }
 /** 设置某个对话键在某位置的显隐 */
-function setHiddenFor(target, key, hidden) {
+function setHiddenFor(target, key, hidden, rounds = Number.POSITIVE_INFINITY) {
 	if (!key) return;
-	const current = readHiddenFor(target);
-	if (hidden === current.includes(key)) return;
-	writeList$1(target, hidden ? current.concat(key) : current.filter((k) => k !== key));
+	const prefs = readPrefs();
+	const hiddenList = listOf$1(prefs, target).slice();
+	const shownList = shownListOf(prefs, target).slice();
+	let changed = false;
+	if (hidden) {
+		if (!hiddenList.includes(key)) {
+			hiddenList.push(key);
+			changed = true;
+		}
+		const at = shownList.indexOf(key);
+		if (at >= 0) {
+			shownList.splice(at, 1);
+			changed = true;
+		}
+	} else {
+		const at = hiddenList.indexOf(key);
+		if (at >= 0) {
+			hiddenList.splice(at, 1);
+			changed = true;
+		}
+		if (isDefaultHiddenByRounds(rounds) && !shownList.includes(key)) {
+			shownList.push(key);
+			changed = true;
+		}
+	}
+	if (!changed) return;
+	applyPair(prefs, target, hiddenList, shownList);
+	writePrefs(prefs);
 }
 /** 一次写入多个键的显隐（「全部隐藏 / 全部显示」用，避免逐条读写存储） */
 function setAllHiddenFor(target, keys, hidden) {
 	const clean = normalizeHiddenKeys(keys);
-	const current = readHiddenFor(target);
+	const prefs = readPrefs();
+	const current = listOf$1(prefs, target).slice();
+	const shown = shownListOf(prefs, target).slice();
 	if (hidden) {
 		const merged = current.slice();
 		for (const key of clean) if (!merged.includes(key)) merged.push(key);
-		writeList$1(target, merged);
+		applyPair(prefs, target, merged, shown.filter((key) => !clean.includes(key)));
 	} else {
 		const drop = new Set(clean);
-		writeList$1(target, current.filter((key) => !drop.has(key)));
+		applyPair(prefs, target, current.filter((key) => !drop.has(key)), shown);
 	}
+	writePrefs(prefs);
 }
-/** 清空某个展示位置的隐藏项（全部恢复显示） */
-function clearHiddenFor(target) {
-	writeList$1(target, []);
+/**
+* 「全部显示」：清掉显式隐藏，并把轮数 ≤ DEFAULT_HIDDEN_MAX_ROUNDS（本来默认会藏）
+* 的对话逐条记为显式显示。传全量行，保证点一次就真的全部出现。
+*/
+function revealAllFor(target, rows) {
+	const prefs = readPrefs();
+	const shown = [];
+	for (const row of rows) {
+		if (!row || !row.key) continue;
+		if (isDefaultHiddenByRounds(row.rounds)) shown.push(row.key);
+	}
+	applyPair(prefs, target, [], shown);
+	writePrefs(prefs);
 }
-function filterByHidden$1(rows, hidden, keyOf) {
-	if (!hidden.length) return rows.slice();
-	const set = new Set(hidden);
-	return rows.filter((row) => !set.has(keyOf(row)));
+/** 读出某位置的两份集合（一次渲染只读一次存储） */
+function visibilitySets(target) {
+	const prefs = readPrefs();
+	return {
+		hidden: new Set(listOf$1(prefs, target)),
+		shown: new Set(shownListOf(prefs, target))
+	};
+}
+/** 行 → 对话键（默认取 ChatSummaryRow.chatId） */
+var defaultRowKey = (row) => chatVisibilityKey(row?.chatId ?? null);
+/** 行 → 轮数（按对话统计与下拉可选对话都用 count：该对话的用量记录条数） */
+var defaultRowRounds = (row) => Number(row?.count ?? row?.rounds ?? 0) || 0;
+/**
+* 过滤出应当展示的行（纯函数，按入参顺序、不改变排序与原型）。
+* 判定顺序：显式隐藏 > 显式显示（压默认）> 轮数 ≤ DEFAULT_HIDDEN_MAX_ROUNDS 默认隐藏。
+* 轮数涨过阈值且用户没手动关过时自动恢复——默认值从不写进 hidden 集合。
+*/
+function filterByVisibility(target, rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	const { hidden, shown } = visibilitySets(target);
+	return rows.filter((row) => {
+		const key = keyOf(row);
+		if (hidden.has(key)) return false;
+		if (shown.has(key)) return true;
+		return !isDefaultHiddenByRounds(roundsOf(row));
+	});
+}
+/** 该位置「看不见」的行数（显式隐藏 + 被默认规则藏起来的），用于徽标与底注 */
+function countHiddenFor(target, rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	const { hidden, shown } = visibilitySets(target);
+	let count = 0;
+	for (const row of rows) {
+		const key = keyOf(row);
+		if (hidden.has(key)) {
+			count++;
+			continue;
+		}
+		if (shown.has(key)) continue;
+		if (isDefaultHiddenByRounds(roundsOf(row))) count++;
+	}
+	return count;
 }
 /**
 * 过滤出应当出现在「按对话统计」表中的行（纯函数，按入参顺序、不改变排序）。
-* 传 keyOf 便于测试与复用；默认按 ChatSummaryRow.chatId 取键。
+* 传 keyOf 便于测试与复用；默认按 ChatSummaryRow.chatId 取键、按 count 取轮数。
 */
-function filterVisibleRows(rows, keyOf = (row) => chatVisibilityKey(row?.chatId ?? null)) {
-	return filterByHidden$1(rows, readHiddenFor("table"), keyOf);
+function filterVisibleRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	return filterByVisibility("table", rows, keyOf, roundsOf);
 }
 /**
 * 过滤出应当出现在「对话」下拉胶囊里的选项（纯函数，按入参顺序）。
-* 默认按选项的 chatId 取键；历史页的选项自己带 `id`（已是对话键），传 keyOf 取它。
+* 默认按选项的 chatId 取键、按 count 取轮数；历史页选项自带 `id`（已是对话键），传 keyOf 取它。
 */
-function filterPickerRows(rows, keyOf = (row) => chatVisibilityKey(row?.chatId ?? null)) {
-	return filterByHidden$1(rows, readHiddenFor("picker"), keyOf);
+function filterPickerRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	return filterByVisibility("picker", rows, keyOf, roundsOf);
 }
 //#endregion
 //#region src/ui/chat-summary-table.ts
@@ -2016,8 +2112,7 @@ function bindChatSummarySort(doc) {
 function paintChatManageBadge(doc) {
 	const badge = doc.getElementById("aus-chat-manage-count");
 	if (!badge) return;
-	const hiddenSet = new Set(readHiddenKeys());
-	const hidden = lastRows.filter((r) => hiddenSet.has(chatVisibilityKey(r.chatId))).length;
+	const hidden = countHiddenFor("table", lastRows);
 	badge.textContent = hidden ? "已隐藏 " + hidden + " 个" : "";
 	badge.style.display = hidden ? "inline" : "none";
 }
@@ -2072,18 +2167,18 @@ function renderChatSummaryTable(doc, rows) {
 }
 //#endregion
 //#region src/ui/heatmap.ts
-function getDoc$12() {
+function getDoc$13() {
 	return window.parent?.document ?? document;
 }
 function themeIsDark() {
 	try {
-		return getDoc$12().getElementById("aus-panel")?.getAttribute("data-ds-theme") === "dark";
+		return getDoc$13().getElementById("aus-panel")?.getAttribute("data-ds-theme") === "dark";
 	} catch {
 		return false;
 	}
 }
 function renderHeatmap(filtered) {
-	const doc = getDoc$12();
+	const doc = getDoc$13();
 	const container = doc.getElementById("aus-heatmap-container-overview") || doc.getElementById("aus-heatmap-container");
 	const legendEl = doc.getElementById("aus-heatmap-legend-overview") || doc.getElementById("aus-heatmap-legend");
 	const labelsEl = doc.getElementById("aus-heatmap-labels-overview") || doc.getElementById("aus-heatmap-labels");
@@ -2384,7 +2479,7 @@ function spendBreakdownHTML(v, text) {
 }
 //#endregion
 //#region src/ui/overview.ts
-function getDoc$11() {
+function getDoc$12() {
 	return window.parent?.document ?? document;
 }
 function tokenUnit() {
@@ -2619,7 +2714,7 @@ var overviewWalletBound = false;
 var overviewWalletViewportBound = false;
 var overviewAsyncToken = 0;
 function closeOverviewWalletDropdown() {
-	const dropdown = getDoc$11().getElementById("aus-overview-wallet-dropdown");
+	const dropdown = getDoc$12().getElementById("aus-overview-wallet-dropdown");
 	if (dropdown) dropdown.style.display = "none";
 }
 function bindOverviewWalletViewport() {
@@ -2632,12 +2727,12 @@ function bindOverviewWalletViewport() {
 		window.addEventListener("resize", closeOverviewWalletDropdown, { passive: true });
 	} catch {}
 	try {
-		getDoc$11().getElementById("aus-main")?.addEventListener("scroll", closeOverviewWalletDropdown, { passive: true });
+		getDoc$12().getElementById("aus-main")?.addEventListener("scroll", closeOverviewWalletDropdown, { passive: true });
 	} catch {}
 }
 function positionOverviewWalletDropdown(btn, dropdown) {
 	try {
-		const doc = getDoc$11();
+		const doc = getDoc$12();
 		const hostEl = btn.closest(".aus-overview-balance-card") || btn.parentElement;
 		if (!hostEl) return;
 		try {
@@ -2817,7 +2912,7 @@ function renderOverview(fullHistory) {
 			return `<div class="ds-card" style="padding:14px;position:relative;overflow:visible;"${isRate ? " title=\"速率为平均值：包含非流式/首字缺失记录的估算值（历史页对应记录标 ≈）\"" : ""}>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.title}</div>
-          <button id="aus-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon("chevron-down", 14)}</button>
+          <button id="aus-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon("chevron-down", 14)}</button>
           <div id="aus-four-drop-${i}" style="display:none;position:absolute;top:38px;right:8px;z-index:6;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:180px;max-height:260px;overflow:auto;"></div>
         </div>
         <div style="font-size:18px;font-weight:600;color:${valColor};margin-top:6px;word-break:break-all;">${d.html}</div>
@@ -3888,7 +3983,81 @@ function estimateBarWidth(containerWidth, plotReservePx, categoryCount, maxBarWi
 	return Math.min(maxBarWidth, Math.max(2, band * .8));
 }
 //#endregion
+//#region src/ui/local-coords.ts
+function identityLinear() {
+	return {
+		a: 1,
+		b: 0,
+		c: 0,
+		d: 1
+	};
+}
+/** 屏幕位移 → 元素本地位移（取线性部分的逆矩阵）；矩阵退化时原样返回 */
+function projectLocalDelta(matrix, dx, dy) {
+	if (!matrix) return {
+		x: dx,
+		y: dy
+	};
+	const det = matrix.a * matrix.d - matrix.b * matrix.c;
+	if (!Number.isFinite(det) || Math.abs(det) < 1e-6) return {
+		x: dx,
+		y: dy
+	};
+	return {
+		x: (matrix.d * dx - matrix.c * dy) / det,
+		y: (matrix.a * dy - matrix.b * dx) / det
+	};
+}
+/**
+* 沿祖先链累乘 `transform` 矩阵的线性部分（本地 → 屏幕）。
+* 拿不到 DOMMatrix（老环境 / 测试替身）时返回 null，调用方按未旋转处理。
+*/
+function readAncestorLinear(el, win) {
+	const view = win || (el && el.ownerDocument ? el.ownerDocument.defaultView : null);
+	const Matrix = view ? view.DOMMatrixReadOnly || view.DOMMatrix : null;
+	if (!el || !view || typeof Matrix !== "function") return null;
+	try {
+		let acc = new Matrix();
+		let touched = false;
+		let node = el;
+		while (node && node.nodeType === 1) {
+			const raw = view.getComputedStyle(node).transform;
+			if (raw && raw !== "none") {
+				acc = new Matrix(raw).multiply(acc);
+				touched = true;
+			}
+			node = node.parentElement;
+		}
+		if (!touched) return identityLinear();
+		return {
+			a: acc.a,
+			b: acc.b,
+			c: acc.c,
+			d: acc.d
+		};
+	} catch {
+		return null;
+	}
+}
+//#endregion
 //#region src/ui/range-zoom.ts
+/**
+* 自绘 X 轴视窗滑块（长条 + 两端圆点）。
+*
+* 另外：ECharts 的 inside dataZoom 会把落在绘图区上的滚轮事件无条件 preventDefault
+* （RoamController 内部把 zoomOnMouseWheel/moveOnMouseWheel 写死为 true），
+* 即使写 zoomOnMouseWheel:false 也会导致「鼠标停在图表上滚不动页面」。
+* 所有挂 inside dataZoom 的图表必须同时写 zoomLock: true —— 它把 roam 降级为纯 move，
+* 不再注册 wheel 监听，页面滚动恢复正常，同时保留拖动平移。
+*
+* 为什么不用 ECharts 的 dataZoom.slider：它的手柄只监听 mousedown，
+* 触屏设备上抓不住；这里改成 Pointer Events + setPointerCapture，
+* 鼠标/触屏/手写笔一套逻辑，且可以自己控制尺寸与命中区域。
+*
+* 几何约定：拖动位移一律先经 `ui/local-coords.ts#projectLocalDelta` 投影回本地 X 轴。
+* 图表全屏在手机上会把整层 rotate(90deg) 转成横向，此时屏幕的上下才是滑块的左右，
+* 且 `getBoundingClientRect().width` 会变成滑块的高度（宽高互换）。
+*/
 var clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function attachRangeZoom(options) {
 	const { doc, container, onChange } = options;
@@ -3927,6 +4096,9 @@ function attachRangeZoom(options) {
 	let end = 100;
 	let dragging = null;
 	let dragStartX = 0;
+	let dragStartY = 0;
+	/** 拖动开始时读到的祖先变换线性部分（全屏横屏的 rotate(90deg) 会体现在这里） */
+	let dragMatrix = null;
 	let dragStartValue = 0;
 	let dragEndValue = 100;
 	const paint = () => {
@@ -3935,7 +4107,7 @@ function attachRangeZoom(options) {
 	};
 	paint();
 	const width = () => {
-		return root.getBoundingClientRect().width || 1;
+		return root.offsetWidth || 1;
 	};
 	const emit = () => {
 		paint();
@@ -3948,6 +4120,8 @@ function attachRangeZoom(options) {
 		if (!handle && !isWindow) return;
 		dragging = handle === "left" ? "left" : handle === "right" ? "right" : "move";
 		dragStartX = Number(event.clientX) || 0;
+		dragStartY = Number(event.clientY) || 0;
+		dragMatrix = readAncestorLinear(root);
 		dragStartValue = start;
 		dragEndValue = end;
 		root.classList.add("is-dragging");
@@ -3963,7 +4137,9 @@ function attachRangeZoom(options) {
 	};
 	const onPointerMove = (event) => {
 		if (!dragging) return;
-		const delta = ((Number(event.clientX) || 0) - dragStartX) / width() * 100;
+		const screenDx = (Number(event.clientX) || 0) - dragStartX;
+		const screenDy = (Number(event.clientY) || 0) - dragStartY;
+		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
 		if (dragging === "move") {
 			const span = dragEndValue - dragStartValue;
 			start = clamp(dragStartValue + delta, 0, 100 - span);
@@ -4103,6 +4279,430 @@ function detachChartZoom(chart) {
 		handle.destroy();
 	} catch {}
 	chartHandles.delete(chart);
+}
+//#endregion
+//#region src/ui/chart-fullscreen.ts
+/**
+* 统计页图表「单图全屏」。
+*
+* 交互：每张图表卡片标题行右侧有一枚放全屏按钮（chart-picker.ts 统一生成），点它把**同一个卡片节点**
+* 搬进铺满面板的层里；再点一次 / Esc / 关面板 / 切页 / 安卓返回都会退出。
+*
+* 为什么搬原卡片而不是复制一份图表：
+*  - 卡片标题行里就是 Y/X 胶囊，搬走整张卡 => 全屏里 Y/X / 展示方式 / 占比口径照常能点；
+*  - 图表容器 id 不变，stats-view / extra-charts / model-trends 里那套 getElementById 完全不用改；
+*  - 复制会撞 id（全站按 id 取容器），直接排除。
+*
+* 三个必须守住的坑：
+*  ① 全屏层挂在 #aus-panel 直属子级，且用 position:absolute 贴住面板：#aus-panel-body 上有
+*     container-type: inline-size，CSS containment 会把 fixed 后代变成「相对它定位」；而面板自身就是
+*     position:fixed、高度由 syncViewportHeight() 贴到可视视口，absolute + inset:0 正好等于「整块可见区域」，
+*     不会像 fixed 那样跑到移动端浏览器工具栏后面。
+*  ② 全屏内布局自己写 @media，不复用 @container ausbody：手机横过来宽度 > 760 会命中面板的桌面分支
+*     （侧栏 / 底栏规则全乱），全屏层必须与面板断点解耦。
+*  ③ 手机竖握时由本模块把层转 90° 强制横屏（transform 写在样式表里）：iOS Safari 与不少 WebView
+*     根本没有横屏锁、原生全屏也会被拒，等系统能力等于「点了没反应」。原生全屏只在不需要旋转的形态
+*     （桌面 / 已经横握）请求，且一律 try/catch；两者的尺寸模型互斥，绝不能叠加——否则全屏元素的
+*     100% 尺寸会和互换后的宽高打架。
+*/
+/** 全屏层 id（样式、测试与接线共用这一份） */
+var CHART_FS_LAYER_ID = "aus-chart-fs";
+/** 搬进全屏层时给卡片加的类名（负责铺满 / 纵向 flex / 图表容器自动撑高） */
+var CHART_FS_CARD_CLASS = "is-chart-fs";
+/** 按钮上的目标标记：值就是图表容器 id（如 aus-chart-token） */
+var CHART_FS_BUTTON_ATTR = "data-chart-full";
+/** 原位占位块标记：退出时靠它把卡片放回原处 */
+var CHART_FS_PLACEHOLDER_ATTR = "data-chart-fs-placeholder";
+/** 强制横屏标记：样式表据此把层转 90°（宽高由 applyOrientation 写 inline） */
+var CHART_FS_ROTATE_CLASS = "is-landscape";
+var painters = /* @__PURE__ */ new Map();
+var installed$4 = false;
+var active = null;
+var observer$2 = null;
+var repaintTimer = null;
+var lastSize = {
+	w: 0,
+	h: 0
+};
+function getDoc$11() {
+	try {
+		const parentDoc = globalThis?.window?.parent?.document;
+		if (parentDoc) return parentDoc;
+	} catch {}
+	return document;
+}
+/** 从按钮取目标图表 id（属性缺失 / 空串返回 ''）——纯逻辑，可直接单测 */
+function chartFullscreenTargetId(btn) {
+	try {
+		return String(btn?.getAttribute?.("data-chart-full") || "").trim();
+	} catch {
+		return "";
+	}
+}
+/** 注册某张图的重画函数（幂等覆盖；扩展卸载时由 disposeChartFullscreen 清空） */
+function registerChartFullscreenPainter(chartId, painter) {
+	const id = String(chartId || "");
+	if (!id || typeof painter !== "function") return;
+	painters.set(id, painter);
+}
+function ensureLayer(doc) {
+	let layer = doc.getElementById(CHART_FS_LAYER_ID);
+	if (layer) return layer;
+	layer = doc.createElement("div");
+	layer.id = CHART_FS_LAYER_ID;
+	layer.setAttribute("data-chart-fs-layer", "1");
+	layer.setAttribute("aria-label", "图表全屏");
+	layer.style.display = "none";
+	(doc.getElementById("aus-panel") ?? doc.body)?.appendChild(layer);
+	return layer;
+}
+/** 按钮的图标与文案：全屏中是「退出全屏 + 收拢图标」，平时是「全屏展示 + 展开图标」 */
+function paintExpandButton(card, full) {
+	const btn = card.querySelector(`[${CHART_FS_BUTTON_ATTR}]`);
+	if (!btn) return;
+	const label = full ? "退出全屏" : "全屏展示";
+	try {
+		btn.innerHTML = icon(full ? "minimize" : "maximize", 14);
+	} catch {}
+	btn.setAttribute("title", label);
+	btn.setAttribute("aria-label", label);
+	btn.setAttribute("data-chart-full-state", full ? "open" : "closed");
+}
+function repaint(chartId) {
+	const painter = painters.get(chartId);
+	if (!painter) return;
+	try {
+		const ret = painter(chartId);
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+/** 尺寸变化后重画：轴标签密度 / 柱宽 / 轴占位都是按宽度写死的参数，只 resize() 不会重算 */
+function scheduleRepaint() {
+	if (repaintTimer != null) clearTimeout(repaintTimer);
+	repaintTimer = setTimeout(() => {
+		repaintTimer = null;
+		if (!active) return;
+		repaint(active.chartId);
+	}, 220);
+}
+function stopObserveSize() {
+	try {
+		observer$2?.disconnect();
+	} catch {}
+	observer$2 = null;
+	if (repaintTimer != null) {
+		clearTimeout(repaintTimer);
+		repaintTimer = null;
+	}
+}
+function observeSize(layer, card) {
+	stopObserveSize();
+	lastSize = {
+		w: card.clientWidth || 0,
+		h: card.clientHeight || 0
+	};
+	const RO = globalThis?.ResizeObserver;
+	if (typeof RO !== "function") return;
+	try {
+		const ro = new RO(() => {
+			if (!active) return;
+			const w = active.card.clientWidth || 0;
+			const h = active.card.clientHeight || 0;
+			if (Math.abs(w - lastSize.w) < 4 && Math.abs(h - lastSize.h) < 4) return;
+			lastSize = {
+				w,
+				h
+			};
+			scheduleRepaint();
+		});
+		observer$2 = ro;
+		ro.observe(layer);
+	} catch {
+		observer$2 = null;
+	}
+}
+/** 面板的可见尺寸（手机竖握时就是竖屏视口；桌面端是主内容区） */
+function panelSize(doc) {
+	const panel = doc.getElementById("aus-panel");
+	return {
+		w: Math.max(0, Math.round(Number(panel?.clientWidth) || 0)),
+		h: Math.max(0, Math.round(Number(panel?.clientHeight) || 0))
+	};
+}
+/**
+* 只有「移动端 + 竖握」才需要把层转 90°：桌面窗口再窄也有横向空间，已经横握的手机更不用转
+* （转了反而侧躺）。拿不到面板尺寸（面板没建好 / 测试替身）一律当作不需要，绝不瞎转。
+*/
+function shouldForceLandscape(doc) {
+	try {
+		if (!mobileDeviceHint()) return false;
+		const { w, h } = panelSize(doc);
+		return w > 0 && h > 0 && h > w;
+	} catch {
+		return false;
+	}
+}
+/**
+* 应用 / 撤销「强制横屏」：宽高互换写 inline（转 90° 后层的宽来自视口高度，横向空间直接翻倍），
+* transform 在样式表里（`#aus-panel #aus-chart-fs.is-landscape`）。方向一变就让尺寸缓存失效，
+* 下一次 ResizeObserver 必定重画。
+*/
+function applyOrientation() {
+	const a = active;
+	if (!a) return;
+	const { w, h } = panelSize(a.doc);
+	const rotate = shouldForceLandscape(a.doc);
+	const was = a.layer.classList.contains(CHART_FS_ROTATE_CLASS);
+	if (rotate) {
+		a.layer.classList.add(CHART_FS_ROTATE_CLASS);
+		a.layer.style.width = h + "px";
+		a.layer.style.height = w + "px";
+	} else {
+		a.layer.classList.remove(CHART_FS_ROTATE_CLASS);
+		a.layer.style.width = "";
+		a.layer.style.height = "";
+	}
+	if (was !== rotate) lastSize = {
+		w: 0,
+		h: 0
+	};
+}
+function onViewportChange() {
+	if (!active) return;
+	applyOrientation();
+	scheduleRepaint();
+}
+function onKeyDown(ev) {
+	if (!active) return;
+	if (String(ev?.key || "") !== "Escape") return;
+	try {
+		ev.preventDefault();
+	} catch {}
+	try {
+		ev.stopPropagation();
+	} catch {}
+	exitChartFullscreen();
+}
+function onFullscreenChange() {
+	const a = active;
+	if (!a) return;
+	const doc = a.doc;
+	const el = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+	const layer = doc.getElementById(CHART_FS_LAYER_ID);
+	if (el && el === layer) return;
+	exitChartFullscreen({ nativeExit: true });
+}
+function requestNativeFullscreen(layer) {
+	const el = layer;
+	const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+	if (typeof fn !== "function") return;
+	try {
+		const ret = fn.call(el, { navigationUI: "hide" });
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+function exitNativeFullscreen(doc) {
+	const d = doc;
+	if (!(d.fullscreenElement ?? d.webkitFullscreenElement ?? null)) return;
+	const fn = d.exitFullscreen || d.webkitExitFullscreen || d.webkitCancelFullScreen || d.mozCancelFullScreen || d.msExitFullscreen;
+	try {
+		const ret = typeof fn === "function" ? fn.call(d) : null;
+		if (ret && typeof ret.catch === "function") ret.catch(() => {});
+	} catch {}
+}
+function onDelegateClick(ev) {
+	const btn = (ev?.target)?.closest?.(`[${CHART_FS_BUTTON_ATTR}]`);
+	if (!btn) return;
+	const chartId = chartFullscreenTargetId(btn);
+	if (!chartId) return;
+	try {
+		ev.preventDefault();
+	} catch {}
+	try {
+		ev.stopPropagation();
+	} catch {}
+	if (active && active.chartId === chartId) exitChartFullscreen();
+	else enterChartFullscreen(chartId);
+}
+/** 进入全屏（同一时刻只允许一张图；换图时先收掉前一张） */
+function enterChartFullscreen(chartId) {
+	const id = String(chartId || "");
+	if (!id) return;
+	if (active) {
+		if (active.chartId === id) return;
+		exitChartFullscreen();
+	}
+	const doc = getDoc$11();
+	const card = doc.getElementById(id)?.closest?.(".aus-chart-card");
+	if (!card) return;
+	const parent = card.parentNode;
+	const layer = ensureLayer(doc);
+	const holder = doc.createElement("div");
+	holder.setAttribute(CHART_FS_PLACEHOLDER_ATTR, id);
+	const rect = card.getBoundingClientRect?.() || { height: 0 };
+	holder.style.height = Math.max(1, Math.round(Number(rect.height) || 0)) + "px";
+	holder.style.width = "100%";
+	holder.style.flex = "0 0 auto";
+	const main = doc.getElementById("aus-main");
+	const scrollTop = main ? Number(main.scrollTop) || 0 : 0;
+	try {
+		parent?.insertBefore(holder, card);
+	} catch {}
+	try {
+		layer.appendChild(card);
+	} catch {
+		try {
+			holder.remove();
+		} catch {}
+		return;
+	}
+	card.classList.add(CHART_FS_CARD_CLASS);
+	paintExpandButton(card, true);
+	layer.style.display = "flex";
+	active = {
+		chartId: id,
+		card,
+		holder,
+		main,
+		scrollTop,
+		doc,
+		layer
+	};
+	bindActiveListeners(doc);
+	applyOrientation();
+	observeSize(layer, card);
+	repaint(id);
+	if (!layer.classList.contains("is-landscape")) requestNativeFullscreen(layer);
+}
+/** 退出全屏；nativeExit=true 表示浏览器已经把全屏收掉了，不能再反向调 exitFullscreen */
+function exitChartFullscreen(opts) {
+	const a = active;
+	if (!a) return;
+	active = null;
+	stopObserveSize();
+	unbindActiveListeners(a.doc);
+	try {
+		a.card.classList.remove(CHART_FS_CARD_CLASS);
+	} catch {}
+	paintExpandButton(a.card, false);
+	const layer = a.doc.getElementById(CHART_FS_LAYER_ID);
+	const parent = a.holder.parentNode;
+	try {
+		if (parent) parent.replaceChild(a.card, a.holder);
+		else a.card.remove();
+	} catch {}
+	try {
+		a.holder.remove();
+	} catch {}
+	if (layer) {
+		layer.classList.remove(CHART_FS_ROTATE_CLASS);
+		layer.style.width = "";
+		layer.style.height = "";
+		layer.style.display = "none";
+		layer.setAttribute("aria-label", "图表全屏");
+	}
+	if (!opts?.nativeExit) exitNativeFullscreen(a.doc);
+	const main = a.main;
+	const top = a.scrollTop;
+	repaint(a.chartId);
+	const win = a.doc.defaultView ?? null;
+	const afterReturn = () => {
+		try {
+			if (main) main.scrollLeft = 0;
+		} catch {}
+		if (main && top > 0) try {
+			main.scrollTop = top;
+		} catch {}
+		repaint(a.chartId);
+		try {
+			if (typeof win?.dispatchEvent === "function" && typeof win?.Event === "function") win.dispatchEvent(new win.Event("resize"));
+		} catch {}
+	};
+	try {
+		if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(afterReturn);
+		else setTimeout(afterReturn, 0);
+	} catch {
+		setTimeout(afterReturn, 0);
+	}
+}
+function bindActiveListeners(doc) {
+	try {
+		doc.addEventListener("keydown", onKeyDown, true);
+	} catch {}
+	try {
+		doc.addEventListener("fullscreenchange", onFullscreenChange);
+	} catch {}
+	try {
+		doc.addEventListener("webkitfullscreenchange", onFullscreenChange);
+	} catch {}
+	const win = doc.defaultView ?? null;
+	try {
+		win?.addEventListener?.("orientationchange", onViewportChange);
+	} catch {}
+	try {
+		win?.addEventListener?.("resize", onViewportChange);
+	} catch {}
+}
+function unbindActiveListeners(doc) {
+	try {
+		doc.removeEventListener("keydown", onKeyDown, true);
+	} catch {}
+	try {
+		doc.removeEventListener("fullscreenchange", onFullscreenChange);
+	} catch {}
+	try {
+		doc.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+	} catch {}
+	const win = doc.defaultView ?? null;
+	try {
+		win?.removeEventListener?.("orientationchange", onViewportChange);
+	} catch {}
+	try {
+		win?.removeEventListener?.("resize", onViewportChange);
+	} catch {}
+}
+/** 装全屏按钮的点击委托（幂等；扩展重载前必须 dispose，否则旧监听器会留在宿主文档上） */
+function installChartFullscreen() {
+	if (installed$4) return;
+	installed$4 = true;
+	const doc = getDoc$11();
+	try {
+		doc.addEventListener("click", onDelegateClick, true);
+	} catch {}
+}
+/** 卸载：退出全屏 + 摘监听 + 清空重画表（重载后由各模块重新注册） */
+function disposeChartFullscreen() {
+	try {
+		exitChartFullscreen();
+	} catch {}
+	if (!installed$4) {
+		painters.clear();
+		return;
+	}
+	installed$4 = false;
+	const doc = getDoc$11();
+	try {
+		doc.removeEventListener("click", onDelegateClick, true);
+	} catch {}
+	painters.clear();
+}
+//#endregion
+//#region src/ui/chart-size.ts
+/** 容器当前内容盒尺寸；容器还没有尺寸（display:none / 尚未布局）时用兜底值 */
+function chartBox(el, fallbackWidth = 320, fallbackHeight = 290) {
+	const width = Math.round(Number(el && el.clientWidth) || 0);
+	const height = Math.round(Number(el && el.clientHeight) || 0);
+	return {
+		width: width > 0 ? width : fallbackWidth,
+		height: height > 0 ? height : fallbackHeight
+	};
+}
+/** 按容器实际尺寸重算图表（显式传参，绕开 zrender 对 init 尺寸的锁定） */
+function resizeChart(chart, el, fallbackWidth = 320, fallbackHeight = 290) {
+	if (!chart || typeof chart.resize !== "function") return;
+	try {
+		chart.resize(chartBox(el, fallbackWidth, fallbackHeight));
+	} catch {}
 }
 //#endregion
 //#region src/ui/extra-charts.ts
@@ -4382,10 +4982,7 @@ async function renderOne$1(id, filtered) {
 			if (!c || c.isDisposed?.()) {
 				el.innerHTML = "";
 				el.style.height = "260px";
-				c = charts$1[id] = ec.init(el, void 0, {
-					width: el.clientWidth || 320,
-					height: el.clientHeight || 260
-				});
+				c = charts$1[id] = ec.init(el, void 0, chartBox(el, 320, 260));
 				registerChartTooltipDismiss(c);
 			}
 			c.setOption({
@@ -4454,10 +5051,9 @@ async function renderOne$1(id, filtered) {
 					data
 				}]
 			}, true);
+			resizeChart(c, el, 320, 260);
 			setTimeout(() => {
-				try {
-					c.resize();
-				} catch {}
+				resizeChart(c, el, 320, 260);
 			}, 60);
 			return;
 		}
@@ -4605,10 +5201,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 		if (!c || c.isDisposed?.()) {
 			el.innerHTML = "";
 			el.style.height = "290px";
-			c = charts$1[id] = ec.init(el, void 0, {
-				width: el.clientWidth || 320,
-				height: el.clientHeight || 290
-			});
+			c = charts$1[id] = ec.init(el, void 0, chartBox(el, 320, 290));
 			registerChartTooltipDismiss(c);
 		}
 		const isTokenCost = id === "token" || id === "cost";
@@ -4794,6 +5387,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 			}));
 		}
 		c.setOption(opts, true);
+		resizeChart(c, el, 320, 290);
 		attachChartZoom({
 			doc: getDoc$10(),
 			chart: c,
@@ -4805,9 +5399,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 			rangeKey: "extra-" + id
 		});
 		setTimeout(() => {
-			try {
-				c.resize();
-			} catch {}
+			resizeChart(c, el, 320, 290);
 		}, 60);
 	} catch (e) {
 		dropChart(id);
@@ -4821,6 +5413,7 @@ async function drawBarLine(el, id, labels, series, tips = []) {
 }
 function initExtraCharts() {
 	const doc = getDoc$10();
+	for (const id of Object.keys(CHART_DEFS)) registerChartFullscreenPainter(`aus-chart-${id}`, () => renderOne$1(id, lastFiltered$1));
 	for (const id of Object.keys(CHART_DEFS)) {
 		if (!CHART_DEFS[id].hasX) continue;
 		renderExtraY(id);
@@ -5087,10 +5680,7 @@ async function renderOne(id, filtered) {
 		if (!c || c.isDisposed?.()) {
 			el.innerHTML = "";
 			el.style.height = "250px";
-			c = charts[id] = ec.init(el, void 0, {
-				width: el.clientWidth || 320,
-				height: el.clientHeight || 250
-			});
+			c = charts[id] = ec.init(el, void 0, chartBox(el, 320, 250));
 			registerChartTooltipDismiss(c);
 		}
 		const cBorder = themeColor$2("--ds-border", "#E5E7EB");
@@ -5197,6 +5787,7 @@ async function renderOne(id, filtered) {
 				data: s.data
 			}))
 		}, true);
+		resizeChart(c, el, 320, 250);
 		attachChartZoom({
 			doc,
 			chart: c,
@@ -5208,9 +5799,7 @@ async function renderOne(id, filtered) {
 			rangeKey: "trend-" + id
 		});
 		setTimeout(() => {
-			try {
-				c.resize();
-			} catch {}
+			resizeChart(c, el, 320, 250);
 		}, 60);
 	} catch (e) {
 		if (charts[id]) {
@@ -5233,6 +5822,7 @@ async function renderOne(id, filtered) {
 }
 function initModelTrends() {
 	const doc = getDoc$9();
+	for (const id of ["token", "req"]) registerChartFullscreenPainter(`aus-chart-model-${id}`, () => renderOne(id, lastFiltered));
 	for (const id of ["token", "req"]) {
 		const btn = doc.getElementById(`aus-modeltrends-x-btn-${id}`);
 		const drop = doc.getElementById(`aus-modeltrends-x-drop-${id}`);
@@ -5768,10 +6358,12 @@ function getRecordedChatsFrom(list) {
 		if (!map.has(key)) map.set(key, {
 			chatId: cid,
 			chatName: cname,
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
 			const current = map.get(key);
+			current.count += 1;
 			if (timestamp >= current.lastSeen && cname) current.chatName = cname;
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
@@ -5785,7 +6377,8 @@ function getRecordedChatsFrom(list) {
 		return {
 			chatId: v.chatId,
 			chatName: v.chatName,
-			displayName: display
+			displayName: display,
+			count: v.count
 		};
 	});
 }
@@ -6392,9 +6985,7 @@ async function renderChart(filteredRaw) {
 	if (!chart) {
 		chart = echarts.init(el);
 		registerChartTooltipDismiss(chart);
-	} else try {
-		chart.resize();
-	} catch {}
+	} else resizeChart(chart, el);
 	const kinds = new Set(series.map((s) => s.kind));
 	const hasToken = kinds.has("token");
 	const hasCost = kinds.has("cost");
@@ -6657,9 +7248,7 @@ async function renderChart(filteredRaw) {
 		rangeKey: "stats-main"
 	});
 	setTimeout(() => {
-		try {
-			chart.resize();
-		} catch {}
+		resizeChart(chart, el);
 	}, 60);
 }
 function renderModelSummary(filtered) {
@@ -6962,7 +7551,7 @@ function renderStatsFour(filtered) {
 		return `<div class="ds-card" style="padding:14px;position:relative;overflow:visible;"${isRate ? " title=\"速率为平均值：包含非流式/首字缺失记录的估算值（历史页对应记录标 ≈）\"" : ""}>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.title}</div>
-        <button id="aus-stats-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon("chevron-down", 14)}</button>
+        <button id="aus-stats-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon("chevron-down", 14)}</button>
         <div id="aus-stats-four-drop-${i}" style="display:none;position:absolute;top:38px;right:8px;z-index:6;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:180px;max-height:260px;overflow:auto;"></div>
       </div>
       <div style="font-size:18px;font-weight:600;color:${valColor};margin-top:6px;word-break:break-all;">${d.html}</div>
@@ -6981,6 +7570,14 @@ function initStatsView() {
 	} catch {}
 	try {
 		initModelTrends();
+	} catch {}
+	try {
+		installChartFullscreen();
+	} catch {}
+	try {
+		registerChartFullscreenPainter("aus-stats-chart", () => {
+			return renderChart(filterStatsHistory(lastStatsHistory, currentStatsFilter()));
+		});
 	} catch {}
 	updatePickerLabel();
 	renderStatsView();
@@ -8238,10 +8835,12 @@ function getRecordedChatsForForecast(list) {
 		if (!map.has(key)) map.set(key, {
 			chatId,
 			chatName,
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
 			const current = map.get(key);
+			current.count += 1;
 			if (timestamp >= current.lastSeen && chatName) current.chatName = chatName;
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
@@ -8255,7 +8854,8 @@ function getRecordedChatsForForecast(list) {
 		return {
 			chatId: value.chatId,
 			chatName: value.chatName,
-			displayName: display
+			displayName: display,
+			count: value.count
 		};
 	});
 }
@@ -9010,37 +9610,6 @@ function initForecastView() {
 	bindGlobalClose();
 }
 //#endregion
-//#region src/ui/vendor-icons.ts
-/**
-* 厂商官方图标（内联 SVG path，24×24 视框，fill: currentColor）。
-*
-* 路径数据取自 simple-icons（其 SVG 数据以 CC0 发布，免费用于个人与商业项目）；
-* 各品牌名称与图形商标归各自所有者，本扩展仅用于标识接入来源，不代表任何关联、合作或背书。
-* 没有收录的厂商（如 Cohere、Groq、Z.AI、硅基流动、阶跃、Novita、讯飞等）自动回退为字标。
-*/
-var VENDOR_ICON_PATHS = {
-	deepseek: "M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45",
-	anthropic: "M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z",
-	google: "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81",
-	xai: "M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z",
-	mistral: "M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z",
-	openrouter: "M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z",
-	minimax: "M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997",
-	moonshot: "m1.053 16.91 9.538 2.55a21 20.981 0 0 0 .06 2.031l5.956 1.592a12 11.99 0 0 1-15.554-6.172m-1.02-5.79 11.352 3.035a21 20.981 0 0 0-.469 2.01l10.817 2.89a12 11.99 0 0 1-1.845 2.004L.658 15.918a12 11.99 0 0 1-.625-4.796m1.593-5.146L13.573 9.17a21 20.981 0 0 0-1.01 1.874l11.297 3.02a21 20.981 0 0 1-.67 2.362l-11.55-3.087L.125 10.26a12 11.99 0 0 1 1.499-4.285ZM6.067 1.58l11.285 3.016a21 20.981 0 0 0-1.688 1.719l7.824 2.091a21 20.981 0 0 1 .513 2.664L2.107 5.218a12 11.99 0 0 1 3.96-3.638M21.68 4.866 7.222 1.003A12 11.99 0 0 1 21.68 4.866",
-	dashscope: "M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z",
-	baidu: "M9.154 0C7.71 0 6.54 1.658 6.54 3.707c0 2.051 1.171 3.71 2.615 3.71 1.446 0 2.614-1.659 2.614-3.71C11.768 1.658 10.6 0 9.154 0zm7.025.594C14.86.58 13.347 2.589 13.2 3.927c-.187 1.745.25 3.487 2.179 3.735 1.933.25 3.175-1.806 3.422-3.364.252-1.555-.995-3.364-2.362-3.674a1.218 1.218 0 0 0-.261-.03zM3.582 5.535a2.811 2.811 0 0 0-.156.008c-2.118.19-2.428 3.24-2.428 3.24-.287 1.41.686 4.425 3.297 3.864 2.617-.561 2.262-3.68 2.183-4.362-.125-1.018-1.292-2.773-2.896-2.75zm16.534 1.753c-2.308 0-2.617 2.119-2.617 3.616 0 1.43.121 3.425 2.988 3.362 2.867-.063 2.553-3.238 2.553-3.988 0-.745-.62-2.99-2.924-2.99zm-8.264 2.478c-1.424.014-2.708.925-3.323 1.947-1.118 1.868-2.863 3.05-3.112 3.363-.25.309-3.61 2.116-2.864 5.42.746 3.301 3.365 3.237 3.365 3.237s1.93.19 4.171-.31c2.24-.495 4.17.123 4.17.123s5.233 1.748 6.665-1.616c1.43-3.364-.808-5.109-.808-5.109s-2.99-2.306-4.736-4.798c-1.072-1.665-2.348-2.268-3.528-2.257zm-2.234 3.84l1.542.024v8.197H7.758c-1.47-.291-2.055-1.292-2.13-1.462-.072-.173-.488-.976-.268-2.343.635-2.049 2.447-2.196 2.447-2.196h1.81zm3.964 2.39v3.881c.096.413.612.488.612.488h1.614v-4.343h1.689v5.782h-3.915c-1.517-.39-1.59-1.465-1.59-1.465v-4.317zm-5.458 1.147c-.66.197-.978.708-1.05.928-.076.22-.247.78-.1 1.269.294 1.095 1.248 1.144 1.248 1.144h1.37v-3.34z",
-	github: "M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z",
-	cursor: "M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23",
-	openai: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z",
-	tencent: "M21.395 15.035a40 40 0 0 0-.803-2.264l-1.079-2.695c.001-.032.014-.562.014-.836C19.526 4.632 17.351 0 12 0S4.474 4.632 4.474 9.241c0 .274.013.804.014.836l-1.08 2.695a39 39 0 0 0-.802 2.264c-1.021 3.283-.69 4.643-.438 4.673.54.065 2.103-2.472 2.103-2.472 0 1.469.756 3.387 2.394 4.771-.612.188-1.363.479-1.845.835-.434.32-.379.646-.301.778.343.578 5.883.369 7.482.189 1.6.18 7.14.389 7.483-.189.078-.132.132-.458-.301-.778-.483-.356-1.233-.646-1.846-.836 1.637-1.384 2.393-3.302 2.393-4.771 0 0 1.563 2.537 2.103 2.472.251-.03.581-1.39-.438-4.673"
-};
-/** 生成内联 SVG；该厂商没有官方图标时返回 null（调用方回退字标） */
-function vendorIconSvg(id, size = 20) {
-	const path = VENDOR_ICON_PATHS[String(id || "").trim().toLowerCase()];
-	if (!path) return null;
-	return "<svg viewBox=\"0 0 24 24\" width=\"" + size + "\" height=\"" + size + "\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" style=\"display:block;\"><path d=\"" + path + "\"/></svg>";
-}
-//#endregion
 //#region src/ui/wallet-sync-preview.ts
 var OVERLAY_ID = "aus-wallet-sync-overlay";
 var MODE_LABELS = [
@@ -9120,10 +9689,6 @@ async function openWalletSyncPreview(options = {}) {
 		body.textContent = "钱包不存在";
 		return;
 	}
-	if (wallet && !wallet.catalogProvider) {
-		body.innerHTML = "<div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-2);\">该钱包还没有选择价格来源，请先在「价格来源」中选择供应商。</div>";
-		return;
-	}
 	let catalog = null;
 	try {
 		catalog = await fetchModelsDevCatalog();
@@ -9131,14 +9696,6 @@ async function openWalletSyncPreview(options = {}) {
 		body.innerHTML = "<div style=\"font-size:var(--aus-fs-sm);color:var(--ds-red);\">价格目录拉取失败：" + esc$3(error?.message || error) + "</div>";
 		return;
 	}
-	wallet && resolveVendor({
-		sourceType: wallet.sourceType,
-		endpointDisplay: wallet.endpointDisplay,
-		endpointLabel: wallet.endpointLabel,
-		endpointId: wallet.endpointId,
-		models: wallet.models.map((item) => item.model)
-	});
-	const providerVendor = wallet?.catalogProvider ? vendorById(wallet.catalogProvider) : null;
 	let mode = "add-missing";
 	let onlyChanged = true;
 	let keyword = "";
@@ -9154,10 +9711,10 @@ async function openWalletSyncPreview(options = {}) {
 			return (row.localModel + " " + (row.catalogModel || "")).toLowerCase().includes(keyword.toLowerCase());
 		});
 		const actionable = plan.rows.filter((row) => row.changed && !row.ambiguous);
-		const head = "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;\"><div style=\"display:flex;align-items:center;gap:6px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);\">" + (providerVendor ? "<span style=\"width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:" + providerVendor.color + ";color:#fff;font-size:10px;font-weight:700;\">" + (vendorIconSvg(providerVendor.id, 12) || esc$3(providerVendor.mark)) + "</span>" : "") + "供应商 <b style=\"color:var(--ds-text);\">" + esc$3(plan.providerLabel || "未选择") + "</b></div><div style=\"display:flex;gap:4px;margin-left:auto;\">" + MODE_LABELS.map((item) => "<button data-sync-mode=\"" + item.id + "\" style=\"padding:5px 10px;border:1px solid " + (mode === item.id ? "var(--ds-black)" : "var(--ds-border)") + ";border-radius:999px;background:" + (mode === item.id ? "var(--ds-black)" : "var(--ds-card)") + ";color:" + (mode === item.id ? "var(--ds-black-text)" : "var(--ds-text)") + ";font-size:var(--aus-fs-sm);cursor:pointer;\">" + item.label + "</button>").join("") + "</div></div><div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;\"><input data-sync-search=\"1\" value=\"" + esc$3(keyword) + "\" placeholder=\"搜索模型\" style=\"flex:1;min-width:140px;padding:6px 9px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card);color:var(--ds-text);font-size:var(--aus-fs-sm);\" /><label style=\"display:flex;align-items:center;gap:5px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);cursor:pointer;\"><input type=\"checkbox\" class=\"aus-checkbox\" data-sync-only-changed=\"1\" " + (onlyChanged ? "checked" : "") + " /> 仅看变化</label></div><div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-3);line-height:1.7;\">按钱包里已识别的模型名，在目录中用模糊匹配找到对应价格后写入该模型（不会新增模型）。 匹配 " + plan.summary.matched + " · 精确 " + plan.summary.exact + " · 模糊 " + plan.summary.fuzzy + (plan.summary.ambiguous ? " · 歧义 " + plan.summary.ambiguous : "") + " · 未匹配 " + plan.summary.unmatched + " · 单位 " + getDisplayCurrency().code + "/百万 tokens</div>";
+		const head = "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;\"><div style=\"display:flex;align-items:center;gap:6px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);\"><b style=\"color:var(--ds-text);\">全部厂商目录</b><span style=\"color:var(--ds-text-3);\">· 共 " + plan.catalogProviders.length + " 家 · 同名模型取官方直营价</span></div><div style=\"display:flex;gap:4px;margin-left:auto;\">" + MODE_LABELS.map((item) => "<button data-sync-mode=\"" + item.id + "\" style=\"padding:5px 10px;border:1px solid " + (mode === item.id ? "var(--ds-black)" : "var(--ds-border)") + ";border-radius:999px;background:" + (mode === item.id ? "var(--ds-black)" : "var(--ds-card)") + ";color:" + (mode === item.id ? "var(--ds-black-text)" : "var(--ds-text)") + ";font-size:var(--aus-fs-sm);cursor:pointer;\">" + item.label + "</button>").join("") + "</div></div><div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;\"><input data-sync-search=\"1\" value=\"" + esc$3(keyword) + "\" placeholder=\"搜索模型\" style=\"flex:1;min-width:140px;padding:6px 9px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card);color:var(--ds-text);font-size:var(--aus-fs-sm);\" /><label style=\"display:flex;align-items:center;gap:5px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);cursor:pointer;\"><input type=\"checkbox\" class=\"aus-checkbox\" data-sync-only-changed=\"1\" " + (onlyChanged ? "checked" : "") + " /> 仅看变化</label></div><div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-3);line-height:1.7;\">按钱包里已识别的模型名，在全部厂商目录中模糊匹配后写入该模型（不会新增模型）；同一个模型多家都有时取清单里优先级最高的一家（官方直营优先，云平台托管垫底）。 匹配 " + plan.summary.matched + " · 精确 " + plan.summary.exact + " · 模糊 " + plan.summary.fuzzy + (plan.summary.ambiguous ? " · 歧义 " + plan.summary.ambiguous : "") + " · 未匹配 " + plan.summary.unmatched + " · 单位 " + getDisplayCurrency().code + "/百万 tokens</div>";
 		const table = rows.length ? "<div style=\"width:100%;overflow:auto;border-radius:10px;\"><table style=\"width:100%;min-width:720px;border-collapse:collapse;font-size:var(--aus-fs-sm);\"><thead><tr style=\"text-align:left;color:var(--ds-text-2);background:var(--ds-card);\"><th style=\"padding:6px;\">选</th><th style=\"padding:6px;\">钱包模型</th><th style=\"padding:6px;\">匹配</th><th style=\"padding:6px;\">目录模型</th><th style=\"padding:6px;\">价格（命中/未命中/输出）</th><th style=\"padding:6px;\">动作</th></tr></thead><tbody>" + rows.map((row) => {
 			const checked = selected.has(row.key);
-			return "<tr style=\"border-top:1px solid var(--ds-border);\"><td style=\"padding:6px;\"><input type=\"checkbox\" class=\"aus-checkbox\" data-sync-row=\"" + esc$3(row.key) + "\" " + (checked ? "checked" : "") + " " + (row.changed ? "" : "disabled") + " /></td><td style=\"padding:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\" title=\"" + esc$3(row.localModel) + "\">" + esc$3(row.localModel) + "</td><td style=\"padding:6px;white-space:nowrap;\">" + scoreLabel(row) + "</td><td style=\"padding:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-text-2);\" title=\"" + esc$3(row.catalogModel || "") + "\">" + esc$3(row.catalogModel || "—") + "</td><td style=\"padding:6px;white-space:nowrap;\">" + tierText(row) + "</td><td style=\"padding:6px;white-space:nowrap;\">" + actionLabel(row) + "</td></tr>";
+			return "<tr style=\"border-top:1px solid var(--ds-border);\"><td style=\"padding:6px;\"><input type=\"checkbox\" class=\"aus-checkbox\" data-sync-row=\"" + esc$3(row.key) + "\" " + (checked ? "checked" : "") + " " + (row.changed ? "" : "disabled") + " /></td><td style=\"padding:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\" title=\"" + esc$3(row.localModel) + "\">" + esc$3(row.localModel) + "</td><td style=\"padding:6px;white-space:nowrap;\">" + scoreLabel(row) + "</td><td style=\"padding:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-text-2);\" title=\"" + esc$3(row.catalogModel ? row.catalogModel + " · " + catalogProviderLabel(row.provider) : "") + "\">" + esc$3(row.catalogModel || "—") + (row.catalogModel ? "<span style=\"margin-left:5px;color:var(--ds-text-3);font-size:var(--aus-fs-xs);\">" + esc$3(catalogProviderLabel(row.provider)) + "</span>" : "") + "</td><td style=\"padding:6px;white-space:nowrap;\">" + tierText(row) + "</td><td style=\"padding:6px;white-space:nowrap;\">" + actionLabel(row) + "</td></tr>";
 		}).join("") + "</tbody></table></div>" : "<div style=\"padding:14px;text-align:center;color:var(--ds-text-3);font-size:var(--aus-fs-sm);\">" + (onlyChanged ? "没有需要变化的价格（可关闭「仅看变化」查看全部）" : "没有可展示的模型") + "</div>";
 		const footer = "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;\"><div style=\"font-size:var(--aus-fs-sm);color:var(--ds-text-3);\">已选 " + selected.size + " / 可写入 " + actionable.length + "</div><div style=\"margin-left:auto;display:flex;gap:8px;\"><button data-sync-cancel=\"1\" style=\"padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;\">取消</button><button data-sync-apply=\"1\" style=\"padding:6px 14px;border:1px solid var(--ds-black);border-radius:999px;background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;\">应用所选</button></div></div>";
 		body.innerHTML = head + table + footer;
@@ -9532,6 +10089,37 @@ function bindPlanBlock(doc, walletId, onChange) {
 	});
 }
 //#endregion
+//#region src/ui/vendor-icons.ts
+/**
+* 厂商官方图标（内联 SVG path，24×24 视框，fill: currentColor）。
+*
+* 路径数据取自 simple-icons（其 SVG 数据以 CC0 发布，免费用于个人与商业项目）；
+* 各品牌名称与图形商标归各自所有者，本扩展仅用于标识接入来源，不代表任何关联、合作或背书。
+* 没有收录的厂商（如 Cohere、Groq、Z.AI、硅基流动、阶跃、Novita、讯飞等）自动回退为字标。
+*/
+var VENDOR_ICON_PATHS = {
+	deepseek: "M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45",
+	anthropic: "M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z",
+	google: "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81",
+	xai: "M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z",
+	mistral: "M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z",
+	openrouter: "M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z",
+	minimax: "M11.43 3.92a.86.86 0 1 0-1.718 0v14.236a1.999 1.999 0 0 1-3.997 0V9.022a.86.86 0 1 0-1.718 0v3.87a1.999 1.999 0 0 1-3.997 0V11.49a.57.57 0 0 1 1.139 0v1.404a.86.86 0 0 0 1.719 0V9.022a1.999 1.999 0 0 1 3.997 0v9.134a.86.86 0 0 0 1.719 0V3.92a1.998 1.998 0 1 1 3.996 0v11.788a.57.57 0 1 1-1.139 0zm10.572 3.105a2 2 0 0 0-1.999 1.997v7.63a.86.86 0 0 1-1.718 0V3.923a1.999 1.999 0 0 0-3.997 0v16.16a.86.86 0 0 1-1.719 0V18.08a.57.57 0 1 0-1.138 0v2a1.998 1.998 0 0 0 3.996 0V3.92a.86.86 0 0 1 1.719 0v12.73a1.999 1.999 0 0 0 3.996 0V9.023a.86.86 0 1 1 1.72 0v6.686a.57.57 0 0 0 1.138 0V9.022a2 2 0 0 0-1.998-1.997",
+	moonshot: "m1.053 16.91 9.538 2.55a21 20.981 0 0 0 .06 2.031l5.956 1.592a12 11.99 0 0 1-15.554-6.172m-1.02-5.79 11.352 3.035a21 20.981 0 0 0-.469 2.01l10.817 2.89a12 11.99 0 0 1-1.845 2.004L.658 15.918a12 11.99 0 0 1-.625-4.796m1.593-5.146L13.573 9.17a21 20.981 0 0 0-1.01 1.874l11.297 3.02a21 20.981 0 0 1-.67 2.362l-11.55-3.087L.125 10.26a12 11.99 0 0 1 1.499-4.285ZM6.067 1.58l11.285 3.016a21 20.981 0 0 0-1.688 1.719l7.824 2.091a21 20.981 0 0 1 .513 2.664L2.107 5.218a12 11.99 0 0 1 3.96-3.638M21.68 4.866 7.222 1.003A12 11.99 0 0 1 21.68 4.866",
+	dashscope: "M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z",
+	baidu: "M9.154 0C7.71 0 6.54 1.658 6.54 3.707c0 2.051 1.171 3.71 2.615 3.71 1.446 0 2.614-1.659 2.614-3.71C11.768 1.658 10.6 0 9.154 0zm7.025.594C14.86.58 13.347 2.589 13.2 3.927c-.187 1.745.25 3.487 2.179 3.735 1.933.25 3.175-1.806 3.422-3.364.252-1.555-.995-3.364-2.362-3.674a1.218 1.218 0 0 0-.261-.03zM3.582 5.535a2.811 2.811 0 0 0-.156.008c-2.118.19-2.428 3.24-2.428 3.24-.287 1.41.686 4.425 3.297 3.864 2.617-.561 2.262-3.68 2.183-4.362-.125-1.018-1.292-2.773-2.896-2.75zm16.534 1.753c-2.308 0-2.617 2.119-2.617 3.616 0 1.43.121 3.425 2.988 3.362 2.867-.063 2.553-3.238 2.553-3.988 0-.745-.62-2.99-2.924-2.99zm-8.264 2.478c-1.424.014-2.708.925-3.323 1.947-1.118 1.868-2.863 3.05-3.112 3.363-.25.309-3.61 2.116-2.864 5.42.746 3.301 3.365 3.237 3.365 3.237s1.93.19 4.171-.31c2.24-.495 4.17.123 4.17.123s5.233 1.748 6.665-1.616c1.43-3.364-.808-5.109-.808-5.109s-2.99-2.306-4.736-4.798c-1.072-1.665-2.348-2.268-3.528-2.257zm-2.234 3.84l1.542.024v8.197H7.758c-1.47-.291-2.055-1.292-2.13-1.462-.072-.173-.488-.976-.268-2.343.635-2.049 2.447-2.196 2.447-2.196h1.81zm3.964 2.39v3.881c.096.413.612.488.612.488h1.614v-4.343h1.689v5.782h-3.915c-1.517-.39-1.59-1.465-1.59-1.465v-4.317zm-5.458 1.147c-.66.197-.978.708-1.05.928-.076.22-.247.78-.1 1.269.294 1.095 1.248 1.144 1.248 1.144h1.37v-3.34z",
+	github: "M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z",
+	cursor: "M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23",
+	openai: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z",
+	tencent: "M21.395 15.035a40 40 0 0 0-.803-2.264l-1.079-2.695c.001-.032.014-.562.014-.836C19.526 4.632 17.351 0 12 0S4.474 4.632 4.474 9.241c0 .274.013.804.014.836l-1.08 2.695a39 39 0 0 0-.802 2.264c-1.021 3.283-.69 4.643-.438 4.673.54.065 2.103-2.472 2.103-2.472 0 1.469.756 3.387 2.394 4.771-.612.188-1.363.479-1.845.835-.434.32-.379.646-.301.778.343.578 5.883.369 7.482.189 1.6.18 7.14.389 7.483-.189.078-.132.132-.458-.301-.778-.483-.356-1.233-.646-1.846-.836 1.637-1.384 2.393-3.302 2.393-4.771 0 0 1.563 2.537 2.103 2.472.251-.03.581-1.39-.438-4.673"
+};
+/** 生成内联 SVG；该厂商没有官方图标时返回 null（调用方回退字标） */
+function vendorIconSvg(id, size = 20) {
+	const path = VENDOR_ICON_PATHS[String(id || "").trim().toLowerCase()];
+	if (!path) return null;
+	return "<svg viewBox=\"0 0 24 24\" width=\"" + size + "\" height=\"" + size + "\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" style=\"display:block;\"><path d=\"" + path + "\"/></svg>";
+}
+//#endregion
 //#region src/ui/wallet-view.ts
 var billingOpenWallets = /* @__PURE__ */ new Set();
 var keyOpenWallets = /* @__PURE__ */ new Set();
@@ -9737,22 +10325,6 @@ function renderCredentialPicker(wallet) {
 		active: item.id === wallet.balance.primaryCredentialId
 	}))]), { wide: true }) + "</div>";
 }
-function renderCatalogPicker(wallet) {
-	const current = WALLET_CATALOG_PROVIDERS.find((item) => item.id === wallet.catalogProvider);
-	const providerVendor = vendorById(wallet.catalogProvider);
-	const providerIcon = providerVendor ? vendorIconSvg(providerVendor.id, 14) : "";
-	const status = walletSyncStatus(wallet);
-	const noteText = status.pending ? status.pending + " 个待匹配" : "";
-	return "<div class=\"aus-wallet-rel aus-wallet-catalog-picker\"><button type=\"button\" data-wallet-catalog-btn=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" title=\"选择价格来源\" class=\"aus-pill aus-pill-sm aus-wallet-pill aus-wallet-catalog-btn\"><span class=\"aus-wallet-pill-label\">价格来源</span>" + (providerIcon ? "<span class=\"aus-wallet-pill-icon\">" + providerIcon + "</span>" : "") + "<span class=\"aus-wallet-pill-value\">" + esc$3(current?.label || "不自动同步") + "</span>" + icon("chevron-down", 14) + "</button>" + (noteText ? "<div class=\"aus-wallet-pill-note" + (status.pending ? " is-warn" : "") + "\" title=\"" + esc$3(status.label) + "\">" + esc$3(noteText) + "</div>" : "") + dropPanelHTML("aus-wallet-catalog-drop-" + wallet.id, dropdownHtml(wallet.id, "catalog", [{
-		id: "",
-		label: "不自动同步",
-		active: !wallet.catalogProvider
-	}, ...WALLET_CATALOG_PROVIDERS.map((item) => ({
-		id: item.id,
-		label: item.label,
-		active: item.id === wallet.catalogProvider
-	}))]), { align: "right" }) + "</div>";
-}
 function renderAdapterPicker(wallet) {
 	const current = BALANCE_ADAPTERS.find((item) => item.id === wallet.balance.adapter);
 	return "<div class=\"aus-wallet-rel aus-wallet-adapter-row\"><button type=\"button\" data-wallet-adapter-btn=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" class=\"aus-pill aus-pill-sm aus-wallet-pill\" title=\"选择余额查询适配器\"><span class=\"aus-wallet-pill-label\">查询适配器</span><span class=\"aus-wallet-pill-value\">" + esc$3(current?.label || "自动识别") + "</span>" + icon("chevron-down", 14) + "</button><input class=\"aus-field aus-wallet-adapter-id\" data-wallet-adapter-user-id=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" value=\"" + esc$3(wallet.balance.userId || "") + "\" placeholder=\"用户 ID（new-api 需要）\" aria-label=\"用户 ID\" />" + dropPanelHTML("aus-wallet-adapter-drop-" + wallet.id, dropdownHtml(wallet.id, "adapter", [{
@@ -9870,13 +10442,15 @@ function renderWalletCard(wallet, history) {
 		"  </div>",
 		"</section>"
 	].join("\n");
+	const status = walletSyncStatus(wallet);
+	const noteText = status.pending ? status.pending + " 个待匹配" : "";
 	const modelSection = [
 		"<section class=\"aus-wallet-sec\">",
 		"  <div class=\"aus-wallet-sec-head is-actions\">",
 		"    <h4 class=\"aus-wallet-sec-title\">模型与价格<span class=\"aus-wallet-sec-note\">单位 " + esc$3(currencyCode) + "/百万 tokens</span></h4>",
 		"    <div class=\"aus-wallet-sec-actions\">",
-		renderCatalogPicker(wallet),
-		"      <button type=\"button\" class=\"aus-btn-ghost\" data-wallet-sync=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" title=\"" + (wallet.catalogProvider ? "按价格来源匹配并写入价格（先预览再确认）" : "先选择价格来源，再同步价格") + "\">" + icon("refresh", 14) + "同步价格</button>",
+		noteText ? "<div class=\"aus-wallet-pill-note is-warn\" title=\"" + esc$3(status.label) + "\">" + esc$3(noteText) + "</div>" : "",
+		"      <button type=\"button\" class=\"aus-btn-ghost\" data-wallet-sync=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" title=\"按全部厂商目录匹配并写入价格（先预览再确认）\">" + icon("refresh", 14) + "同步价格</button>",
 		"      <button type=\"button\" class=\"aus-btn-ghost\" data-wallet-toggle-hidden=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\" style=\"display:" + (hiddenCount ? "inline-flex" : "none") + ";\">" + (showHidden ? "隐藏" : "显示") + " " + hiddenCount + " 个隐藏条目</button>",
 		"      <button type=\"button\" class=\"aus-btn-ghost\" data-wallet-add-model=\"1\" data-wallet-id=\"" + esc$3(wallet.id) + "\">+ 添加模型</button>",
 		"    </div>",
@@ -10034,6 +10608,45 @@ function readModelPrices(row) {
 	});
 	return result;
 }
+/**
+* 价格输入框改动后就地更新，**绝不整卡重画**。
+* 移动端浏览器在 pointerdown 那一刻就定下焦点归属：用户点另一个价格框时，先触发旧框的 change，
+* 若这里重画整卡，被点的 input 已被换成新节点，焦点落回已脱离文档的旧节点，输入法随即被收起。
+* 所以只改这一行的状态类与卡头计数文案，其余数字等下次进入钱包页等正常渲染刷新。
+*/
+function paintPricedRow(row) {
+	row.removeAttribute("data-pending");
+	row.querySelectorAll("input[data-wallet-price]").forEach((input) => input.classList.remove("is-pending"));
+	const source = row.querySelector(".aus-wallet-src");
+	if (source) {
+		source.classList.remove("is-pending", "is-sync");
+		source.textContent = "自定义";
+	}
+}
+/** 卡头「N 个待定价」徽标、「N 个待匹配」灰字与「有待定价」筛选计数只改文案，不重建节点。 */
+function refreshWalletPendingHints(doc, walletId) {
+	const wallet = repository.getWallets().find((item) => item.id === walletId);
+	if (!wallet) return;
+	const card = Array.from(doc.querySelectorAll("[data-wallet-card]")).find((node) => node.getAttribute("data-wallet-card") === walletId);
+	if (!card) return;
+	const pending = walletPendingModelCount(wallet);
+	const badge = card.querySelector(".aus-wallet-name-row .aus-wallet-badge.is-warn");
+	if (badge) {
+		if (pending > 0) badge.textContent = pending + " 个待定价";
+		else badge.remove();
+	}
+	const status = walletSyncStatus(wallet);
+	const note = card.querySelector(".aus-wallet-pill-note");
+	if (note) {
+		if (status.pending > 0) {
+			note.textContent = status.pending + " 个待匹配";
+			note.setAttribute("title", status.label);
+		} else note.remove();
+	}
+	const ignored = repository.getIgnoredWalletIds();
+	const filterCount = doc.querySelector("[data-wallet-filter=\"pending\"] span");
+	if (filterCount) filterCount.textContent = String(repository.getWallets().filter((item) => !ignored.includes(item.id)).filter((item) => walletPendingModelCount(item) > 0).length);
+}
 function bindWalletView(doc) {
 	doc.querySelectorAll("[data-wallet-toggle]").forEach((button) => {
 		button.onclick = () => {
@@ -10075,7 +10688,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-DsYy25W5.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance--j28Bbxs.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -10297,7 +10910,8 @@ function bindWalletView(doc) {
 				model.updatedAt = Date.now();
 			});
 			repository.recalcWallet(walletId).catch(() => {});
-			renderWalletView();
+			paintPricedRow(row);
+			refreshWalletPendingHints(input.ownerDocument || doc, walletId);
 		};
 	});
 	doc.querySelectorAll("[data-wallet-model-peak]").forEach((input) => {
@@ -10369,35 +10983,6 @@ function bindWalletView(doc) {
 			});
 		};
 	});
-	doc.querySelectorAll("[data-wallet-catalog-btn]").forEach((button) => {
-		button.onclick = (event) => {
-			event.stopPropagation();
-			const walletId = button.getAttribute("data-wallet-id");
-			const dropdown = doc.getElementById(`aus-wallet-catalog-drop-${walletId}`);
-			if (!dropdown) return;
-			closeOtherDropdowns(dropdown.id);
-			dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
-		};
-	});
-	try {
-		const win = doc.defaultView || (typeof window !== "undefined" ? window : null);
-		const view = doc.querySelector("[data-view=\"wallet\"]");
-		const viewHidden = view ? win?.getComputedStyle?.(view).display === "none" : false;
-		if (win && !viewHidden) doc.querySelectorAll("[data-wallet-catalog-btn]").forEach((btn) => {
-			const box = btn.getBoundingClientRect();
-			const cs = win.getComputedStyle(btn);
-			if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || box.width < 4 || box.height < 4) console.warn("[Api-Usage] 价格来源胶囊不可见", {
-				walletId: btn.getAttribute("data-wallet-id"),
-				display: cs.display,
-				visibility: cs.visibility,
-				opacity: cs.opacity,
-				width: Math.round(box.width),
-				height: Math.round(box.height),
-				parentDisplay: btn.parentElement ? win.getComputedStyle(btn.parentElement).display : null,
-				parentOverflow: btn.parentElement ? win.getComputedStyle(btn.parentElement).overflow : null
-			});
-		});
-	} catch {}
 	doc.querySelectorAll("[data-wallet-credential-btn]").forEach((button) => {
 		button.onclick = (event) => {
 			event.stopPropagation();
@@ -10417,9 +11002,6 @@ function bindWalletView(doc) {
 			if (!walletId) return;
 			if (kind === "currency") repository.updateWallet(walletId, (wallet) => {
 				wallet.balance.currency = value;
-			});
-			else if (kind === "catalog") repository.updateWallet(walletId, (wallet) => {
-				wallet.catalogProvider = value || null;
 			});
 			else if (kind === "adapter") repository.updateWallet(walletId, (wallet) => {
 				wallet.balance.adapter = value || null;
@@ -10508,7 +11090,7 @@ function bindWalletView(doc) {
 		bindWalletView._outsideBound = true;
 		doc.addEventListener("click", (event) => {
 			const target = event.target;
-			if (!target?.closest?.("[data-wallet-dropdown]") && !target?.closest?.("[data-wallet-currency-btn]") && !target?.closest?.("[data-wallet-catalog-btn]") && !target?.closest?.("[data-wallet-credential-btn]") && !target?.closest?.("[data-wallet-adapter-btn]") && !target?.closest?.("[data-wallet-more-btn]")) closeDropdowns();
+			if (!target?.closest?.("[data-wallet-dropdown]") && !target?.closest?.("[data-wallet-currency-btn]") && !target?.closest?.("[data-wallet-credential-btn]") && !target?.closest?.("[data-wallet-adapter-btn]") && !target?.closest?.("[data-wallet-more-btn]")) closeDropdowns();
 		});
 	}
 }
@@ -10582,13 +11164,15 @@ var MODES$1 = [{
 function modeInfo$1() {
 	return MODES$1.find((m) => m.key === mode$1) || MODES$1[0];
 }
+/** 两个模式共用的默认规则说明（只写一处，两个 tab 都带上） */
+var DEFAULT_HIDE_HINT = " · 轮数 ≤ 5 的对话默认不展示（试聊、废聊自动收起），想看得单独打开；轮数涨过 5 轮会自动恢复。";
 function shellHTML$1() {
 	const info = modeInfo$1();
 	return [
 		"<div id=\"aus-chat-manage-head\">",
 		"<div class=\"aus-chat-manage-lead\">",
 		"<div class=\"aus-chat-manage-title\">对话展示管理</div>",
-		"<div class=\"aus-chat-manage-desc\" id=\"aus-chat-manage-desc\">" + esc$3(info.desc) + "</div>",
+		"<div class=\"aus-chat-manage-desc\" id=\"aus-chat-manage-desc\">" + esc$3(info.desc + DEFAULT_HIDE_HINT) + "</div>",
 		"</div>",
 		"<div id=\"aus-chat-manage-tools\">",
 		"<input id=\"aus-chat-manage-search\" type=\"text\" placeholder=\"搜索对话\" value=\"" + esc$3(keyword$1) + "\" />",
@@ -10612,7 +11196,7 @@ function shellHTML$1() {
 }
 function rowHTML$1(row, index) {
 	const key = chatVisibilityKey(row.chatId);
-	const hidden = isHiddenFor(mode$1, key);
+	const hidden = isHiddenFor(mode$1, key, row.count);
 	let costTxt = "¥" + row.cost.toFixed(4);
 	try {
 		costTxt = formatMoney(row.cost, 4);
@@ -10620,7 +11204,7 @@ function rowHTML$1(row, index) {
 	const meta = row.count + " 轮 · " + formatToken(row.total, tokenUnitOf(state$2.settings)) + " tokens · " + costTxt;
 	const aria = row.displayName + "：" + (mode$1 === "picker" ? "在「对话」下拉胶囊中展示" : "在按对话统计中展示");
 	return [
-		"<div class=\"aus-chat-manage-row\" data-chat-row=\"" + esc$3(key) + "\" data-chat-name=\"" + esc$3(row.displayName.toLowerCase()) + "\" data-hidden=\"" + (hidden ? "1" : "0") + "\">",
+		"<div class=\"aus-chat-manage-row\" data-chat-row=\"" + esc$3(key) + "\" data-chat-rounds=\"" + row.count + "\" data-chat-name=\"" + esc$3(row.displayName.toLowerCase()) + "\" data-hidden=\"" + (hidden ? "1" : "0") + "\">",
 		"<div class=\"aus-chat-manage-main\">",
 		"<div class=\"aus-chat-manage-name\" title=\"" + esc$3(row.chatId || row.displayName) + "\">" + esc$3(row.displayName) + "</div>",
 		"<div class=\"aus-chat-manage-meta\">" + meta + "</div>",
@@ -10646,7 +11230,7 @@ function paintFoot$1(doc) {
 	const foot = doc.getElementById("aus-chat-manage-foot");
 	if (!foot) return;
 	const total = rows$1.length;
-	const hidden = rows$1.filter((r) => isHiddenFor(mode$1, chatVisibilityKey(r.chatId))).length;
+	const hidden = countHiddenFor(mode$1, rows$1);
 	const where = mode$1 === "picker" ? "「对话」下拉胶囊" : "「按对话统计」表";
 	foot.textContent = total ? "共 " + total + " 个对话 · 已隐藏 " + hidden + " 个" + (hidden ? "（隐藏项不会出现在" + where + "中）" : "") : "暂无对话数据";
 }
@@ -10711,7 +11295,7 @@ function bindModeThumbResize$1(doc) {
 /** 切换管理模式：重画描述、滑块与其选中态，再重画整张列表 */
 function paintMode$1(doc) {
 	const desc = doc.getElementById("aus-chat-manage-desc");
-	if (desc) desc.textContent = modeInfo$1().desc;
+	if (desc) desc.textContent = modeInfo$1().desc + DEFAULT_HIDE_HINT;
 	const wrap = doc.getElementById("aus-chat-manage-modes");
 	if (wrap) wrap.setAttribute("data-mode", mode$1);
 	doc.querySelectorAll("[data-manage-mode]").forEach((el) => {
@@ -10733,7 +11317,8 @@ function bindShell$1(doc) {
 		const rowEl = input.closest("[data-chat-row]");
 		const key = rowEl?.getAttribute("data-chat-row") || "";
 		if (!key) return;
-		setHiddenFor(mode$1, key, !input.checked);
+		const rounds = Number(rowEl?.getAttribute("data-chat-rounds") || 0) || 0;
+		setHiddenFor(mode$1, key, !input.checked, rounds);
 		if (rowEl) {
 			rowEl.setAttribute("data-hidden", input.checked ? "0" : "1");
 			const stateEl = rowEl.querySelector("[data-state]");
@@ -10760,7 +11345,10 @@ function bindShell$1(doc) {
 		applyKeywordFilter$1(doc);
 	});
 	doc.getElementById("aus-chat-manage-reset")?.addEventListener("click", () => {
-		clearHiddenFor(mode$1);
+		revealAllFor(mode$1, rows$1.map((row) => ({
+			key: chatVisibilityKey(row.chatId),
+			rounds: row.count
+		})));
 		paintList$1(doc);
 	});
 	doc.getElementById("aus-chat-manage-hide-all")?.addEventListener("click", () => {
@@ -11415,7 +12003,7 @@ function sanitizeLogForUpload(record) {
 	return next;
 }
 var ring$1 = [];
-var installed$2 = false;
+var installed$3 = false;
 /** 把任意参数安全地转成一行文本 */
 function stringifyConsoleArgs(args) {
 	const parts = [];
@@ -11454,8 +12042,8 @@ function listConsoleEntries(limit = 80) {
 }
 /** 幂等安装：包一层 console.error / warn，并监听未捕获错误 */
 function installConsoleRing() {
-	if (installed$2) return;
-	installed$2 = true;
+	if (installed$3) return;
+	installed$3 = true;
 	try {
 		const con = globalThis.console;
 		if (con) for (const level of ["error", "warn"]) {
@@ -13657,7 +14245,7 @@ var PRIVACY_ITEMS = [
 	"本扩展完整代码开源，可自行审查。"
 ];
 var DISCLAIMER_ITEMS = [
-	"「价格来源」「自动同步」用到 <a href=\"https://models.dev\" target=\"_blank\" rel=\"noreferrer\">models.dev</a> 的数据，其中若出现商业化中转站，扩展不负责也不推荐；数据量太大难以完全筛净，与 models.dev 及任何中转站都没有商业往来，坚定反对商业化。",
+	"「价格同步」用到 <a href=\"https://models.dev\" target=\"_blank\" rel=\"noreferrer\">models.dev</a> 的数据，其中若出现商业化中转站，扩展不负责也不推荐；数据量太大难以完全筛净，与 models.dev 及任何中转站都没有商业往来，坚定反对商业化。",
 	"「套餐额度」中的本地估算基于本扩展记录推算，不含其他设备或其他客户端的消耗，可能与实际有偏差，<strong>仅供展示参考，不参与计费、导出与云同步，不能作为账单依据</strong>；对没有公开接口或未开放跨域的厂商（Claude Code、Codex、OpenCode、GitHub Copilot、Cursor、讯飞星辰等）不提供自动查询，也不会绕过限制。",
 	"界面中的厂商图标与名称商标归各自所有者，仅用于标识接入来源，不构成任何关联、合作或背书；图标数据内联自 simple-icons（CC0 发布）。",
 	"会尽可能维护扩展的安全与隐私性，但不对因酒馆或本扩展的安全漏洞及间接原因导致的密钥泄露与损失负责。",
@@ -13688,7 +14276,7 @@ var GUIDES = [
 		[
 			"用时间、模型、对话、接入类型、API 密钥五个胶囊筛选，模型可多选。",
 			"三块总量、四个小块、模型汇总表与全部图表都跟随筛选。",
-			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积。",
+			"图表里可自选 Y 指标与 X 维度，Y 下拉底部可切自动 / 柱状 / 曲线 / 面积；每张图右上角有全屏按钮，手机上点一下直接横屏，底部的视窗滑块照常拖。",
 			"筛选结果会记住，点「重置筛选」可回到默认范围。"
 		]
 	],
@@ -13717,7 +14305,7 @@ var GUIDES = [
 		"钱包",
 		[
 			"扩展按接入链接自动创建钱包，DeepSeek 官方钱包始终保留。",
-			"展开钱包可改名称、余额、模型价格、峰谷规则与价格来源。",
+			"展开钱包可改名称、余额、模型价格与峰谷规则。",
 			"勾选「自动校准」并填好该钱包的校准密钥后，会按设置里的间隔自动查余额。",
 			"点忽略后钱包进入「已忽略接入」，不参与合计，可在页面底部恢复显示。"
 		]
@@ -13739,7 +14327,7 @@ var GUIDES = [
 			"从概览「按对话统计」右上角、趋势预测工具栏或设置页「对话展示」进入，返回时回到进入前的页面。",
 			"「表格展示」模式管概览统计表里显示哪些对话。",
 			"「下拉选项」模式管统计页、历史页、趋势预测页「对话」下拉里的选项。",
-			"支持搜索、全部显示、全部隐藏；只影响显示，不删除任何数据。"
+			"支持搜索、全部显示、全部隐藏；轮数 ≤ 5 的对话默认收起（聊天涨过 5 轮会自动恢复，也能单独打开），只影响显示，不删除任何数据。"
 		]
 	],
 	[
@@ -13829,7 +14417,9 @@ function chartCardHTML(spec) {
 	const pills = spec.pills && spec.pills.length ? chartAxisPickerHTML(spec.pills) : "";
 	const cardId = spec.cardId ? ` id="${escText(spec.cardId)}"` : "";
 	const height = spec.height ?? 220;
-	return `<div class="ds-card aus-chart-card"${cardId}><div class="aus-chart-card-head"><span class="aus-chart-card-title">${escText(spec.title)}</span>` + pills + `</div><div id="${escText(spec.chartId)}" style="height:${height}px;"></div></div>`;
+	const expand = spec.expandable === false ? "" : `<button type="button" class="aus-chart-expand" ${CHART_FS_BUTTON_ATTR}="${escText(spec.chartId)}" title="全屏展示" aria-label="全屏展示">${icon("maximize", 14)}</button>`;
+	const tools = pills || expand ? `<div class="aus-chart-card-tools">${pills}${expand}</div>` : "";
+	return `<div class="ds-card aus-chart-card"${cardId}><div class="aus-chart-card-head"><span class="aus-chart-card-title">${escText(spec.title)}</span>` + tools + `</div><div id="${escText(spec.chartId)}" style="height:${height}px;"></div></div>`;
 }
 //#endregion
 //#region src/ui/back-debug.ts
@@ -13854,7 +14444,7 @@ var BACK_DEBUG_KEY = "aus_back_debug_v1";
 var BACK_DEBUG_OFF_KEY = "aus_back_debug_off";
 var ring = [];
 var loaded = false;
-var installed$1 = false;
+var installed$2 = false;
 var flushTimer = null;
 var bootTs = Date.now();
 function storage$1() {
@@ -13992,8 +14582,8 @@ function backDebugClear() {
 * 保证面板还没打开时的返回事件也会被记上。
 */
 function installBackDebug(target) {
-	if (installed$1) return;
-	installed$1 = true;
+	if (installed$2) return;
+	installed$2 = true;
 	loadOnce();
 	const w = target || (typeof window !== "undefined" ? window : null);
 	if (!w) return;
@@ -14103,7 +14693,7 @@ function announcementCardHTML(items, options = {}) {
 	for (const id of options.seenIds || []) seen.add(String(id));
 	const unread = list.filter((item) => !seen.has(item.id)).length;
 	const body = list.length ? "<div class=\"aus-an-list\">" + list.map((item) => itemHtml(item, !seen.has(item.id), now)).join("") + "</div>" : "<div class=\"aus-an-card-empty\">当前版本没有可展示的公告</div>";
-	return "<div class=\"ds-card\" id=\"aus-announcements\"><button type=\"button\" class=\"aus-an-card-head\" data-an-card-toggle aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"aus-announcements-body\"><span class=\"aus-an-card-title\">公告</span><span class=\"aus-an-card-count\">" + esc$3(countText(list.length, unread)) + "</span><span class=\"aus-an-card-caret\">" + icon(open ? "chevron-up" : "chevron-down", 16) + "</span></button><div class=\"aus-an-card-body\" id=\"aus-announcements-body\"" + (open ? "" : " style=\"display:none;\"") + ">" + body + "</div></div>";
+	return "<div class=\"ds-card\" id=\"aus-announcements\"><button type=\"button\" class=\"aus-an-card-head\" data-an-card-toggle aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"aus-announcements-body\"><span class=\"aus-an-card-title\">公告</span><span class=\"aus-an-card-count\">" + esc$3(countText(list.length, unread)) + "</span><span class=\"aus-an-card-caret\">" + icon("chevron-down", 16) + "</span></button><div class=\"aus-an-card-body\" id=\"aus-announcements-body\" data-open=\"" + (open ? "1" : "0") + "\"><div class=\"aus-an-card-clip\">" + body + "</div></div></div>";
 }
 /** 本地缓存里当前可用的公告 */
 function cachedItems() {
@@ -14133,12 +14723,8 @@ function setOpen(root, open) {
 	cardOpen = open;
 	const head = root.querySelector("[data-an-card-toggle]");
 	const body = root.querySelector(".aus-an-card-body");
-	if (head) {
-		head.setAttribute("aria-expanded", open ? "true" : "false");
-		const caret = head.querySelector(".aus-an-card-caret");
-		if (caret) caret.innerHTML = icon(open ? "chevron-up" : "chevron-down", 16);
-	}
-	if (body) body.style.display = open ? "grid" : "none";
+	if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
+	if (body) body.setAttribute("data-open", open ? "1" : "0");
 }
 /** 绑定收起展开（事件委托，只绑一次；表头是原生 button，键盘回车 / 空格同样可用） */
 function bindAnnouncementCard(doc) {
@@ -15022,9 +15608,11 @@ function getHistoryChatOptions(history) {
 			id,
 			label,
 			title: String(chatId || label),
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
+			current.count += 1;
 			if (timestamp >= current.lastSeen && chatName) {
 				current.label = chatName;
 				current.title = String(chatId || chatName);
@@ -15032,10 +15620,11 @@ function getHistoryChatOptions(history) {
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
 	}
-	return Array.from(map.values()).sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, "zh-CN")).map(({ id, label, title }) => ({
+	return Array.from(map.values()).sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, "zh-CN")).map(({ id, label, title, count }) => ({
 		id,
 		label,
-		title
+		title,
+		count
 	}));
 }
 function closeHistoryFilterDropdowns() {
@@ -15209,7 +15798,29 @@ var activeHistoryDetailTs = null;
 var activeHistoryDetailPanel = null;
 var activeHistoryDetailHost = null;
 var activeHistoryDetailBtn = null;
+var historyDetailClosing = false;
+var historyDetailCloseTimer = null;
+/**
+* 窄屏详情是「二级页」：打开时把列表与筛选栏整体封住（遮罩 + inert），
+* 点上方即返回列表。桌面是并排抽屉，列表照常可点，所以只认窄屏；
+* inert 拿不到（旧内核）时由遮罩兜底，键盘焦点也不会落进被盖住的区域。
+*/
+function syncHistoryDetailInteraction(doc) {
+	const main = doc.getElementById("aus-main");
+	if (!main) return;
+	const locked = activeHistoryDetailPanel !== null && isNarrowPanel(doc);
+	try {
+		if (locked) {
+			main.setAttribute("inert", "");
+			main.setAttribute("aria-hidden", "true");
+		} else {
+			main.removeAttribute("inert");
+			main.removeAttribute("aria-hidden");
+		}
+	} catch {}
+}
 function resetHistoryDetailState(doc, clearBody = false) {
+	cancelHistoryDetailClose(doc);
 	try {
 		const body = doc.getElementById("aus-history-detail-body");
 		if (body && clearBody) body.innerHTML = "";
@@ -15222,8 +15833,28 @@ function resetHistoryDetailState(doc, clearBody = false) {
 	activeHistoryDetailPanel = null;
 	activeHistoryDetailHost = null;
 	activeHistoryDetailBtn = null;
+	syncHistoryDetailInteraction(doc);
 }
-function closeHistoryDetail(doc) {
+/**
+* 撤掉正在播放的收起动画：清兜底定时器、摘掉 is-closing。
+* 重新打开 / 立即关闭 / 状态复位都先走这一步，避免半个透明度留在 DOM 上。
+*/
+function cancelHistoryDetailClose(doc) {
+	if (historyDetailCloseTimer) {
+		try {
+			clearTimeout(historyDetailCloseTimer);
+		} catch {}
+		historyDetailCloseTimer = null;
+	}
+	historyDetailClosing = false;
+	try {
+		doc.getElementById("aus-history-detail")?.classList.remove("is-closing");
+		doc.getElementById("aus-content-body")?.classList.remove("is-closing");
+	} catch {}
+}
+/** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
+function finishHistoryDetailClose(doc) {
+	cancelHistoryDetailClose(doc);
 	const panel = activeHistoryDetailPanel;
 	const host = activeHistoryDetailHost;
 	if (panel) {
@@ -15248,13 +15879,51 @@ function closeHistoryDetail(doc) {
 	}
 	resetHistoryDetailState(doc);
 }
+/**
+* 收起历史详情。默认播收起动画（桌面右滑淡出、窄屏下滑退场，遮罩同步淡出）；
+* immediate=true 时不播——切页、返回键关面板、重绘前的清理都是「这一下就要干净」的场景。
+*/
+function closeHistoryDetail(doc, immediate = false) {
+	if (!activeHistoryDetailPanel) {
+		resetHistoryDetailState(doc);
+		return;
+	}
+	if (historyDetailClosing) return;
+	const drawer = doc.getElementById("aus-history-detail");
+	if (!(!immediate && !!drawer && drawer.style.display !== "none" && !prefersReducedMotion())) {
+		finishHistoryDetailClose(doc);
+		return;
+	}
+	historyDetailClosing = true;
+	try {
+		drawer.classList.add("is-closing");
+		doc.getElementById("aus-content-body")?.classList.add("is-closing");
+	} catch {}
+	const settle = (ev) => {
+		if (ev && ev.target !== drawer) return;
+		if (!historyDetailClosing) return;
+		try {
+			drawer.removeEventListener("animationend", settle);
+		} catch {}
+		finishHistoryDetailClose(doc);
+	};
+	try {
+		drawer.addEventListener("animationend", settle);
+	} catch {}
+	try {
+		historyDetailCloseTimer = setTimeout(settle, 280);
+	} catch {
+		settle();
+	}
+}
 function openHistoryDetail(doc, panel, btn) {
 	const ts = btn.getAttribute("data-ts") || "";
 	if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) {
-		closeHistoryDetail(doc);
+		closeHistoryDetail(doc, true);
 		return;
 	}
-	if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc);
+	if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc, true);
+	cancelHistoryDetailClose(doc);
 	const body = doc.getElementById("aus-history-detail-body");
 	const drawer = doc.getElementById("aus-history-detail");
 	const title = doc.getElementById("aus-history-detail-title");
@@ -15289,6 +15958,7 @@ function openHistoryDetail(doc, panel, btn) {
 	const content = doc.getElementById("aus-content-body");
 	if (content) content.classList.add("has-history-detail");
 	fillDetailTab(doc, panel, "req", ts);
+	syncHistoryDetailInteraction(doc);
 }
 /**
 * 在重绘列表期间保持 #aus-main 的滚动位置不变：翻页、异步补齐全量数据都只换内容，
@@ -15714,7 +16384,7 @@ function renderHistoryInner(doc, fullHist) {
 		const recordDateText = recordDate.toLocaleDateString("zh-CN");
 		const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
 		return `
-    <div style="padding:10px 12px;background:var(--ds-card);border-radius:10px;margin-bottom:8px;font-size:var(--aus-fs-base);">
+    <div style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
       <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
         <div class="aus-history-card-main" style="min-width:0;flex:1;">
           <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc$3(h.model)} · ${esc$3(localTimeHM(h.timestamp))}</span></div>
@@ -15725,9 +16395,9 @@ function renderHistoryInner(doc, fullHist) {
             <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 6px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
-            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 6px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 8px;border:1px solid var(--ds-black);border-radius:6px;background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
+            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
           </div>
         </div>
       </div>
@@ -16511,6 +17181,9 @@ function openTap(from) {
 }
 function switchView(view, opts) {
 	try {
+		exitChartFullscreen();
+	} catch {}
+	try {
 		hideAllChartTooltips();
 	} catch {}
 	const prevView = currentView;
@@ -16523,7 +17196,7 @@ function switchView(view, opts) {
 	} catch {}
 	const doc = getDoc$1();
 	const bottom = bottomNavActive(doc);
-	if (view !== "history") closeHistoryDetail(doc);
+	if (view !== "history") closeHistoryDetail(doc, true);
 	doc.querySelectorAll("[data-view]").forEach((el) => {
 		const on = el.getAttribute("data-view") === view;
 		el.style.display = on ? "block" : "none";
@@ -16621,6 +17294,9 @@ function positionPanel() {
 		syncViewportHeight();
 	} catch {}
 	try {
+		syncHistoryDetailInteraction(getDoc$1());
+	} catch {}
+	try {
 		const doc = getDoc$1();
 		for (const id of [
 			"aus-stats-chart",
@@ -16637,8 +17313,14 @@ function positionPanel() {
 			"aus-forecast-cost-chart"
 		]) {
 			const el = doc.getElementById(id);
-			if (el && el.__echarts_instance) try {
-				el.__echarts_instance.resize();
+			const chart = el && el.__echarts_instance;
+			const w = el ? Number(el.clientWidth) || 0 : 0;
+			const h = el ? Number(el.clientHeight) || 0 : 0;
+			if (chart && w > 0 && h > 0) try {
+				chart.resize({
+					width: w,
+					height: h
+				});
 			} catch {}
 		}
 	} catch {}
@@ -16709,18 +17391,18 @@ function createPanel() {
       </div>
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
-        <div style="max-width:1100px;margin:0 auto;display:grid;gap:16px;">
+        <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
           <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;overflow:auto;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               <div class="ds-card" id="aus-overview-history"></div>
               <div class="ds-card" id="aus-overview-spend"></div>
             </div>
-            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:12px;width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
+            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">Token 使用量热力图</div>
                 <div id="aus-heatmap-legend-overview" style="display:flex;align-items:center;gap:3px;font-size:var(--aus-fs-sm);color:var(--ds-text-3);"></div>
@@ -16736,7 +17418,7 @@ function createPanel() {
                 <span style="color:var(--ds-text-2);">悬停查看日期</span>
               </div>
             </div>
-            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:12px;">
+            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">按对话统计</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -16766,7 +17448,7 @@ function createPanel() {
              <div id="aus-log-body"></div>
            </div>
            <div data-view="stats" style="display:none;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;position:relative;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon("chevron-down", 14)}</div>
                 <div id="aus-range-dropdown" style="display:none;position:absolute;top:40px;left:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);overflow:hidden;flex-direction:row;">
@@ -16805,13 +17487,13 @@ function createPanel() {
               </div>
               <div id="aus-stats-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon("refresh", 14)}<span>重置筛选</span></div>
             </div>
-            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--aus-block-gap, 12px);">
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">消费金额</div><div id="aus-stats-cost" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">¥0.00 CNY</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">API 请求次数</div><div id="aus-stats-req" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">Tokens</div><div id="aus-stats-tok" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
             </div>
-            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-model-summary" class="ds-card" style="margin-top:12px;">
+            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-model-summary" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">模型汇总</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -16826,7 +17508,7 @@ function createPanel() {
                 </table>
               </div>
             </div>
-            <div style="margin-top:12px;">
+            <div style="margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({
 		title: "自定义图表",
 		chartId: "aus-stats-chart",
@@ -16846,7 +17528,7 @@ function createPanel() {
 		}]
 	})}
             </div>
-            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({
 		title: "Token 趋势",
 		chartId: "aus-chart-token",
@@ -16927,7 +17609,7 @@ function createPanel() {
 		}]
 	})}
             </div>
-            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;">
+            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({
 		title: "模型 Token 趋势",
 		chartId: "aus-chart-model-token",
@@ -17041,7 +17723,7 @@ function createPanel() {
           <div data-view="history" style="display:none;">
             <div id="${COLD_WARN_HOST_ID}" style="display:none;"></div>
             <div id="aus-history-health" style="display:none;"></div>
-            <div id="aus-history-filter-host" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;position:relative;flex-wrap:wrap;">
+            <div id="aus-history-filter-host" style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-history-type-btn" class="aus-pill"><span style="color:var(--ds-text-2);">请求类型</span><span id="aus-history-type-label" style="font-weight:600;color:var(--ds-text);">全部</span>${icon("chevron-down", 14)}</div>
                 <div id="aus-history-type-dropdown" style="display:none;position:absolute;top:40px;left:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:150px;max-height:260px;overflow:auto;padding:8px;"></div>
@@ -17065,11 +17747,11 @@ function createPanel() {
               <div id="aus-history-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon("refresh", 14)}<span>重置筛选</span></div>
               <button id="aus-history-log-btn" type="button" class="aus-pill" title="问题反馈：查看最近一轮请求的标头、正文与响应元数据（与设置页「问题反馈」是同一页）">反馈</button>
             </div>
-            <div id="aus-diff" class="ds-card" style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
+            <div id="aus-diff" class="ds-card" style="margin-bottom:var(--aus-block-gap, 12px);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
             <div id="aus-history"></div>
           </div>
           <div data-view="settings" style="display:none;">
-            <div id="aus-settings-entries" style="display:none;grid-template-columns:1fr;gap:8px;margin-bottom:12px;">${SETTINGS_ENTRIES.map((e) => {
+            <div id="aus-settings-entries" style="display:none;grid-template-columns:1fr;gap:var(--aus-block-gap, 12px);margin-bottom:var(--aus-block-gap, 12px);">${SETTINGS_ENTRIES.map((e) => {
 		const version = e.view === "about" && appVersionText() ? "<span class=\"aus-settings-entry-version\" title=\"当前版本与构建号\">v" + appVersionText() + (appBuildText() ? " · b" + appBuildText() : "") + "</span>" : "";
 		return `
               <div class="aus-settings-entry" data-settings-entry="${e.view}" role="button" tabindex="0">
@@ -17087,7 +17769,7 @@ function createPanel() {
           </div>
           <div data-view="help" style="display:none;">${helpViewHTML()}</div>
           <div data-view="about" style="display:none;">
-            <div style="display:grid;gap:12px;">
+            <div style="display:grid;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card" style="line-height:1.7;font-size:var(--aus-fs-base);color:var(--ds-text);">
                 <div id="aus-about-brand" style="font-size:var(--aus-fs-base);font-weight:600;cursor:default;user-select:none;">关于<br/>API用量统计</div>
                 <div style="margin-top:6px;font-size:var(--aus-fs-sm);color:var(--ds-text-3);">v${appVersionText()}${appBuildText() ? " · 构建 " + appBuildText() : ""}</div>
@@ -17115,6 +17797,7 @@ function createPanel() {
           </div>
         </div>
       </div>
+      <div id="aus-history-detail-scrim" aria-hidden="true"></div>
       <aside id="aus-history-detail" style="display:none;">
         <div id="aus-history-detail-head">
           <span id="aus-history-detail-grip" aria-hidden="true"></span>
@@ -17146,7 +17829,7 @@ function createPanel() {
 	doc.body.appendChild(overlay);
 	doc.body.appendChild(panel);
 	try {
-		import("./update-BsrR54Lw.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
+		import("./update-fKBm_L4f.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
 	} catch {}
 	try {
 		applyTheme(theme);
@@ -17157,6 +17840,7 @@ function createPanel() {
 	doc.getElementById("aus-panel-close")?.addEventListener("click", closePanel);
 	doc.getElementById("aus-mobile-panel-close")?.addEventListener("click", closePanel);
 	doc.getElementById("aus-history-detail-close")?.addEventListener("click", () => closeHistoryDetail(doc));
+	doc.getElementById("aus-history-detail-scrim")?.addEventListener("click", () => closeHistoryDetail(doc));
 	doc.querySelectorAll("#aus-sidebar [data-nav]").forEach((el) => {
 		el.addEventListener("click", () => {
 			const v = el.getAttribute("data-nav");
@@ -17313,7 +17997,7 @@ function createPanel() {
 		initForecastView();
 	} catch {}
 	try {
-		import("./update-BsrR54Lw.js").then((n) => n.n).then((m) => {
+		import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => {
 			const branchBtn = doc.getElementById("aus-update-branch-btn");
 			const branchLabel = doc.getElementById("aus-update-branch-label");
 			const branchDrop = doc.getElementById("aus-update-branch-dropdown");
@@ -17352,7 +18036,7 @@ function createPanel() {
 		if (updBtn) updBtn.onclick = () => {
 			updBtn.textContent = "检查中…";
 			updBtn.setAttribute("disabled", "");
-			import("./update-BsrR54Lw.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
+			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
 				updBtn.textContent = "检查更新";
 				updBtn.removeAttribute("disabled");
 			}));
@@ -17362,7 +18046,7 @@ function createPanel() {
 			if (runUpdBtn.hasAttribute("disabled")) return;
 			runUpdBtn.textContent = "更新中…";
 			runUpdBtn.setAttribute("disabled", "");
-			import("./update-BsrR54Lw.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
+			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
 				if (res.ok && res.changed) {
 					const bannerEl = doc.getElementById("aus-update-banner");
 					if (bannerEl) {
@@ -17440,7 +18124,7 @@ function closeTopOverlay() {
 		}
 	} catch {}
 	if (activeHistoryDetailTs !== null) try {
-		closeHistoryDetail(doc);
+		closeHistoryDetail(doc, true);
 		return true;
 	} catch {}
 	return false;
@@ -17539,6 +18223,9 @@ function releaseBackGuard(stepBack = true) {
 	}, 250);
 }
 function resetPanelState() {
+	try {
+		disposeChartFullscreen();
+	} catch {}
 	panelCreated = false;
 	panelOpen = false;
 	try {
@@ -17548,7 +18235,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-mKck_5so.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-CSk_KSMw.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -17588,10 +18275,10 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-54mOH6rM.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
-		import("./update-BsrR54Lw.js").then((n) => n.n).then((m) => {
+		import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => {
 			m.syncUpdateIndicators?.();
 			m.maybeAutoCheck();
 		});
@@ -17612,6 +18299,9 @@ function openPanel() {
 }
 function closePanel() {
 	const doc = getDoc$1();
+	try {
+		exitChartFullscreen();
+	} catch {}
 	try {
 		hideAllChartTooltips();
 	} catch {}
@@ -18069,7 +18759,7 @@ function pickNearest(entries, ref) {
 var REFRESH_DEBOUNCE_MS = 250;
 /** 生成结束后记录可能还没入库，稍等再画一次 */
 var SETTLE_DELAY_MS = 400;
-var installed = false;
+var installed$1 = false;
 var observer = null;
 var timer = null;
 var painting = false;
@@ -18136,7 +18826,7 @@ function paintAll() {
 	}
 }
 function schedule(delay = 0) {
-	if (!installed) return;
+	if (!installed$1) return;
 	if (timer) clearTimeout(timer);
 	timer = setTimeout(() => {
 		timer = null;
@@ -18152,8 +18842,8 @@ function refreshMessageCost(delay = 0) {
 	schedule(delay);
 }
 function installMessageCost() {
-	if (installed) return;
-	installed = true;
+	if (installed$1) return;
+	installed$1 = true;
 	installMessageCostRows(() => schedule(0));
 	const es = ctx()?.eventSource;
 	const et = ctx()?.event_types;
@@ -18192,7 +18882,7 @@ function installMessageCost() {
 	schedule(0);
 }
 function uninstallMessageCost() {
-	installed = false;
+	installed$1 = false;
 	if (timer) {
 		clearTimeout(timer);
 		timer = null;
@@ -18202,6 +18892,99 @@ function uninstallMessageCost() {
 	removeMessageCostRows();
 	try {
 		document.querySelectorAll(`#chat .mes .${MESSAGE_META_CLASS}`).forEach((node) => node.remove());
+	} catch {}
+}
+//#endregion
+//#region src/services/slash-commands.ts
+/**
+* 斜杠命令：/aus（别名 /use、/usage）打开「API 用量统计」面板。
+*
+* 只做「打开面板」一件事：
+* - 面板是全屏覆盖层，命令的价值是省掉翻魔法棒菜单这一步（窄屏尤其明显）；
+* - 取数、口径与钱包规则仍归 data 层与面板，命令不新增任何数据通路；
+* - 与「让模型自己查用量」（函数工具）是两回事，各自独立，都不影响采集。
+*
+* 兼容性：addCommandObject 与 SlashCommand.fromProps 不是所有酒馆版本都有，
+* 一律能力检测，缺一样就静默不注册（面板、采集、统计完全不受影响）。
+*/
+var COMMAND_NAME = "aus";
+/**
+* use 是很常见的动词，可能已被别的扩展占用：注册前逐个别名检查，
+* 被占的别名直接跳过——绝不覆盖别人的命令（酒馆的重复注册是静默覆盖）。
+*/
+var PREFERRED_ALIASES = ["use", "usage"];
+var installed = false;
+var registered = null;
+function hasOwn(obj, key) {
+	return !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+}
+function readContext() {
+	try {
+		const st = globalThis.SillyTavern;
+		if (typeof st?.getContext === "function") return st.getContext();
+	} catch {}
+	return null;
+}
+/** 打开面板：优先走入口挂的门面，拿不到再直接取面板模块（两者都失败才返回 false） */
+async function openStatPanel() {
+	const api = globalThis.ApiUsageStat;
+	if (typeof api?.openPanel === "function") try {
+		api.openPanel();
+		return true;
+	} catch {}
+	try {
+		const mod = await Promise.resolve().then(() => panel_exports);
+		if (typeof mod?.openPanel === "function") {
+			mod.openPanel();
+			return true;
+		}
+	} catch {}
+	return false;
+}
+/**
+* 注册斜杠命令（幂等）。返回当前是否已注册成功；
+* 酒馆版本不支持或主名被占时返回 false，且不抛错、不改别人的命令。
+*/
+function installSlashCommands() {
+	if (installed) return true;
+	const ctx = readContext();
+	const parser = ctx?.SlashCommandParser;
+	const SlashCommand = ctx?.SlashCommand;
+	if (typeof parser?.addCommandObject !== "function" || typeof SlashCommand?.fromProps !== "function") return false;
+	const commands = parser.commands || {};
+	if (hasOwn(commands, COMMAND_NAME)) return false;
+	const aliases = PREFERRED_ALIASES.filter((name) => !hasOwn(commands, name));
+	try {
+		const command = SlashCommand.fromProps({
+			name: COMMAND_NAME,
+			aliases,
+			callback: async () => await openStatPanel() ? "已打开 API 用量统计面板" : "没打开：酒馆上下文还没就绪，稍后再试 /aus",
+			returns: "打开结果提示（配合 /echo 才会显示）",
+			helpString: "<div>打开「API 用量统计」面板，和自己点魔法棒菜单里的入口一样。</div><div>直接敲 <code>/aus</code> 即可" + (aliases.length ? "；也支持 " + aliases.map((a) => "<code>/" + a + "</code>").join("、") : "") + "。</div><div>想看到提示文字，写成 <code>/aus | /echo</code>。</div>"
+		});
+		parser.addCommandObject(command);
+		registered = command;
+		installed = true;
+		log.debug("斜杠命令已注册 /aus", aliases);
+		return true;
+	} catch (err) {
+		log.debug("斜杠命令注册失败", err);
+		return false;
+	}
+}
+/** 卸载时只摘掉自己注册的那一条（含自己的别名），不动别人的命令 */
+function uninstallSlashCommands() {
+	const command = registered;
+	installed = false;
+	registered = null;
+	if (!command) return;
+	try {
+		const commands = readContext()?.SlashCommandParser?.commands;
+		if (!commands) return;
+		const name = String(command.name || "");
+		if (name && commands[name] === command) delete commands[name];
+		const aliases = Array.isArray(command.aliases) ? command.aliases : [];
+		for (const alias of aliases) if (commands[alias] === command) delete commands[alias];
 	} catch {}
 }
 //#endregion
@@ -18274,13 +19057,16 @@ function onAppReady() {
 		ensureWandEntry();
 	} catch {}
 	try {
+		installSlashCommands();
+	} catch {}
+	try {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-C5vwYHF1.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -18294,10 +19080,13 @@ function onAppInitialized() {
 		ensureWandEntry();
 	} catch {}
 	try {
-		import("./interception-C5vwYHF1.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		installSlashCommands();
 	} catch {}
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+	} catch {}
+	try {
+		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -18369,10 +19158,13 @@ async function teardownRuntime() {
 		uninstallMessageCost();
 	} catch {}
 	try {
-		import("./interception-C5vwYHF1.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+	} catch {}
+	try {
+		import("./collector-54mOH6rM.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -18388,13 +19180,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-DsYy25W5.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance--j28Bbxs.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-AcemdDRp.js").then((n) => n.a)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -18447,19 +19239,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-C5vwYHF1.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-DsYy25W5.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance--j28Bbxs.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-AcemdDRp.js").then((n) => n.a).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -18480,6 +19272,9 @@ async function onActivate() {
 		ensureWandEntry();
 	} catch {}
 	try {
+		installSlashCommands();
+	} catch {}
+	try {
 		installInterception();
 	} catch {}
 }
@@ -18487,7 +19282,7 @@ async function init() {
 	ensureStyleScope();
 	try {
 		setTimeout(() => {
-			import("./update-BsrR54Lw.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
+			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
 		}, 3e3);
 	} catch {}
 	try {
@@ -18502,19 +19297,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-DsYy25W5.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance--j28Bbxs.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-AcemdDRp.js").then((n) => n.a)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-usXI2jc1.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -18530,6 +19325,9 @@ async function init() {
 			ensureWandEntry();
 		} catch {}
 		try {
+			installSlashCommands();
+		} catch {}
+		try {
 			createPeakDot();
 		} catch {}
 		try {
@@ -18539,7 +19337,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-AcemdDRp.js").then((n) => n.a).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

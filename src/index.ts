@@ -15,6 +15,7 @@ import { installBackDebug } from './ui/back-debug';
 import { installConsoleRing } from './services/console-ring';
 import { registerRequestOriginSelf } from './services/request-origin';
 import { installMessageCost, uninstallMessageCost, refreshMessageCost } from './services/message-cost';
+import { installSlashCommands, uninstallSlashCommands } from './services/slash-commands';
 
 // 返回键诊断日志（临时排查用）：入口尽早安装，面板打开之前的返回事件也要记上
 try { installBackDebug(); } catch {}
@@ -57,6 +58,8 @@ function cleanupRuntimeBindings() {
 function onAppReady() {
   try { createPanel(); } catch {}
   try { ensureWandEntry(); } catch {}
+  // 斜杠命令 /aus（别名 /use）打开面板：酒馆命令解析器此时已就绪，注册失败也静默
+  try { installSlashCommands(); } catch {}
   try { refreshUI(); } catch {}
   try { import('./services/interception').then(m=>m.installInterception()).catch(() => {}); } catch {}
   try { import('./services/agent-usage/collector').then(m => m.initAgentUsage()).catch(() => {}); } catch {}
@@ -68,6 +71,7 @@ function onAppReady() {
 
 function onAppInitialized() {
   try { ensureWandEntry(); } catch {}
+  try { installSlashCommands(); } catch {}
   try { import('./services/interception').then(m=>m.installInterception()).catch(() => {}); } catch {}
   try { import('./services/agent-usage/collector').then(m => m.initAgentUsage()).catch(() => {}); } catch {}
   try { import('./services/request-tap').then(m => m.installRequestTap()).catch(() => {}); } catch {}
@@ -142,6 +146,8 @@ function ensureWandEntry() {
 /** 运行时收尾：卸载拦截器与采集、拆掉面板 DOM、停全部定时器与事件监听（数据一律不动） */
 async function teardownRuntime(): Promise<void> {
   try { uninstallMessageCost(); } catch {}
+  // 扩展被禁用/删除时不留下指向已卸载代码的斜杠命令
+  try { uninstallSlashCommands(); } catch {}
   try { import('./services/interception').then(m => (m as any).uninstallInterception?.()); } catch {}
   try { import('./services/agent-usage/collector').then(m => (m as any).uninstallAgentUsage?.()).catch(() => {}); } catch {}
   try {
@@ -200,6 +206,7 @@ export async function onDisable() {
 export async function onActivate() {
   ensureStyleScope();
   try { injectWandEntry(); ensureWandEntry(); } catch {}
+  try { installSlashCommands(); } catch {}
   // 激活钩子是酒馆在扩展加载完成后一定会调用的时机，这里补一次拦截器安装，避免错过生成事件
   try { installInterception(); } catch {}
 }
@@ -224,6 +231,7 @@ async function init() {
     try { watchSystemTheme(); } catch {}
     try { createPanel(); } catch {}
     try { ensureWandEntry(); } catch {}
+    try { installSlashCommands(); } catch {}
     try { createPeakDot(); } catch {}
     try { refreshUI(); } catch {}
     try { installMessageCost(); } catch {}

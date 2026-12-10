@@ -1,4 +1,5 @@
 import { icon } from './icons';
+import { CHART_FS_BUTTON_ATTR } from './chart-fullscreen';
 
 /**
  * 统计页图表卡片的统一骨架（标题 + 右上角轴设置胶囊 + 下拉浮层）。
@@ -39,6 +40,8 @@ export type ChartCardSpec = {
   pills?: ChartAxisPill[];
   /** 图表容器高度，默认 220 */
   height?: number;
+  /** 是否在标题行右侧放「全屏展示」按钮，默认放；传 false 表示这张图不允许全屏 */
+  expandable?: boolean;
 };
 
 const ESCAPE: Record<string, string> = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
@@ -77,11 +80,16 @@ export function chartCardHTML(spec: ChartCardSpec): string {
   const pills = spec.pills && spec.pills.length ? chartAxisPickerHTML(spec.pills) : '';
   const cardId = spec.cardId ? ` id="${escText(spec.cardId)}"` : '';
   const height = spec.height ?? 220;
+  // 全屏按钮与 Y/X 胶囊同排靠右：同一个右对齐容器里，胶囊在前、按钮在末位（窄屏一起换行不掉队）
+  const expand = spec.expandable === false
+    ? ''
+    : `<button type="button" class="aus-chart-expand" ${CHART_FS_BUTTON_ATTR}="${escText(spec.chartId)}" title="全屏展示" aria-label="全屏展示">${icon('maximize', 14)}</button>`;
+  const tools = pills || expand ? `<div class="aus-chart-card-tools">${pills}${expand}</div>` : '';
   return (
     `<div class="ds-card aus-chart-card"${cardId}>` +
     '<div class="aus-chart-card-head">' +
     `<span class="aus-chart-card-title">${escText(spec.title)}</span>` +
-    pills +
+    tools +
     '</div>' +
     `<div id="${escText(spec.chartId)}" style="height:${height}px;"></div>` +
     '</div>'

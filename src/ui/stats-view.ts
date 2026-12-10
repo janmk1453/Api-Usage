@@ -5,9 +5,11 @@ import { localDay, esc } from '../utils/date';
 import { Y_OPTIONS, Y_GROUPS, X_OPTIONS, getYSelected, getXSelected, getChartType, setChartType, getAxisLabelMode, setAxisLabelMode, toggleY, setXSelected, aggregateForChart, tokenStackDrawOrder, sortTooltipParams } from './chart-config';
 import { renderExtraCharts } from './extra-charts';
 import { BAR_SQUARE, barTopRadius, estimateBarWidth } from './chart-bar';
+import { resizeChart } from './chart-size';
 import { CHART_TOOLTIP_CONFIG, registerChartTooltipDismiss } from './chart-tooltip';
 import { attachChartZoom, clearChartRanges, detachChartZoom, getChartRange, type RangeZoomHandle } from './range-zoom';
 import { renderModelTrends, initModelTrends } from './model-trends';
+import { installChartFullscreen, registerChartFullscreenPainter } from './chart-fullscreen';
 import { DataEvents, on as onDataEvent } from '../data/events';
 import {
   STATS_FILTER_ALL,
@@ -141,16 +143,18 @@ function getRecordedModels(history?: any[]): string[] {
   return Array.from(set).sort();
 }
 
-function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string }> {
-  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number }>();
+function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string; count: number }> {
+  // count = 该对话的用量记录条数（与「按对话统计」的轮数同口径），供「轮数 ≤ 5 默认隐藏」判断
+  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number; count: number }>();
   for (const h of list || []) {
     const cid = (h.chatId ?? null) as string | null;
     const cname = (h.chatName ?? null) as string | null;
     const key = cid ?? '__null__';
     const timestamp = Number(h?.timestamp) || 0;
-    if (!map.has(key)) map.set(key, { chatId: cid, chatName: cname, lastSeen: timestamp });
+    if (!map.has(key)) map.set(key, { chatId: cid, chatName: cname, lastSeen: timestamp, count: 1 });
     else {
       const current = map.get(key)!;
+      current.count += 1;
       if (timestamp >= current.lastSeen && cname) current.chatName = cname;
       if (timestamp > current.lastSeen) current.lastSeen = timestamp;
     }
@@ -161,7 +165,7 @@ function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatN
       if (v.chatId) display = v.chatId.length > 18 ? v.chatId.slice(0, 8) + '…' + v.chatId.slice(-4) : v.chatId;
       else display = '未分组/旧数据';
     }
-    return { chatId: v.chatId, chatName: v.chatName, displayName: display };
+    return { chatId: v.chatId, chatName: v.chatName, displayName: display, count: v.count };
   });
 }
 
@@ -759,7 +763,7 @@ async function renderChart(filteredRaw: any[]) {
     // 点别处 / 滚页面时收起悬浮窗（移动端没有 mouseout，ECharts 不会自己收）
     registerChartTooltipDismiss(chart);
   } else {
-    try { chart.resize(); } catch {}
+    resizeChart(chart, el);
   }
   const kinds = new Set(series.map(s => s.kind));
   const hasToken = kinds.has('token');
@@ -930,7 +934,7 @@ async function renderChart(filteredRaw: any[]) {
     enabled: showZoom,
     rangeKey: 'stats-main',
   });
-  setTimeout(()=>{ try{ chart.resize(); }catch{} }, 60);
+  setTimeout(()=>{ resizeChart(chart, el); }, 60);
 }
 
 function renderModelSummary(filtered: any[]) {
@@ -1197,7 +1201,7 @@ export function renderStatsFour(filtered:any[]) {
     return `<div class="ds-card" style="padding:14px;position:relative;overflow:visible;"${isRate ? ' title="速率为平均值：包含非流式/首字缺失记录的估算值（历史页对应记录标 ≈）"' : ''}>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.title}</div>
-        <button id="aus-stats-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon('chevron-down', 14)}</button>
+        <button id="aus-stats-four-btn-${i}" title="切换指标" style="flex-shrink:0;padding:4px 7px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text-2);font-size:var(--aus-fs-sm);cursor:pointer;line-height:1;">${icon('chevron-down', 14)}</button>
         <div id="aus-stats-four-drop-${i}" style="display:none;position:absolute;top:38px;right:8px;z-index:6;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:180px;max-height:260px;overflow:auto;"></div>
       </div>
       <div style="font-size:18px;font-weight:600;color:${valColor};margin-top:6px;word-break:break-all;">${d.html}</div>
@@ -1214,6 +1218,14 @@ export function initStatsView() {
   bindChartSelectors();
   try { bindSummarySort(); } catch {}
   try { initModelTrends(); } catch {}
+  // 图表全屏：按钮点击委托只装一次；主图的重画回调跟着当前筛选走，全屏里改 Y/X 也是这套口径
+  try { installChartFullscreen(); } catch {}
+  try {
+    registerChartFullscreenPainter('aus-stats-chart', () => {
+      const filtered = filterStatsHistory(lastStatsHistory, currentStatsFilter());
+      return renderChart(filtered);
+    });
+  } catch {}
   updatePickerLabel();
   renderStatsView();
 }

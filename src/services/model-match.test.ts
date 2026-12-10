@@ -3,6 +3,7 @@ import {
   MODEL_MATCH_ACCEPT,
   matchModelName,
   normalizeModelName,
+  normalizeModelNameVariants,
   scoreModelName,
 } from './model-match';
 
@@ -113,6 +114,26 @@ describe('scoreModelName', () => {
     const result = scoreModelName('qwen-max', 'qwen3-max');
     expect(result.score).toBeGreaterThanOrEqual(0.99);
     expect(result.reason).toBe('alias');
+  });
+});
+
+describe('斜杠命名的渠道后缀（模型名写在前面）', () => {
+  it('取斜杠前的模型名作为候选，deepseek-flash/rewrite4-27B 能对上目录里的 deepseek-flash', () => {
+    expect(normalizeModelNameVariants('deepseek-flash/rewrite4-27B')).toContain('deepseek-flash');
+    const result = matchModelName('deepseek-flash/rewrite4-27B', ['deepseek-flash', 'deepseek-chat', 'deepseek-reasoner']);
+    expect(result.best?.model).toBe('deepseek-flash');
+    expect(result.best?.score).toBe(1);
+    expect(result.ambiguous).toBe(false);
+  });
+
+  it('不会因为斜杠后缀就把不同型号配到一起', () => {
+    expect(scoreModelName('deepseek-flash/rewrite4-27B', 'deepseek-chat').score).toBeLessThan(MODEL_MATCH_ACCEPT);
+    expect(scoreModelName('deepseek-flash/rewrite4-27B', 'deepseek-reasoner').score).toBeLessThan(MODEL_MATCH_ACCEPT);
+  });
+
+  it('首段太短时不当作模型名，避免 o1/xxx 这类巧合误配', () => {
+    expect(matchModelName('o1/my-channel', ['o1']).best).toBeNull();
+    expect(matchModelName('o3/rewrite', ['o3', 'o3-mini']).best).toBeNull();
   });
 });
 

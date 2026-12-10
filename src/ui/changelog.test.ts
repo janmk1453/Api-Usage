@@ -56,10 +56,12 @@ describe('更新日志渲染', () => {
     expect(html).toContain('id="aus-changelog"');
     expect(html).toContain(CHANGELOG[0].version);
     expect(html).toContain('aus-changelog-latest');
-    const bodies = html.match(/class="aus-changelog-body"[^>]*>/g) || [];
-    expect(bodies.length).toBe(Math.min(CHANGELOG_ENTRY_LIMIT, CHANGELOG.length));
-    expect(bodies[0]).not.toContain('display:none');
-    bodies.slice(1).forEach((b) => expect(b).toContain('display:none'));
+    // 收起不再写内联 display:none，改由条目的 data-open 交给 CSS 行高过渡
+    const flags = Array.from(html.matchAll(/data-changelog-entry data-open="([01])"/g)).map((m) => m[1]);
+    expect(flags.length).toBe(Math.min(CHANGELOG_ENTRY_LIMIT, CHANGELOG.length));
+    expect(flags[0]).toBe('1');
+    flags.slice(1).forEach((f) => expect(f).toBe('0'));
+    expect(html).not.toContain('display:none');
   });
 
   it('三分类文案与条目全部渲染且做转义', () => {

@@ -89,10 +89,12 @@ export function announcementCardHTML(
     + '" aria-controls="' + BODY_ID + '">'
     + '<span class="aus-an-card-title">公告</span>'
     + '<span class="aus-an-card-count">' + esc(countText(list.length, unread)) + '</span>'
-    + '<span class="aus-an-card-caret">' + icon(open ? 'chevron-up' : 'chevron-down', 16) + '</span>'
+    + '<span class="aus-an-card-caret">' + icon('chevron-down', 16) + '</span>'
     + '</button>'
-    + '<div class="aus-an-card-body" id="' + BODY_ID + '"' + (open ? '' : ' style="display:none;"') + '>'
+    + '<div class="aus-an-card-body" id="' + BODY_ID + '" data-open="' + (open ? '1' : '0') + '">'
+    + '<div class="aus-an-card-clip">'
     + body
+    + '</div>'
     + '</div>'
     + '</div>';
 }
@@ -125,10 +127,10 @@ function setOpen(root: HTMLElement, open: boolean): void {
   const body = root.querySelector('.aus-an-card-body') as HTMLElement | null;
   if (head) {
     head.setAttribute('aria-expanded', open ? 'true' : 'false');
-    const caret = head.querySelector('.aus-an-card-caret') as HTMLElement | null;
-    if (caret) caret.innerHTML = icon(open ? 'chevron-up' : 'chevron-down', 16);
   }
-  if (body) body.style.display = open ? 'grid' : 'none';
+  // 折叠靠 CSS 的 grid-template-rows 0fr/1fr 过渡（见 style.css「关于页公告块」段），
+  // 这里只翻状态位；display 一改就没有过渡起点，动画会直接跳变。
+  if (body) body.setAttribute('data-open', open ? '1' : '0');
 }
 
 /** 绑定收起展开（事件委托，只绑一次；表头是原生 button，键盘回车 / 空格同样可用） */

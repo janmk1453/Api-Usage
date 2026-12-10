@@ -68,3 +68,14 @@ TauriTavern 的 Agent 模式把「一次 Run 的多次模型调用」交给宿�
 - **拉取**：打开面板才检查，`ANNOUNCEMENT_MIN_INTERVAL_MS = 30 分钟` 节流（`aus_announcement_check_v1`）；源复用 `remoteSources(path, 'announce')` 两梯队（实时源 3.5s 超时，全灭再退 CDN）；任何失败（超时、被墙、JSON 坏）**一律静默**返回 null，不影响面板与任何统计。
 - **与更新弹窗串行**：`ui/panel.ts#openPanel` 先试 `maybeShowChangelogDialog`；那一次弹了更新，就等它的 `onClose` 回调再过 300ms 试公告——一次只出一个弹窗，但两个都会送到（不靠「下次打开面板」补）。公告只在面板内弹：`announcement-dialog.ts#panelHost` 在打开前与网络返回后各校验一次面板可见性，面板已关就直接放弃，留到下次打开。
 - **隐私**：只 GET 静态 JSON，不带任何本地数据；`ui/help-view.ts` 隐私声明里已写明。
+
+## 斜杠命令（`services/slash-commands.ts`）
+
+用户不开面板、不翻魔法棒菜单，直接在聊天输入框敲 `/aus`（别名 `/use`、`/usage`）打开扩展面板。**只做「打开」这一件事**：回调走入口挂的 `globalThis.ApiUsageStat.openPanel`（拿不到才 `import('../ui/panel')` 兜底），取数与口径仍归 `data/` 与面板，命令不新增任何数据通路。
+
+- **绝不覆盖别人的命令**：酒馆的 `addCommandObjectUnsafe` 遇到重名只 `console.trace` 警告然后直接覆盖，所以冲突检测必须在自己这边做——主名 `aus` 被占就整体放弃注册（返回 false），别名逐个检查、被占的直接跳过。
+- **能力检测不按版本**：只认 `typeof SlashCommandParser.addCommandObject === 'function' && typeof SlashCommand.fromProps === 'function'`，缺一样静默返回 false；`manifest.minimum_client_version` 仍是 1.11.0，老版本没有这套 API 属正常。
+- **幂等与卸载**：模块级 `installed` 保证重复调用只注册一次；记住 `registered` 引用，卸载时只删 `commands[name] === registered` 的键（含自己的别名），键被别人顶替时一律不动。
+- **挂载点**：`onAppReady` / `onAppInitialized` / `onActivate` / `init` 的 `mount` 各补一次（幂等）；`teardownRuntime` 里 `uninstallSlashCommands()`，避免扩展禁用后命令还指向已卸载代码。
+- **ES2020 基线**：`tsconfig` target/lib 都是 ES2020，`Object.hasOwn` 是 ES2022，判键一律 `Object.prototype.hasOwnProperty.call`。
+- 测试 `slash-commands.test.ts` 用替身酒馆世界（只实现 `addCommandObject` 与 `fromProps`），覆盖重名跳过、门面/兜底两条打开路径、失败文案、幂等与「不误删别人命令」。
