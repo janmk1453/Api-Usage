@@ -32,7 +32,8 @@
 ### 对话展示管理（`ui/chat-manage.ts`，`data-view="chat-manage"`）
 
 - **三处入口进同一页并记住来源**：概览表标题右侧 `#aus-chat-manage-btn`（带隐藏计数 `#aus-chat-manage-count`）、趋势预测工具栏 `#aus-forecast-chat-manage-btn`、设置页 `#aus-settings-chat-manage`，共用 class `.aus-manage-chat-btn`。`panel.ts#chatManageOrigin` 记来源，`openChatManage(from)` 打开，`returnFromChild()` 让页内返回 / 顶栏返回 / 底栏 pop-root 统一回来源页，`paintNavState` 的 `navSource` 让底栏高亮跟随来源。
-- **双模式分段滑块**「表格展示 / 下拉选项」分别管理两套集合：`localStorage[aus_chat_visibility_v1]` = `{hidden, hiddenPickers}`（`ui/chat-visibility.ts`）——`hidden` 管概览表格、`hiddenPickers` 管统计 / 历史 / 趋势的「对话」胶囊，互不影响；无 `chatId` 归 `__null__`（与 `computeChatStats` 聚合键一致）；旧版只有 `hidden` 的数据照常读。
+- **双模式分段滑块**「表格展示 / 下拉选项」分别管理两套集合：`localStorage[aus_chat_visibility_v1]` = `{hidden, hiddenPickers, shown, shownPickers}`（`ui/chat-visibility.ts`）——`hidden`/`hiddenPickers` 是显式隐藏，`shown`/`shownPickers` 是显式显示，各自管概览表格与统计 / 历史 / 趋势的「对话」胶囊，互不影响；无 `chatId` 归 `__null__`（与 `computeChatStats` 聚合键一致）；旧版只有 `hidden` 的数据照常读。
+- **轮数 ≤ 5 默认隐藏**（`DEFAULT_HIDDEN_MAX_ROUNDS`）：判定顺序「显式隐藏 > 显式显示 > 轮数默认值」，默认值**永不写进 `hidden`**，所以对话涨过 5 轮且用户没手动关过时自动恢复；单独打开一条会写 `shown`（否则下一帧又被默认值藏回去），关掉一条 ≤5 轮的等于删掉 `shown`；「全部显示」走 `revealAllFor` 把 ≤5 轮的键一次性记为显式显示，「全部隐藏」同时清掉同键的 `shown`。徽标与底注的「已隐藏 N 个」用 `countHiddenFor` 一次读存储（含默认隐藏），别逐行 `isHiddenFor`。
 - **只改展示、不删数据**：表格在渲染路径过滤（`filterVisibleRows`，入参保持全量），胶囊在选项渲染处过滤（`filterPickerRows`，选中项与 label 仍按全量取名，全被隐藏时提示「对话已全部隐藏（可在「对话展示管理」中恢复）」）。不得因此改变任何页面口径。
 - 布局全写在 `style.css`（模板不写内联宽度）：行 `grid-template-columns: minmax(0,1fr) auto auto` + `.aus-chat-manage-main{min-width:0;overflow:hidden}`；`≤760px` 头部纵向堆叠（两套断点同步），`≤380px` 状态胶囊再收一档，保证「全部显示 / 全部隐藏 / 返回」始终在视口内。「返回」不再是手写按钮：走 `ui/back-button.ts#backButtonHTML({ id: 'aus-chat-manage-back' })`，与请求日志、其他请求两页同一副样子（见「二级页返回按钮」）。
 

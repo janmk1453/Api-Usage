@@ -12,7 +12,7 @@ import { type ChatSummaryRow } from '../data/computed';
 import { bindSortableHeaders, paintSortHeader, sortRows, type SortState } from './sort-header';
 import { esc } from '../utils/date';
 import { formatMoney } from '../services/currency';
-import { chatVisibilityKey, filterVisibleRows, readHiddenKeys } from './chat-visibility';
+import { countHiddenFor, filterVisibleRows } from './chat-visibility';
 import { state } from '../store/index';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
 
@@ -53,9 +53,9 @@ export function bindChatSummarySort(doc: Document): void {
 export function paintChatManageBadge(doc: Document): void {
   const badge = doc.getElementById('aus-chat-manage-count') as HTMLElement | null;
   if (!badge) return;
-  // 只读一次 localStorage：隐藏集合对整表是同一份
-  const hiddenSet = new Set(readHiddenKeys());
-  const hidden = lastRows.filter((r) => hiddenSet.has(chatVisibilityKey(r.chatId))).length;
+  // 一次读存储：显式隐藏的 + 轮数 ≤ 5 被默认藏起来的一起计数，
+  // 否则用户只看到表格少了几行，却不知道是被默认规则收起的
+  const hidden = countHiddenFor('table', lastRows);
   badge.textContent = hidden ? '已隐藏 ' + hidden + ' 个' : '';
   badge.style.display = hidden ? 'inline' : 'none';
 }

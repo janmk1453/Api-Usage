@@ -1849,6 +1849,11 @@ function sortRows(rows, state, pick, tie) {
 * `data/computed.ts#computeChatStats` 内部的聚合键保持一致，这样没有 chatId 的
 * 那一行也能被单独隐藏。旧版只有 `{ hidden }` 的数据照常读取，缺的集合视为空。
 *
+* 默认可关闭：轮数 ≤ `DEFAULT_HIDDEN_MAX_ROUNDS` 的对话（试聊、废聊）在两个位置都
+* 默认隐藏，不写任何偏好就能让列表干净。默认值只压「没有人为选择」的情况——
+* 显式隐藏 > 显式显示（`shown` / `shownPickers`）> 轮数默认值，用户单独打开一次就
+* 记一条显式显示，此后一直显示；点「全部显示」则一次性把默认会藏的对话全部记为显示。
+*
 * 读写全部包 try/catch：宿主禁用存储或隐私模式下静默退化为内存态
 * （本次会话有效，刷新后回到全部显示），不影响功能可用性。
 */
@@ -1874,7 +1879,9 @@ function normalizePrefs(value) {
 	const raw = value ?? {};
 	return {
 		hidden: normalizeHiddenKeys(raw.hidden),
-		hiddenPickers: normalizeHiddenKeys(raw.hiddenPickers)
+		hiddenPickers: normalizeHiddenKeys(raw.hiddenPickers),
+		shown: normalizeHiddenKeys(raw.shown),
+		shownPickers: normalizeHiddenKeys(raw.shownPickers)
 	};
 }
 function storage$5() {
@@ -1897,13 +1904,17 @@ function readPrefs() {
 		const raw = store.getItem(CHAT_VISIBILITY_KEY);
 		if (!raw) return {
 			hidden: [],
-			hiddenPickers: []
+			hiddenPickers: [],
+			shown: [],
+			shownPickers: []
 		};
 		return normalizePrefs(JSON.parse(raw));
 	} catch {
 		return {
 			hidden: [],
-			hiddenPickers: []
+			hiddenPickers: [],
+			shown: [],
+			shownPickers: []
 		};
 	}
 }
@@ -1919,66 +1930,151 @@ function writePrefs(prefs) {
 function listOf$1(prefs, target) {
 	return target === "picker" ? prefs.hiddenPickers : prefs.hidden;
 }
-function writeList$1(target, keys) {
-	const prefs = readPrefs();
-	if (target === "picker") prefs.hiddenPickers = normalizeHiddenKeys(keys);
-	else prefs.hidden = normalizeHiddenKeys(keys);
-	writePrefs(prefs);
+function shownListOf(prefs, target) {
+	return target === "picker" ? prefs.shownPickers : prefs.shown;
 }
-/** 读取某个展示位置的隐藏键列表（只读副本） */
-function readHiddenFor(target) {
-	return listOf$1(readPrefs(), target).slice();
+/** 把一对集合写回指定位置（内部用，写完由调用方统一 writePrefs） */
+function applyPair(prefs, target, hidden, shown) {
+	if (target === "picker") {
+		prefs.hiddenPickers = normalizeHiddenKeys(hidden);
+		prefs.shownPickers = normalizeHiddenKeys(shown);
+	} else {
+		prefs.hidden = normalizeHiddenKeys(hidden);
+		prefs.shown = normalizeHiddenKeys(shown);
+	}
 }
-/** 「按对话统计」表格的隐藏键列表 */
-function readHiddenKeys() {
-	return readHiddenFor("table");
+/**
+* 是否属于「轮数默认隐藏」：1 ~ DEFAULT_HIDDEN_MAX_ROUNDS 轮。
+* 0 / 负数 / 非数字（拿不到轮数）一律不算，避免误吞数据不全的行。
+*/
+function isDefaultHiddenByRounds(rounds) {
+	const n = Number(rounds);
+	if (!Number.isFinite(n) || n <= 0) return false;
+	return n <= 5;
 }
 /** 该对话在该位置是否被隐藏（入参是存储键） */
-function isHiddenFor(target, key) {
-	return listOf$1(readPrefs(), target).includes(key);
+function isHiddenFor(target, key, rounds = Number.POSITIVE_INFINITY) {
+	const prefs = readPrefs();
+	if (listOf$1(prefs, target).includes(key)) return true;
+	if (shownListOf(prefs, target).includes(key)) return false;
+	return isDefaultHiddenByRounds(rounds);
 }
 /** 设置某个对话键在某位置的显隐 */
-function setHiddenFor(target, key, hidden) {
+function setHiddenFor(target, key, hidden, rounds = Number.POSITIVE_INFINITY) {
 	if (!key) return;
-	const current = readHiddenFor(target);
-	if (hidden === current.includes(key)) return;
-	writeList$1(target, hidden ? current.concat(key) : current.filter((k) => k !== key));
+	const prefs = readPrefs();
+	const hiddenList = listOf$1(prefs, target).slice();
+	const shownList = shownListOf(prefs, target).slice();
+	let changed = false;
+	if (hidden) {
+		if (!hiddenList.includes(key)) {
+			hiddenList.push(key);
+			changed = true;
+		}
+		const at = shownList.indexOf(key);
+		if (at >= 0) {
+			shownList.splice(at, 1);
+			changed = true;
+		}
+	} else {
+		const at = hiddenList.indexOf(key);
+		if (at >= 0) {
+			hiddenList.splice(at, 1);
+			changed = true;
+		}
+		if (isDefaultHiddenByRounds(rounds) && !shownList.includes(key)) {
+			shownList.push(key);
+			changed = true;
+		}
+	}
+	if (!changed) return;
+	applyPair(prefs, target, hiddenList, shownList);
+	writePrefs(prefs);
 }
 /** 一次写入多个键的显隐（「全部隐藏 / 全部显示」用，避免逐条读写存储） */
 function setAllHiddenFor(target, keys, hidden) {
 	const clean = normalizeHiddenKeys(keys);
-	const current = readHiddenFor(target);
+	const prefs = readPrefs();
+	const current = listOf$1(prefs, target).slice();
+	const shown = shownListOf(prefs, target).slice();
 	if (hidden) {
 		const merged = current.slice();
 		for (const key of clean) if (!merged.includes(key)) merged.push(key);
-		writeList$1(target, merged);
+		applyPair(prefs, target, merged, shown.filter((key) => !clean.includes(key)));
 	} else {
 		const drop = new Set(clean);
-		writeList$1(target, current.filter((key) => !drop.has(key)));
+		applyPair(prefs, target, current.filter((key) => !drop.has(key)), shown);
 	}
+	writePrefs(prefs);
 }
-/** 清空某个展示位置的隐藏项（全部恢复显示） */
-function clearHiddenFor(target) {
-	writeList$1(target, []);
+/**
+* 「全部显示」：清掉显式隐藏，并把轮数 ≤ DEFAULT_HIDDEN_MAX_ROUNDS（本来默认会藏）
+* 的对话逐条记为显式显示。传全量行，保证点一次就真的全部出现。
+*/
+function revealAllFor(target, rows) {
+	const prefs = readPrefs();
+	const shown = [];
+	for (const row of rows) {
+		if (!row || !row.key) continue;
+		if (isDefaultHiddenByRounds(row.rounds)) shown.push(row.key);
+	}
+	applyPair(prefs, target, [], shown);
+	writePrefs(prefs);
 }
-function filterByHidden$1(rows, hidden, keyOf) {
-	if (!hidden.length) return rows.slice();
-	const set = new Set(hidden);
-	return rows.filter((row) => !set.has(keyOf(row)));
+/** 读出某位置的两份集合（一次渲染只读一次存储） */
+function visibilitySets(target) {
+	const prefs = readPrefs();
+	return {
+		hidden: new Set(listOf$1(prefs, target)),
+		shown: new Set(shownListOf(prefs, target))
+	};
+}
+/** 行 → 对话键（默认取 ChatSummaryRow.chatId） */
+var defaultRowKey = (row) => chatVisibilityKey(row?.chatId ?? null);
+/** 行 → 轮数（按对话统计与下拉可选对话都用 count：该对话的用量记录条数） */
+var defaultRowRounds = (row) => Number(row?.count ?? row?.rounds ?? 0) || 0;
+/**
+* 过滤出应当展示的行（纯函数，按入参顺序、不改变排序与原型）。
+* 判定顺序：显式隐藏 > 显式显示（压默认）> 轮数 ≤ DEFAULT_HIDDEN_MAX_ROUNDS 默认隐藏。
+* 轮数涨过阈值且用户没手动关过时自动恢复——默认值从不写进 hidden 集合。
+*/
+function filterByVisibility(target, rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	const { hidden, shown } = visibilitySets(target);
+	return rows.filter((row) => {
+		const key = keyOf(row);
+		if (hidden.has(key)) return false;
+		if (shown.has(key)) return true;
+		return !isDefaultHiddenByRounds(roundsOf(row));
+	});
+}
+/** 该位置「看不见」的行数（显式隐藏 + 被默认规则藏起来的），用于徽标与底注 */
+function countHiddenFor(target, rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	const { hidden, shown } = visibilitySets(target);
+	let count = 0;
+	for (const row of rows) {
+		const key = keyOf(row);
+		if (hidden.has(key)) {
+			count++;
+			continue;
+		}
+		if (shown.has(key)) continue;
+		if (isDefaultHiddenByRounds(roundsOf(row))) count++;
+	}
+	return count;
 }
 /**
 * 过滤出应当出现在「按对话统计」表中的行（纯函数，按入参顺序、不改变排序）。
-* 传 keyOf 便于测试与复用；默认按 ChatSummaryRow.chatId 取键。
+* 传 keyOf 便于测试与复用；默认按 ChatSummaryRow.chatId 取键、按 count 取轮数。
 */
-function filterVisibleRows(rows, keyOf = (row) => chatVisibilityKey(row?.chatId ?? null)) {
-	return filterByHidden$1(rows, readHiddenFor("table"), keyOf);
+function filterVisibleRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	return filterByVisibility("table", rows, keyOf, roundsOf);
 }
 /**
 * 过滤出应当出现在「对话」下拉胶囊里的选项（纯函数，按入参顺序）。
-* 默认按选项的 chatId 取键；历史页的选项自己带 `id`（已是对话键），传 keyOf 取它。
+* 默认按选项的 chatId 取键、按 count 取轮数；历史页选项自带 `id`（已是对话键），传 keyOf 取它。
 */
-function filterPickerRows(rows, keyOf = (row) => chatVisibilityKey(row?.chatId ?? null)) {
-	return filterByHidden$1(rows, readHiddenFor("picker"), keyOf);
+function filterPickerRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
+	return filterByVisibility("picker", rows, keyOf, roundsOf);
 }
 //#endregion
 //#region src/ui/chat-summary-table.ts
@@ -2016,8 +2112,7 @@ function bindChatSummarySort(doc) {
 function paintChatManageBadge(doc) {
 	const badge = doc.getElementById("aus-chat-manage-count");
 	if (!badge) return;
-	const hiddenSet = new Set(readHiddenKeys());
-	const hidden = lastRows.filter((r) => hiddenSet.has(chatVisibilityKey(r.chatId))).length;
+	const hidden = countHiddenFor("table", lastRows);
 	badge.textContent = hidden ? "已隐藏 " + hidden + " 个" : "";
 	badge.style.display = hidden ? "inline" : "none";
 }
@@ -6263,10 +6358,12 @@ function getRecordedChatsFrom(list) {
 		if (!map.has(key)) map.set(key, {
 			chatId: cid,
 			chatName: cname,
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
 			const current = map.get(key);
+			current.count += 1;
 			if (timestamp >= current.lastSeen && cname) current.chatName = cname;
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
@@ -6280,7 +6377,8 @@ function getRecordedChatsFrom(list) {
 		return {
 			chatId: v.chatId,
 			chatName: v.chatName,
-			displayName: display
+			displayName: display,
+			count: v.count
 		};
 	});
 }
@@ -8737,10 +8835,12 @@ function getRecordedChatsForForecast(list) {
 		if (!map.has(key)) map.set(key, {
 			chatId,
 			chatName,
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
 			const current = map.get(key);
+			current.count += 1;
 			if (timestamp >= current.lastSeen && chatName) current.chatName = chatName;
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
@@ -8754,7 +8854,8 @@ function getRecordedChatsForForecast(list) {
 		return {
 			chatId: value.chatId,
 			chatName: value.chatName,
-			displayName: display
+			displayName: display,
+			count: value.count
 		};
 	});
 }
@@ -11063,13 +11164,15 @@ var MODES$1 = [{
 function modeInfo$1() {
 	return MODES$1.find((m) => m.key === mode$1) || MODES$1[0];
 }
+/** 两个模式共用的默认规则说明（只写一处，两个 tab 都带上） */
+var DEFAULT_HIDE_HINT = " · 轮数 ≤ 5 的对话默认不展示（试聊、废聊自动收起），想看得单独打开；轮数涨过 5 轮会自动恢复。";
 function shellHTML$1() {
 	const info = modeInfo$1();
 	return [
 		"<div id=\"aus-chat-manage-head\">",
 		"<div class=\"aus-chat-manage-lead\">",
 		"<div class=\"aus-chat-manage-title\">对话展示管理</div>",
-		"<div class=\"aus-chat-manage-desc\" id=\"aus-chat-manage-desc\">" + esc$3(info.desc) + "</div>",
+		"<div class=\"aus-chat-manage-desc\" id=\"aus-chat-manage-desc\">" + esc$3(info.desc + DEFAULT_HIDE_HINT) + "</div>",
 		"</div>",
 		"<div id=\"aus-chat-manage-tools\">",
 		"<input id=\"aus-chat-manage-search\" type=\"text\" placeholder=\"搜索对话\" value=\"" + esc$3(keyword$1) + "\" />",
@@ -11093,7 +11196,7 @@ function shellHTML$1() {
 }
 function rowHTML$1(row, index) {
 	const key = chatVisibilityKey(row.chatId);
-	const hidden = isHiddenFor(mode$1, key);
+	const hidden = isHiddenFor(mode$1, key, row.count);
 	let costTxt = "¥" + row.cost.toFixed(4);
 	try {
 		costTxt = formatMoney(row.cost, 4);
@@ -11101,7 +11204,7 @@ function rowHTML$1(row, index) {
 	const meta = row.count + " 轮 · " + formatToken(row.total, tokenUnitOf(state$2.settings)) + " tokens · " + costTxt;
 	const aria = row.displayName + "：" + (mode$1 === "picker" ? "在「对话」下拉胶囊中展示" : "在按对话统计中展示");
 	return [
-		"<div class=\"aus-chat-manage-row\" data-chat-row=\"" + esc$3(key) + "\" data-chat-name=\"" + esc$3(row.displayName.toLowerCase()) + "\" data-hidden=\"" + (hidden ? "1" : "0") + "\">",
+		"<div class=\"aus-chat-manage-row\" data-chat-row=\"" + esc$3(key) + "\" data-chat-rounds=\"" + row.count + "\" data-chat-name=\"" + esc$3(row.displayName.toLowerCase()) + "\" data-hidden=\"" + (hidden ? "1" : "0") + "\">",
 		"<div class=\"aus-chat-manage-main\">",
 		"<div class=\"aus-chat-manage-name\" title=\"" + esc$3(row.chatId || row.displayName) + "\">" + esc$3(row.displayName) + "</div>",
 		"<div class=\"aus-chat-manage-meta\">" + meta + "</div>",
@@ -11127,7 +11230,7 @@ function paintFoot$1(doc) {
 	const foot = doc.getElementById("aus-chat-manage-foot");
 	if (!foot) return;
 	const total = rows$1.length;
-	const hidden = rows$1.filter((r) => isHiddenFor(mode$1, chatVisibilityKey(r.chatId))).length;
+	const hidden = countHiddenFor(mode$1, rows$1);
 	const where = mode$1 === "picker" ? "「对话」下拉胶囊" : "「按对话统计」表";
 	foot.textContent = total ? "共 " + total + " 个对话 · 已隐藏 " + hidden + " 个" + (hidden ? "（隐藏项不会出现在" + where + "中）" : "") : "暂无对话数据";
 }
@@ -11192,7 +11295,7 @@ function bindModeThumbResize$1(doc) {
 /** 切换管理模式：重画描述、滑块与其选中态，再重画整张列表 */
 function paintMode$1(doc) {
 	const desc = doc.getElementById("aus-chat-manage-desc");
-	if (desc) desc.textContent = modeInfo$1().desc;
+	if (desc) desc.textContent = modeInfo$1().desc + DEFAULT_HIDE_HINT;
 	const wrap = doc.getElementById("aus-chat-manage-modes");
 	if (wrap) wrap.setAttribute("data-mode", mode$1);
 	doc.querySelectorAll("[data-manage-mode]").forEach((el) => {
@@ -11214,7 +11317,8 @@ function bindShell$1(doc) {
 		const rowEl = input.closest("[data-chat-row]");
 		const key = rowEl?.getAttribute("data-chat-row") || "";
 		if (!key) return;
-		setHiddenFor(mode$1, key, !input.checked);
+		const rounds = Number(rowEl?.getAttribute("data-chat-rounds") || 0) || 0;
+		setHiddenFor(mode$1, key, !input.checked, rounds);
 		if (rowEl) {
 			rowEl.setAttribute("data-hidden", input.checked ? "0" : "1");
 			const stateEl = rowEl.querySelector("[data-state]");
@@ -11241,7 +11345,10 @@ function bindShell$1(doc) {
 		applyKeywordFilter$1(doc);
 	});
 	doc.getElementById("aus-chat-manage-reset")?.addEventListener("click", () => {
-		clearHiddenFor(mode$1);
+		revealAllFor(mode$1, rows$1.map((row) => ({
+			key: chatVisibilityKey(row.chatId),
+			rounds: row.count
+		})));
 		paintList$1(doc);
 	});
 	doc.getElementById("aus-chat-manage-hide-all")?.addEventListener("click", () => {
@@ -14220,7 +14327,7 @@ var GUIDES = [
 			"从概览「按对话统计」右上角、趋势预测工具栏或设置页「对话展示」进入，返回时回到进入前的页面。",
 			"「表格展示」模式管概览统计表里显示哪些对话。",
 			"「下拉选项」模式管统计页、历史页、趋势预测页「对话」下拉里的选项。",
-			"支持搜索、全部显示、全部隐藏；只影响显示，不删除任何数据。"
+			"支持搜索、全部显示、全部隐藏；轮数 ≤ 5 的对话默认收起（聊天涨过 5 轮会自动恢复，也能单独打开），只影响显示，不删除任何数据。"
 		]
 	],
 	[
@@ -15501,9 +15608,11 @@ function getHistoryChatOptions(history) {
 			id,
 			label,
 			title: String(chatId || label),
-			lastSeen: timestamp
+			lastSeen: timestamp,
+			count: 1
 		});
 		else {
+			current.count += 1;
 			if (timestamp >= current.lastSeen && chatName) {
 				current.label = chatName;
 				current.title = String(chatId || chatName);
@@ -15511,10 +15620,11 @@ function getHistoryChatOptions(history) {
 			if (timestamp > current.lastSeen) current.lastSeen = timestamp;
 		}
 	}
-	return Array.from(map.values()).sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, "zh-CN")).map(({ id, label, title }) => ({
+	return Array.from(map.values()).sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, "zh-CN")).map(({ id, label, title, count }) => ({
 		id,
 		label,
-		title
+		title,
+		count
 	}));
 }
 function closeHistoryFilterDropdowns() {

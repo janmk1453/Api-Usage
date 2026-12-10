@@ -226,7 +226,7 @@ try {
 } catch {}
 
 type HistoryFilterKind = keyof typeof historyFilters;
-type HistoryFilterOption = { id: string; label: string; title?: string; unknown?: boolean };
+type HistoryFilterOption = { id: string; label: string; title?: string; unknown?: boolean; count?: number };
 
 // 每一维对应的 DOM id 片段：请求类型的字段名是 requestType，元素 id 用更短的 type
 const HISTORY_FILTER_ID: Record<HistoryFilterKind, string> = {
@@ -253,7 +253,8 @@ function resetHistoryFilters() {
 }
 
 function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
-  const map = new Map<string, { id: string; label: string; title: string; lastSeen: number }>();
+  // count = 该对话的记录条数，只用于「轮数 ≤ 5 默认隐藏」判断，不显示
+  const map = new Map<string, { id: string; label: string; title: string; lastSeen: number; count: number }>();
   for (const entry of history || []) {
     const chatId = entry?.chatId ?? null;
     const id = chatId ?? '__null__';
@@ -264,8 +265,9 @@ function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
     const timestamp = Number(entry?.timestamp) || 0;
     const current = map.get(id);
     if (!current) {
-      map.set(id, { id, label, title: String(chatId || label), lastSeen: timestamp });
+      map.set(id, { id, label, title: String(chatId || label), lastSeen: timestamp, count: 1 });
     } else {
+      current.count += 1;
       if (timestamp >= current.lastSeen && chatName) {
         current.label = chatName;
         current.title = String(chatId || chatName);
@@ -275,7 +277,7 @@ function getHistoryChatOptions(history: any[]): HistoryFilterOption[] {
   }
   return Array.from(map.values())
     .sort((a, b) => b.lastSeen - a.lastSeen || a.label.localeCompare(b.label, 'zh-CN'))
-    .map(({ id, label, title }) => ({ id, label, title }));
+    .map(({ id, label, title, count }) => ({ id, label, title, count }));
 }
 
 function closeHistoryFilterDropdowns() {

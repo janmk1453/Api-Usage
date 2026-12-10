@@ -143,16 +143,18 @@ function getRecordedModels(history?: any[]): string[] {
   return Array.from(set).sort();
 }
 
-function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string }> {
-  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number }>();
+function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string; count: number }> {
+  // count = 该对话的用量记录条数（与「按对话统计」的轮数同口径），供「轮数 ≤ 5 默认隐藏」判断
+  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number; count: number }>();
   for (const h of list || []) {
     const cid = (h.chatId ?? null) as string | null;
     const cname = (h.chatName ?? null) as string | null;
     const key = cid ?? '__null__';
     const timestamp = Number(h?.timestamp) || 0;
-    if (!map.has(key)) map.set(key, { chatId: cid, chatName: cname, lastSeen: timestamp });
+    if (!map.has(key)) map.set(key, { chatId: cid, chatName: cname, lastSeen: timestamp, count: 1 });
     else {
       const current = map.get(key)!;
+      current.count += 1;
       if (timestamp >= current.lastSeen && cname) current.chatName = cname;
       if (timestamp > current.lastSeen) current.lastSeen = timestamp;
     }
@@ -163,7 +165,7 @@ function getRecordedChatsFrom(list: any[]): Array<{ chatId: string | null; chatN
       if (v.chatId) display = v.chatId.length > 18 ? v.chatId.slice(0, 8) + '…' + v.chatId.slice(-4) : v.chatId;
       else display = '未分组/旧数据';
     }
-    return { chatId: v.chatId, chatName: v.chatName, displayName: display };
+    return { chatId: v.chatId, chatName: v.chatName, displayName: display, count: v.count };
   });
 }
 

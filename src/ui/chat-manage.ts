@@ -21,8 +21,10 @@ import { switchHTML } from './switch';
 import { backButtonHTML } from './back-button';
 import {
   chatVisibilityKey,
-  clearHiddenFor,
+  countHiddenFor,
+  DEFAULT_HIDDEN_MAX_ROUNDS,
   isHiddenFor,
+  revealAllFor,
   setAllHiddenFor,
   setHiddenFor,
   type ChatVisibilityTarget,
@@ -68,6 +70,9 @@ function modeInfo(): { key: ChatVisibilityTarget; label: string; title: string; 
   return MODES.find((m) => m.key === mode) || MODES[0];
 }
 
+/** 两个模式共用的默认规则说明（只写一处，两个 tab 都带上） */
+const DEFAULT_HIDE_HINT = ' · 轮数 ≤ ' + DEFAULT_HIDDEN_MAX_ROUNDS + ' 的对话默认不展示（试聊、废聊自动收起），想看得单独打开；轮数涨过 ' + DEFAULT_HIDDEN_MAX_ROUNDS + ' 轮会自动恢复。';
+
 function shellHTML(): string {
   // 模板只写结构：布局、内距、收缩规则全部放 style.css，避免内联宽度在窄屏撑宽整页。
   const info = modeInfo();
@@ -75,7 +80,7 @@ function shellHTML(): string {
     '<div id="aus-chat-manage-head">',
     '<div class="aus-chat-manage-lead">',
     '<div class="aus-chat-manage-title">对话展示管理</div>',
-    '<div class="aus-chat-manage-desc" id="aus-chat-manage-desc">' + esc(info.desc) + '</div>',
+    '<div class="aus-chat-manage-desc" id="aus-chat-manage-desc">' + esc(info.desc + DEFAULT_HIDE_HINT) + '</div>',
     '</div>',
     '<div id="aus-chat-manage-tools">',
     '<input id="aus-chat-manage-search" type="text" placeholder="搜索对话" value="' + esc(keyword) + '" />',
@@ -97,13 +102,13 @@ function shellHTML(): string {
 
 function rowHTML(row: ChatSummaryRow, index: number): string {
   const key = chatVisibilityKey(row.chatId);
-  const hidden = isHiddenFor(mode, key);
+  const hidden = isHiddenFor(mode, key, row.count);
   let costTxt = '¥' + row.cost.toFixed(4);
   try { costTxt = formatMoney(row.cost, 4); } catch {}
   const meta = row.count + ' 轮 · ' + formatToken(row.total, tokenUnitOf(state.settings)) + ' tokens · ' + costTxt;
   const aria = row.displayName + '：' + (mode === 'picker' ? '在「对话」下拉胶囊中展示' : '在按对话统计中展示');
   return [
-    '<div class="aus-chat-manage-row" data-chat-row="' + esc(key) + '" data-chat-name="' + esc(row.displayName.toLowerCase()) + '" data-hidden="' + (hidden ? '1' : '0') + '">',
+    '<div class="aus-chat-manage-row" data-chat-row="' + esc(key) + '" data-chat-rounds="' + row.count + '" data-chat-name="' + esc(row.displayName.toLowerCase()) + '" data-hidden="' + (hidden ? '1' : '0') + '">',
     '<div class="aus-chat-manage-main">',
     '<div class="aus-chat-manage-name" title="' + esc(row.chatId || row.displayName) + '">' + esc(row.displayName) + '</div>',
     '<div class="aus-chat-manage-meta">' + meta + '</div>',
@@ -128,7 +133,8 @@ function paintFoot(doc: Document): void {
   const foot = doc.getElementById('aus-chat-manage-foot');
   if (!foot) return;
   const total = rows.length;
-  const hidden = rows.filter((r) => isHiddenFor(mode, chatVisibilityKey(r.chatId))).length;
+  // 一次读存储：显式隐藏 + 轮数 ≤ 5 被默认收起的一起计数（逐行读会把 localStorage 读上千次）
+  const hidden = countHiddenFor(mode, rows);
   const where = mode === 'picker' ? '「对话」下拉胶囊' : '「按对话统计」表';
   foot.textContent = total
     ? '共 ' + total + ' 个对话 · 已隐藏 ' + hidden + ' 个' + (hidden ? '（隐藏项不会出现在' + where + '中）' : '')
@@ -196,7 +202,7 @@ function bindModeThumbResize(doc: Document): void {
 /** 切换管理模式：重画描述、滑块与其选中态，再重画整张列表 */
 function paintMode(doc: Document): void {
   const desc = doc.getElementById('aus-chat-manage-desc');
-  if (desc) desc.textContent = modeInfo().desc;
+  if (desc) desc.textContent = modeInfo().desc + DEFAULT_HIDE_HINT;
   const wrap = doc.getElementById('aus-chat-manage-modes');
   if (wrap) wrap.setAttribute('data-mode', mode);
   doc.querySelectorAll('[data-manage-mode]').forEach((el: any) => {
@@ -217,7 +223,8 @@ function bindShell(doc: Document): void {
     const rowEl = input.closest('[data-chat-row]') as HTMLElement | null;
     const key = rowEl?.getAttribute('data-chat-row') || '';
     if (!key) return;
-    setHiddenFor(mode, key, !input.checked);
+    const rounds = Number(rowEl?.getAttribute('data-chat-rounds') || 0) || 0;
+    setHiddenFor(mode, key, !input.checked, rounds);
     if (rowEl) {
       rowEl.setAttribute('data-hidden', input.checked ? '0' : '1');
       const stateEl = rowEl.querySelector('[data-state]') as HTMLElement | null;
@@ -243,7 +250,8 @@ function bindShell(doc: Document): void {
     applyKeywordFilter(doc);
   });
   doc.getElementById('aus-chat-manage-reset')?.addEventListener('click', () => {
-    clearHiddenFor(mode);
+    // 「全部显示」：连默认会藏的（≤ 5 轮）也一起记成显式显示，点一次就真的全出来
+    revealAllFor(mode, rows.map((row) => ({ key: chatVisibilityKey(row.chatId), rounds: row.count })));
     paintList(doc);
   });
   doc.getElementById('aus-chat-manage-hide-all')?.addEventListener('click', () => {

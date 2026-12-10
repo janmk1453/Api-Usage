@@ -142,16 +142,18 @@ function balanceNum(): number | null {
   return total;
 }
 
-function getRecordedChatsForForecast(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string }> {
-  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number }>();
+function getRecordedChatsForForecast(list: any[]): Array<{ chatId: string | null; chatName: string | null; displayName: string; count: number }> {
+  // count = 该对话的用量记录条数，供「轮数 ≤ 5 默认隐藏」判断（与按对话统计同口径）
+  const map = new Map<string, { chatId: string | null; chatName: string | null; lastSeen: number; count: number }>();
   for (const entry of list || []) {
     const chatId = (entry.chatId ?? null) as string | null;
     const chatName = (entry.chatName ?? null) as string | null;
     const key = chatId ?? '__null__';
     const timestamp = Number(entry?.timestamp) || 0;
-    if (!map.has(key)) map.set(key, { chatId, chatName, lastSeen: timestamp });
+    if (!map.has(key)) map.set(key, { chatId, chatName, lastSeen: timestamp, count: 1 });
     else {
       const current = map.get(key)!;
+      current.count += 1;
       if (timestamp >= current.lastSeen && chatName) current.chatName = chatName;
       if (timestamp > current.lastSeen) current.lastSeen = timestamp;
     }
@@ -164,7 +166,7 @@ function getRecordedChatsForForecast(list: any[]): Array<{ chatId: string | null
         if (value.chatId) display = value.chatId.length > 18 ? value.chatId.slice(0, 8) + '…' + value.chatId.slice(-4) : value.chatId;
         else display = '未分组/旧数据';
       }
-      return { chatId: value.chatId, chatName: value.chatName, displayName: display };
+      return { chatId: value.chatId, chatName: value.chatName, displayName: display, count: value.count };
     });
 }
 
