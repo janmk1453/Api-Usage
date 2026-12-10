@@ -22,13 +22,25 @@ var CHANGELOG = [
 		version: "r3.2.5",
 		buildNo: 7,
 		date: "2026-12-06",
-		sections: [{
-			kind: "feature",
-			items: ["自动匹配价格现在支持更多厂商"]
-		}, {
-			kind: "improve",
-			items: ["自动匹配的准确度"]
-		}]
+		sections: [
+			{
+				kind: "feature",
+				items: [
+					"自动匹配价格现在支持更多厂商，优化了匹配逻辑",
+					"图表支持全屏/横屏查看",
+					"TT酒馆中的WebDAV现在不再需要CORS代理",
+					"现在可以在对话框通过/use命令打开扩展面板"
+				]
+			},
+			{
+				kind: "improve",
+				items: ["钱包体验", "改进UI细节和功能体验"]
+			},
+			{
+				kind: "fix",
+				items: ["修复了一些已知问题"]
+			}
+		]
 	},
 	{
 		version: "r3.2.4",
