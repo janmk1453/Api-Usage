@@ -149,6 +149,9 @@
   --ds-radius-card: 14px;
   --ds-radius-pill: 999px;
   --ds-gap: 12px;
+  /* 卡片块间距唯一来源：概览 / 统计页的卡片之间、四小块网格的 gap 全取此值；
+     窄屏按断点收紧（容器查询与媒体查询成对），避免「小块之间 8px、卡片之间 12px」的错位 */
+  --aus-block-gap: 12px;
   --ds-shadow: 0 1px 8px rgba(0,0,0,0.45);
   background: var(--ds-bg);
   color: var(--ds-text);
@@ -504,10 +507,11 @@
   #aus-panel[data-mobile-nav="bottom"] #aus-main {
     padding-bottom: calc(var(--aus-bottomnav-h) + 12px + env(safe-area-inset-bottom)) !important;
   }
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: clamp(8px, 1.5cqi, 10px) !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: clamp(8px, 1.5cqi, 10px) !important; }
+  #aus-panel { --aus-block-gap: 10px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   /* 统计页三块：消费金额独占一行，API 请求次数与 Tokens 一行两列 */
-  #aus-stats-three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  #aus-stats-three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   #aus-stats-three > .ds-card { min-width: 0; }
   #aus-stats-three > .ds-card:first-child { grid-column: 1 / -1; }
   #aus-extra-charts, #aus-model-trends { grid-template-columns: minmax(0, 1fr) !important; }
@@ -524,14 +528,13 @@
   #aus-panel[data-mobile-nav="sidebar"] #aus-sidebar.is-open { width: 200px !important; min-width: 200px !important; max-width: 200px !important; }
 }
 /* 四宫格自适应列数：删硬断点，auto-fit 流体 */
+/* 间距由模板内联的 --aus-block-gap 提供（见下方断点覆盖），这里只管列数 */
 #aus-overview-four {
   display: grid;
-  gap: clamp(8px, 1.5cqi, 12px);
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 #aus-stats-four {
   display: grid;
-  gap: clamp(8px, 1.5cqi, 12px);
   grid-template-columns: repeat(4, 1fr);
 }
 /* 钱包收起态：单行卡片（方形标识 + 名称/副标题 + 五项指标 + 图标操作） */
@@ -1254,8 +1257,9 @@
   [id^="aus-extra-x-drop-"],
   [id^="aus-modeltrends-x-drop-"] { z-index: 50 !important; }
   /* 网格：用量概览 8 块保持 2 列，统计 4 块保持 2 列，其余竖排 */
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  #aus-panel { --aus-block-gap: 10px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   [data-view="overview"] > div:first-child { grid-template-columns: 1fr !important; }
   [data-view="overview"] > div:nth-child(2) { grid-template-columns: 1fr !important; }
   [data-view="stats"] > div:nth-child(2) { grid-template-columns: 1fr !important; }
@@ -1332,11 +1336,15 @@
   [data-extension="api-usage-stat"] .ds-card-val { word-break: break-all !important; }
 }
 @media (max-width: 480px) {
-  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  #aus-panel { --aus-block-gap: 8px; }
+  #aus-overview-four { grid-template-columns: repeat(2, 1fr) !important; }
   #aus-overview-four .ds-card { padding: 10px 12px !important; }
-  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  #aus-stats-four { grid-template-columns: repeat(2, 1fr) !important; }
   #aus-stats-four .ds-card { padding: 10px 12px !important; }
   #aus-main { padding: 10px !important; }
+}
+@container ausbody (max-width: 480px) {
+  #aus-panel { --aus-block-gap: 8px; }
 }
 @media (min-width: 761px) {
   #aus-mobile-header { display:none !important; }

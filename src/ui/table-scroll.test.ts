@@ -42,8 +42,8 @@ describe('宽表横滑：标题行留在卡片内，滚动只发生在表体容�
   });
 
   it('卡片不再自己横滑：开标签没有内联 overflow:auto', () => {
-    expect(panel).toContain('id="aus-chat-summary-overview" class="ds-card" style="margin-top:12px;"');
-    expect(panel).toContain('id="aus-model-summary" class="ds-card" style="margin-top:12px;"');
+    expect(panel).toContain('id="aus-chat-summary-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);"');
+    expect(panel).toContain('id="aus-model-summary" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);"');
     expect(panel).not.toMatch(/id="aus-chat-summary-overview" class="ds-card" style="[^"]*overflow/);
     expect(panel).not.toMatch(/id="aus-model-summary" class="ds-card" style="[^"]*overflow/);
     // 两个滚动容器都挂数据钩子，滚动条样式靠它命中

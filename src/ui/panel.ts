@@ -2045,16 +2045,16 @@ export function createPanel() {
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
         <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
           <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon('chevron-down', 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;overflow:auto;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               <div class="ds-card" id="aus-overview-history"></div>
               <div class="ds-card" id="aus-overview-spend"></div>
             </div>
-            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:12px;width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
+            <div id="aus-overview-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-heatmap-card-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);width:100%;max-width:100%;overflow:hidden;box-sizing:border-box;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">Token 使用量热力图</div>
                 <div id="aus-heatmap-legend-overview" style="display:flex;align-items:center;gap:3px;font-size:var(--aus-fs-sm);color:var(--ds-text-3);"></div>
@@ -2070,7 +2070,7 @@ export function createPanel() {
                 <span style="color:var(--ds-text-2);">悬停查看日期</span>
               </div>
             </div>
-            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:12px;">
+            <div id="aus-chat-summary-overview" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">按对话统计</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -2139,13 +2139,13 @@ export function createPanel() {
               </div>
               <div id="aus-stats-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon('refresh', 14)}<span>重置筛选</span></div>
             </div>
-            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div id="aus-stats-three" style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--aus-block-gap, 12px);">
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">消费金额</div><div id="aus-stats-cost" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">¥0.00 CNY</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">API 请求次数</div><div id="aus-stats-req" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
               <div class="ds-card"><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);">Tokens</div><div id="aus-stats-tok" style="font-size:22px;font-weight:700;color:var(--ds-text);margin-top:6px;">0</div></div>
             </div>
-            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;"></div>
-            <div id="aus-model-summary" class="ds-card" style="margin-top:12px;">
+            <div id="aus-stats-four" style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);"></div>
+            <div id="aus-model-summary" class="ds-card" style="margin-top:var(--aus-block-gap, 12px);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                 <div style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">模型汇总</div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -2160,13 +2160,13 @@ export function createPanel() {
                 </table>
               </div>
             </div>
-            <div style="margin-top:12px;">
+            <div style="margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: '自定义图表', chartId: 'aus-stats-chart', height: 300, pills: [
                 { key: 'Y', btnId: 'aus-chart-y-btn', labelId: 'aus-chart-y-label', dropId: 'aus-chart-y-dropdown', label: '5 项' },
                 { key: 'X', btnId: 'aus-chart-x-btn', labelId: 'aus-chart-x-label', dropId: 'aus-chart-x-dropdown', label: '轮次' },
               ] })}
             </div>
-            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;">
+            <div id="aus-extra-charts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: 'Token 趋势', chartId: 'aus-chart-token', pills: [
                 { key: 'Y', btnId: 'aus-extra-y-btn-token', labelId: 'aus-extra-y-label-token', dropId: 'aus-extra-y-drop-token', label: '3 项' },
                 { key: 'X', btnId: 'aus-extra-x-btn-token', labelId: 'aus-extra-x-label-token', dropId: 'aus-extra-x-drop-token', label: '轮次' },
@@ -2188,7 +2188,7 @@ export function createPanel() {
                 { key: '口径', btnId: 'aus-pie-toggle', labelId: 'aus-pie-toggle-val', dropId: '', label: 'Token', dropdown: false },
               ] })}
             </div>
-            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;">
+            <div id="aus-model-trends" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
               ${chartCardHTML({ title: '模型 Token 趋势', chartId: 'aus-chart-model-token', pills: [
                 { key: 'X', btnId: 'aus-modeltrends-x-btn-token', labelId: 'aus-modeltrends-x-label-token', dropId: 'aus-modeltrends-x-drop-token', label: '每日' },
               ] })}
