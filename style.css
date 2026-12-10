@@ -3848,8 +3848,13 @@
   padding: 9px 12px; border: 0; background: transparent;
   color: var(--ds-text); font-family: inherit; font-size: var(--aus-fs-base);
   text-align: left; cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.aus-changelog-head:hover { background: var(--ds-card-hover); }
+/* 触屏点一下之后 :hover 会一直粘在表头上（变成灰底不再恢复），只在真能悬停的设备上给反馈 */
+@media (hover: hover) {
+  .aus-changelog-head:hover { background: var(--ds-card-hover); }
+}
 .aus-changelog-head:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: -2px; }
 .aus-changelog-version {
   flex-shrink: 0; padding: 1px 10px; border-radius: 999px;
@@ -3879,7 +3884,9 @@
   transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .aus-changelog-entry[data-open="1"] .aus-changelog-caret { transform: rotate(180deg); }
-.aus-changelog-head:hover .aus-changelog-caret { color: var(--ds-text-2); }
+@media (hover: hover) {
+  .aus-changelog-head:hover .aus-changelog-caret { color: var(--ds-text-2); }
+}
 /* 各版本条目的收展与公告块同法：grid 行高 0fr↔1fr + 内距 + 透明度一起过渡，
    收起后条目只剩表头；clip 负责裁切，左右内距留在 body 上，避免文字宽度跳动。 */
 .aus-changelog-body {
@@ -4158,6 +4165,8 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .aus-an-card-head:focus-visible { outline: 2px solid var(--ds-orange); outline-offset: 2px; border-radius: 6px; }
@@ -4173,7 +4182,9 @@
   transition: transform 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .aus-an-card-head[aria-expanded="true"] .aus-an-card-caret { transform: rotate(180deg); }
-.aus-an-card-head:hover .aus-an-card-caret { color: var(--ds-text-2); }
+@media (hover: hover) {
+  .aus-an-card-head:hover .aus-an-card-caret { color: var(--ds-text-2); }
+}
 
 /* 块内属二级面板：必须自带白底（卡片本身是灰面）；公告可能很长，限高后内部滚动。
    展开收起用 grid-template-rows 0fr↔1fr 过渡——改 display 就没有过渡起点，会直接跳变；

@@ -105,4 +105,11 @@ describe('更新日志块：条目收展动画', () => {
     expect(stripComments(changelogSrc)).toContain("entry.setAttribute('data-open', open ? '0' : '1');");
     expect(stripComments(changelogSrc)).not.toContain("body.style.display = open ? 'none' : 'grid';");
   });
+
+  it('触屏点完不会卡在悬停灰底：hover 只在能悬停的设备上生效', () => {
+    expect(cssSrc).toMatch(/@media \(hover: hover\) \{\n  \.aus-changelog-head:hover \{ background: var\(--ds-card-hover\); \}/);
+    expect(cssSrc).toMatch(/@media \(hover: hover\) \{\n  \.aus-an-card-head:hover \.aus-an-card-caret \{/);
+    expect(cssSrc).not.toMatch(/\n\.aus-changelog-head:hover \{/);
+    expect(cssSrc).toMatch(/\.aus-changelog-head \{[^}]*-webkit-tap-highlight-color: transparent;/);
+  });
 });
