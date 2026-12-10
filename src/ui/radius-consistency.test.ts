@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest';
 import cssSrc from '../../style.css?raw';
 import panelSrc from './panel.ts?raw';
 import overviewSrc from './overview.ts?raw';
+import statsSrc from './stats-view.ts?raw';
 
 function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -19,6 +20,7 @@ function stripComments(src: string): string {
 
 const panelCode = stripComments(panelSrc);
 const overviewCode = stripComments(overviewSrc);
+const statsCode = stripComments(statsSrc);
 
 /** 取模板里某个 class 的第一个按钮标签的 style 属性 */
 function buttonStyle(className: string): string {
@@ -78,15 +80,21 @@ describe('旧 / 新 / 详情：与按钮族同一胶囊圆角', () => {
 })
 
 describe('纯图标按钮：方角，不做正圆', () => {
-  it('四小块「切换指标」按钮是 8px 方角，不是 999px 胶囊', () => {
-    const idx = overviewCode.indexOf('<button id="aus-four-btn-');
-    expect(idx).toBeGreaterThan(-1);
-    const tag = overviewCode.slice(idx, overviewCode.indexOf('</button>', idx));
-    const m = /style="([^"]*)"/.exec(tag);
-    const style = m ? m[1] : '';
-    expect(style).toContain('border-radius:8px');
-    expect(style).not.toContain('border-radius:999px');
-  });
+  // 概览与统计页各有一套「四小块换指标」按钮，同一副模板，必须同一口径
+  for (const [page, code, idPrefix] of [
+    ['概览', overviewCode, '<button id="aus-four-btn-'],
+    ['统计', statsCode, '<button id="aus-stats-four-btn-'],
+  ] as const) {
+    it(page + '页「切换指标」按钮是 8px 方角，不是 999px 胶囊', () => {
+      const idx = code.indexOf(idPrefix);
+      expect(idx).toBeGreaterThan(-1);
+      const tag = code.slice(idx, code.indexOf('</button>', idx));
+      const m = /style="([^"]*)"/.exec(tag);
+      const style = m ? m[1] : '';
+      expect(style).toContain('border-radius:8px');
+      expect(style).not.toContain('border-radius:999px');
+    });
+  }
 
   it('图表全屏图标按钮守同一口径（8px + min-height:0 防触屏撑成正方形）', () => {
     const idx = cssSrc.indexOf('#aus-panel .aus-chart-expand {');
