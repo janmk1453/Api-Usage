@@ -1,20 +1,24 @@
 /**
- * 历史记录列表卡片与「旧 / 新 / 详情」按钮的圆角必须取全局变量，不许写死。
+ * 面板圆角契约：卡片 14px、按钮 999px 胶囊、纯图标按钮 8px 方角，谁都不许写死别的值。
  *
- * 2026-12-10 用户反馈：这两处和扩展其余部分对不上。查证后的口径是——
- * 列表卡平铺在内容区，与概览 / 统计 / 请求日志卡片同为页面级卡片，用 --ds-radius-card（14px）；
- * 「旧 / 新 / 详情」属于按钮族，与分页、请求日志链接、余额查询按钮一样用 --ds-radius-pill（999px）。
- * 历史实物：列表卡写死 10px（那是 14px 卡片内层二级块的值），三按钮写死 6px（那是标签的值）。
+ * 2026-12-10 两起用户反馈落在这里：
+ * ① 历史记录列表卡与「旧 / 新 / 详情」对不上——列表卡平铺在内容区，属页面级卡片（--ds-radius-card，14px）；
+ *    三个按钮属按钮族（--ds-radius-pill，999px）。历史实物是 10px 与 6px（那是「卡内二级块」与「标签」的值）。
+ * ② 概览四小块「切换指标」按钮在手机上变成正圆——999px 撞上触屏 #aus-panel button { min-height:30px }，
+ *    30 宽 30 高就成圆了。扩展里纯图标按钮的惯例是 8px 方角（图表全屏按钮 28×28/8px、移动端返回 32×32/8px），
+ *    所以改成 8px；以后别给方形图标按钮套胶囊圆角。
  */
 import { describe, it, expect } from 'vitest';
 import cssSrc from '../../style.css?raw';
 import panelSrc from './panel.ts?raw';
+import overviewSrc from './overview.ts?raw';
 
 function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 const panelCode = stripComments(panelSrc);
+const overviewCode = stripComments(overviewSrc);
 
 /** 取模板里某个 class 的第一个按钮标签的 style 属性 */
 function buttonStyle(className: string): string {
@@ -70,5 +74,26 @@ describe('旧 / 新 / 详情：与按钮族同一胶囊圆角', () => {
       expect(idx).toBeGreaterThan(-1);
       expect(panelCode.slice(idx, idx + 260)).toContain('border-radius:999px');
     }
+  });
+})
+
+describe('纯图标按钮：方角，不做正圆', () => {
+  it('四小块「切换指标」按钮是 8px 方角，不是 999px 胶囊', () => {
+    const idx = overviewCode.indexOf('<button id="aus-four-btn-');
+    expect(idx).toBeGreaterThan(-1);
+    const tag = overviewCode.slice(idx, overviewCode.indexOf('</button>', idx));
+    const m = /style="([^"]*)"/.exec(tag);
+    const style = m ? m[1] : '';
+    expect(style).toContain('border-radius:8px');
+    expect(style).not.toContain('border-radius:999px');
+  });
+
+  it('图表全屏图标按钮守同一口径（8px + min-height:0 防触屏撑成正方形）', () => {
+    const idx = cssSrc.indexOf('#aus-panel .aus-chart-expand {');
+    expect(idx).toBeGreaterThan(-1);
+    const seg = cssSrc.slice(idx, idx + 400);
+    expect(seg).toContain('border-radius: 8px');
+    expect(seg).toContain('min-height: 0');
+    expect(seg).toContain('width: 28px');
   });
 })
