@@ -4,7 +4,7 @@
 
 ## 职责
 
-- `scripts/verify-ci.mjs`：版本单源（`manifest.json#version` / `build_no`）、`manifest.json` 的 `js/css/i18n` 路径、从入口出发的 import 引用链、`dist/` 孤立产物检测。任何一项失败即 `exit 1`。
+- `scripts/verify-ci.mjs`：版本单源（`manifest.json#version` / `build_no`）、`manifest.json` 的 `js/css/i18n` 路径、从入口出发的 import 引用链、`dist/` 孤立产物检测，以及 `dist/` 产物是否都已进入 git（本地构建后忘提交的新分包在用户端 404）。任何一项失败即 `exit 1`。
 - `scripts/preview-package.mjs`：`git archive` 打包含 `dist/index.js`、`style.css`、`manifest.json`、`README.md`、`LICENSE` 等允许文件，校验清单 / 入口 / 引用链 / 结构并输出 SHA-256；允许文件清单集中在 `fixedFiles` 与后缀正则，新增产物类型必须同步。
 - `scripts/preview-notes.mjs`：按提交区间生成 `preview-<12位哈希>` 的说明与链接，不复用 / 不移动既有标签。
 - 调用方式：`node scripts/preview-package.mjs <输出目录> HEAD`、`node scripts/preview-notes.mjs <输出文件> HEAD`。
