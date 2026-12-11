@@ -87,13 +87,32 @@ function applyTotalsFromStats(): void {
   state.rounds = next.rounds;
 }
 
+/**
+ * 按 timestamp 倒序把一条记录插进内存列表（statsRows 或 state.history 镜像）。
+ * 新写入的记录不一定是最新的——Agent Run 的 timestamp 取 run 的 createdAt，可能比现有记录都早；
+ * 无条件 unshift 会把它顶到历史页第一条，这里二分找到它真正该在的位置。
+ */
+function insertByTimestampDesc(list: any[], entry: any): void {
+  const ts = Number(entry?.timestamp) || 0;
+  if (!list.length || ts <= (Number(list[list.length - 1]?.timestamp) || 0)) { list.push(entry); return; }
+  if (ts >= (Number(list[0]?.timestamp) || 0)) { list.unshift(entry); return; }
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((Number(list[mid]?.timestamp) || 0) > ts) lo = mid + 1;
+    else hi = mid;
+  }
+  list.splice(lo, 0, entry);
+}
+
 /** 把单条记录同步进 stats 内存与 v2 库；调用方负责 state.history / 聚合字段 */
 function syncEntryToStore(entry: any): void {
   if (historyEngine !== 'v2' || !entry || !entry.id) return;
   const row = toStatsRow(entry);
   const index = statsRows.findIndex((item) => item.id === entry.id);
   if (index >= 0) statsRows[index] = row;
-  else statsRows.unshift(row);
+  else insertByTimestampDesc(statsRows, row);
   statsById.set(entry.id, row);
   enqueueHistoryWrite(() => historyStore.putEntries([entry], [row]).catch(notifyStorageFailure));
 }
@@ -1965,7 +1984,7 @@ export const repository = {
     applyEntryMeta(entry, meta);
     log.debug('addEntry 即将写入', { model: entry.model, total: entry.total_tokens, usageSource: entry.usageSource || 'upstream' });
     entry.id = makeHistoryId(entry);
-    state.history.unshift(entry);
+    insertByTimestampDesc(state.history, entry);
     state.total_tokens += total; state.total_cost += lu.cost; state.input_tokens += hit + miss; state.output_tokens += comp;
     state.cache_hit_tokens += hit; state.cache_miss_tokens += miss; state.input_cost += lu.input_cost; state.output_cost += lu.output_cost;
     if (isDeepSeekOfficialModel(model)) state.rounds += 1;
@@ -2170,7 +2189,7 @@ export const repository = {
       agentTimingSource: 'events',
     };
 
-    state.history.unshift(entry);
+    insertByTimestampDesc(state.history, entry);
     state.total_tokens += total;
     state.total_cost += entry.cost;
     state.input_tokens += hit + miss;
