@@ -47,6 +47,19 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'r3.2.6',
+    buildNo: 8,
+    date: '2026-12-11',
+    sections: [
+      {
+        kind: 'feature',
+        items: [
+          '重构数据库相关逻辑，大幅优化大量历史记录时的性能，当前测试目标为10万条内无严重卡顿',
+        ],
+      },
+    ],
+  },
+  {
     version: 'r3.2.5',
     buildNo: 7,
     date: '2026-12-06',
