@@ -1,26 +1,32 @@
 import { state } from '../store/index';
 import { repository } from '../data/repository';
-import { calcCost, isDeepSeekOfficialModel } from './pricing';
+import { calcCost } from './pricing';
 
-export function generateDebugBatch() {
-  const s: any = state;
+/**
+ * 调试模式：生成一批模拟记录。
+ *
+ * v2 存储下 `state.history` 只是最近 200 条的旧版降级镜像，直接往里 unshift 会被镜像裁剪，
+ * 也会被随后的整库重算覆盖——「点了生成却看不到数据」就是这么来的。
+ * 所以这里只负责造数据，落库、统计投影与聚合一律交给 repository.addEntriesBatch。
+ */
+export async function generateDebugBatch(): Promise<number> {
   const startStr = (state.settings as any).debugDateStart;
   const endStr = (state.settings as any).debugDateEnd;
-  if (!startStr || !endStr) return alert('请设置起始与结束日期');
+  if (!startStr || !endStr) { alert('请设置起始与结束日期'); return 0; }
   const startDate = new Date(startStr + 'T00:00:00');
   const endDate = new Date(endStr + 'T00:00:00');
-  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) return alert('日期范围无效');
-  const count = (state.settings as any).debugBatchCount || 30;
-  const model = (state.settings as any).debugModel || 'deepseek-v4-flash';
-  const hit = (state.settings as any).debugHit || 10000;
-  const miss = (state.settings as any).debugMiss || 5000;
-  const output = (state.settings as any).debugOutput || 2000;
+  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) { alert('日期范围无效'); return 0; }
+  const count = Math.max(1, Number((state.settings as any).debugBatchCount) || 30);
+  const model = (state.settings as any).debugModel || 'deepseek-flash';
+  const hit = Number((state.settings as any).debugHit) || 10000;
+  const miss = Number((state.settings as any).debugMiss) || 5000;
+  const output = Number((state.settings as any).debugOutput) || 2000;
   const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
   const perDay = Math.ceil(count / totalDays);
-  let generated = 0;
-  for (let d = 0; d < totalDays && generated < count; d++) {
+  const list: any[] = [];
+  for (let d = 0; d < totalDays && list.length < count; d++) {
     const curDate = new Date(startDate); curDate.setDate(startDate.getDate() + d);
-    for (let i = 0; i < perDay && generated < count; i++) {
+    for (let i = 0; i < perDay && list.length < count; i++) {
       const rv = (base: number) => Math.round(base * (0.3 + Math.random() * 1.4));
       const h = rv(hit), m = rv(miss), o = rv(output);
       const total = h + m + o;
@@ -28,17 +34,18 @@ export function generateDebugBatch() {
       const dur = Math.floor(Math.random()*5000)+500;
       const ttft = Math.floor(Math.random()*1000)+100;
       const c = calcCost({ timestamp: ts.getTime(), model, prompt_cache_hit_tokens: h, prompt_cache_miss_tokens: m, completion_tokens: o }, state.settings as any) as any;
-      state.total_tokens += total; state.total_cost += c.total; state.input_tokens += h+m; state.output_tokens += o;
-      state.cache_hit_tokens += h; state.cache_miss_tokens += m; state.input_cost += c.input; state.output_cost += c.output;
-      if (isDeepSeekOfficialModel(model)) state.rounds += 1;
       const isTrunc = Math.random() < 0.08;
       const fr = isTrunc ? 'length' : 'stop';
-      state.history.unshift({ timestamp: ts.getTime(), model, prompt_tokens: h+m, cache_hit_tokens: h, cache_miss_tokens: m, completion_tokens: o, total_tokens: total, input_cost: c.input, output_cost: c.output, cost: c.total, cache_hit_rate: (h+m)>0?h/(h+m)*100:0, priceType: c.priceType, raw_usage: {prompt_cache_hit_tokens:h,prompt_cache_miss_tokens:m,completion_tokens:o,total_tokens:total, __finish_reason: fr}, messages: [], duration: dur, ttft, thinkTime: 300, thinkTokens: Math.floor(o*0.2), tokenRate: Math.round(o/(dur-ttft)*1000), fullRequest: null, fullResponse: null, finishReason: fr, isTruncated: isTrunc, _debug: true } as any);
-      generated++;
+      list.push({ timestamp: ts.getTime(), model, prompt_tokens: h+m, cache_hit_tokens: h, cache_miss_tokens: m, completion_tokens: o, total_tokens: total, input_cost: c.input, output_cost: c.output, cost: c.total, cache_hit_rate: (h+m)>0?h/(h+m)*100:0, priceType: c.priceType, raw_usage: {prompt_cache_hit_tokens:h,prompt_cache_miss_tokens:m,completion_tokens:o,total_tokens:total, __finish_reason: fr}, messages: [], duration: dur, ttft, thinkTime: 300, thinkTokens: Math.floor(o*0.2), tokenRate: Math.round(o / Math.max(1, dur - ttft) * 1000), fullRequest: null, fullResponse: null, finishReason: fr, isTruncated: isTrunc, _debug: true });
     }
   }
-  state.history.sort((a: any, b: any) => b.timestamp - a.timestamp);
-  void repository.recalcAll();
-  try { (globalThis as any).ApiUsageStat?.refreshUI?.(); } catch {}
-  alert('已生成 ' + generated + ' 条模拟数据');
+  try {
+    const written = await repository.addEntriesBatch(list);
+    try { (globalThis as any).ApiUsageStat?.refreshUI?.(); } catch {}
+    alert('已生成 ' + written + ' 条模拟数据');
+    return written;
+  } catch (error) {
+    alert('生成模拟数据失败：' + (error instanceof Error ? error.message : String(error)));
+    return 0;
+  }
 }

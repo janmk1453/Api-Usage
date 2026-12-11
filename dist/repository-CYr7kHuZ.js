@@ -1,11 +1,9 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { i as state, o as defaultSettings, r as getSelectedSave, s as mobileDeviceHint } from "./store-NBl_hgTZ.js";
-import { a as HIDDEN_PRICING_MODELS, c as PRICE_HISTORY, l as PRICING, r as DEFAULT_PEAK_HOURS, s as MAX_HISTORY, t as DEFAULT_CONTEXT_LIMIT } from "./pricing-Bc-qEvy8.js";
+import { d as defaultSettings, f as mobileDeviceHint, l as getSelectedSave, o as getWalletExchangeRate, u as state } from "./currency-4qhla6bf.js";
+import { C as DEFAULT_PEAK_HOURS, D as MAX_HISTORY, O as PRICE_HISTORY, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, f as getExtensionSettings, h as loadHot, k as PRICING, m as loadHistoryCold, o as clearHistoryCold, r as appendHistoryCold, u as getAllHistory, v as saveHistoryCold, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-Bnhe42XK.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { a as deleteDetail, r as clearDetailStore } from "./detail-store-CqNNEAWB.js";
-import { _ as saveExtensionSettings, b as historyRecordKey, f as getExtensionSettings, h as loadHot, m as loadHistoryCold, o as clearHistoryCold, r as appendHistoryCold, u as getAllHistory, v as saveHistoryCold, y as saveHot } from "./persistence-BmzJp2Zz.js";
+import { a as deleteDetail, r as clearDetailStore } from "./detail-store-whGOHIql.js";
 import { a as isUnsafeKey, c as localDay$1, i as isPeakHour$1, n as isChinaHoliday, o as isValidDayKey, r as isExtraOffDay, s as isWeekendDay } from "./date-Dsu8hrMO.js";
-import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
 import { n as emit, t as DataEvents } from "./events-BD2MbRMW.js";
 import { _ as readAllRecords, c as getAllStatsRows, d as getRecord, f as getRecordsByAgentRunId, g as putEntries, h as isHistoryStoreAvailable, i as clearAllRecords, l as getMeta, m as getRecordsByTimestamp, o as countRecords, p as getRecordsByIds, s as deleteByIds, u as getRecentRecords, v as setMeta } from "./history-store-BiDJ5qRP.js";
 //#region src/types/wallet.ts
@@ -3649,7 +3647,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-C37FIvre.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-C7Q9yx0v.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;
@@ -4357,6 +4355,116 @@ var repository = {
 		if (next.settings) emit(DataEvents.SETTINGS_CHANGED);
 		if (next.wallets !== void 0 || next.walletIgnored !== void 0) emit(DataEvents.SETTINGS_CHANGED);
 		if (next.balance !== void 0 || next.customBalance !== void 0) emit(DataEvents.BALANCE_CHANGED);
+	},
+	/**
+	* 批量写入完整记录（导入、调试模拟数据等一次性写入多条的场景）。
+	* v2：按 HISTORY_BATCH_SIZE 分批写 records + stats，写后重算聚合与 200 条镜像；
+	* legacy：并入热区，超出 MAX_HISTORY 的部分溢出到冷库后重算聚合。
+	* 不触发钱包创建与余额扣减，也不做 5 秒窗口去重——调用方负责记录内容。
+	*/
+	async addEntriesBatch(entries) {
+		const list = (Array.isArray(entries) ? entries : []).filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry) && Number.isFinite(Number(entry.timestamp)));
+		if (!list.length) return 0;
+		if (historyEngine === "v2") {
+			const used = new Set(statsRows.map((row) => String(row?.id || "")).filter(Boolean));
+			const normalized = [];
+			const rows = [];
+			for (const entry of list) {
+				const copy = { ...entry };
+				for (const key of Object.keys(copy)) if (isUnsafeKey(key)) delete copy[key];
+				copy.id = ensureHistoryId(copy, used);
+				normalized.push(copy);
+				rows.push(toStatsRow(copy));
+			}
+			for (let offset = 0; offset < normalized.length; offset += 500) {
+				const chunk = normalized.slice(offset, offset + 500);
+				await putEntries(chunk, chunk.map(toStatsRow));
+			}
+			applyStatsRows(statsRows.concat(rows));
+			applyTotalsFromStats();
+			state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+			persist();
+			emit(DataEvents.UPDATED);
+			return normalized.length;
+		}
+		state.history = list.concat(state.history || []);
+		state.history.sort((a, b) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0));
+		if (state.history.length > 2e3) {
+			const overflow = state.history.slice(MAX_HISTORY);
+			state.history = state.history.slice(0, MAX_HISTORY);
+			try {
+				await appendHistoryCold(overflow);
+			} catch (error) {
+				log.warn("批量写入溢出到冷历史失败", error);
+			}
+		}
+		await this.rebuildAggregates();
+		persist();
+		emit(DataEvents.UPDATED);
+		return list.length;
+	},
+	/**
+	* 按条件删除完整记录（调试数据清理等）。
+	* v2 下谓词收到的是轻量投影行（不含 messages/fullRequest/fullResponse/raw_usage），
+	* legacy 下收到完整记录；两处只应判断 id、时间、模型、_debug 这类小字段。
+	*/
+	async deleteEntriesWhere(predicate) {
+		if (typeof predicate !== "function") return 0;
+		if (historyEngine === "v2") {
+			const ids = [];
+			for (const row of statsRows) {
+				let hit = false;
+				try {
+					hit = !!predicate(row);
+				} catch {
+					hit = false;
+				}
+				if (hit && row && row.id) ids.push(String(row.id));
+			}
+			if (!ids.length) return 0;
+			if (ids.length === statsRows.length) {
+				await clearAllRecords();
+				removeStatsIds(ids);
+				applyTotalsFromStats();
+				state.history = [];
+				clearDetailStore().catch(() => {});
+				persist();
+				emit(DataEvents.UPDATED);
+				return ids.length;
+			}
+			try {
+				const records = await getRecordsByIds(ids);
+				for (const record of records) if (record.detailKey) deleteDetail(record.detailKey).catch(() => {});
+			} catch {}
+			await deleteByIds(ids);
+			removeStatsIds(ids);
+			applyTotalsFromStats();
+			state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+			persist();
+			emit(DataEvents.UPDATED);
+			return ids.length;
+		}
+		const all = await getAllHistory();
+		const remains = (all || []).filter((entry) => {
+			try {
+				return !predicate(entry);
+			} catch {
+				return true;
+			}
+		});
+		const removed = Math.max(0, (all || []).length - remains.length);
+		if (!removed) return 0;
+		for (const entry of all || []) {
+			if (remains.indexOf(entry) !== -1) continue;
+			const key = entry?.detailKey;
+			if (key) deleteDetail(key).catch(() => {});
+		}
+		await this.replaceAll({ history: remains }, { clearCold: true });
+		await this.recalcAll();
+		await rebuildAggregates();
+		persist();
+		emit(DataEvents.UPDATED);
+		return removed;
 	},
 	pruneZeroEntries() {
 		if (historyEngine === "v2") {

@@ -1,18 +1,16 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { i as state } from "./store-NBl_hgTZ.js";
-import { a as HIDDEN_PRICING_MODELS, l as PRICING, p as WEBDAV_SYNC_FILE, r as DEFAULT_PEAK_HOURS } from "./pricing-Bc-qEvy8.js";
+import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./currency-4qhla6bf.js";
+import { C as DEFAULT_PEAK_HOURS, M as WEBDAV_SYNC_FILE, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-Bnhe42XK.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { o as detailStorageStats } from "./detail-store-CqNNEAWB.js";
-import { _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, p as isMigrationBackupKey, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost, x as isDeepSeekOfficialModel } from "./repository-CDoWI0As.js";
+import { o as detailStorageStats } from "./detail-store-whGOHIql.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-CYr7kHuZ.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
-import { a as getDisplayCurrency, r as fetchLiveRate } from "./currency-WNr8ECMS.js";
 import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
-import { r as recalcAllCosts } from "./interception-5KUMJ1hW.js";
-import { i as saveApiKey } from "./balance-DLHeqJ0a.js";
+import { r as recalcAllCosts } from "./interception-Ddy11YnQ.js";
+import { i as saveApiKey } from "./balance-z_u1MOOi.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-C37FIvre.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-C7Q9yx0v.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -1221,25 +1219,38 @@ function bindStorageUsageCard(doc) {
 }
 //#endregion
 //#region src/services/debug.ts
-function generateDebugBatch() {
+/**
+* 调试模式：生成一批模拟记录。
+*
+* v2 存储下 `state.history` 只是最近 200 条的旧版降级镜像，直接往里 unshift 会被镜像裁剪，
+* 也会被随后的整库重算覆盖——「点了生成却看不到数据」就是这么来的。
+* 所以这里只负责造数据，落库、统计投影与聚合一律交给 repository.addEntriesBatch。
+*/
+async function generateDebugBatch() {
 	const startStr = state.settings.debugDateStart;
 	const endStr = state.settings.debugDateEnd;
-	if (!startStr || !endStr) return alert("请设置起始与结束日期");
+	if (!startStr || !endStr) {
+		alert("请设置起始与结束日期");
+		return 0;
+	}
 	const startDate = /* @__PURE__ */ new Date(startStr + "T00:00:00");
 	const endDate = /* @__PURE__ */ new Date(endStr + "T00:00:00");
-	if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) return alert("日期范围无效");
-	const count = state.settings.debugBatchCount || 30;
-	const model = state.settings.debugModel || "deepseek-v4-flash";
-	const hit = state.settings.debugHit || 1e4;
-	const miss = state.settings.debugMiss || 5e3;
-	const output = state.settings.debugOutput || 2e3;
+	if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) {
+		alert("日期范围无效");
+		return 0;
+	}
+	const count = Math.max(1, Number(state.settings.debugBatchCount) || 30);
+	const model = state.settings.debugModel || "deepseek-flash";
+	const hit = Number(state.settings.debugHit) || 1e4;
+	const miss = Number(state.settings.debugMiss) || 5e3;
+	const output = Number(state.settings.debugOutput) || 2e3;
 	const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / 864e5) + 1;
 	const perDay = Math.ceil(count / totalDays);
-	let generated = 0;
-	for (let d = 0; d < totalDays && generated < count; d++) {
+	const list = [];
+	for (let d = 0; d < totalDays && list.length < count; d++) {
 		const curDate = new Date(startDate);
 		curDate.setDate(startDate.getDate() + d);
-		for (let i = 0; i < perDay && generated < count; i++) {
+		for (let i = 0; i < perDay && list.length < count; i++) {
 			const rv = (base) => Math.round(base * (.3 + Math.random() * 1.4));
 			const h = rv(hit), m = rv(miss), o = rv(output);
 			const total = h + m + o;
@@ -1254,18 +1265,9 @@ function generateDebugBatch() {
 				prompt_cache_miss_tokens: m,
 				completion_tokens: o
 			}, state.settings);
-			state.total_tokens += total;
-			state.total_cost += c.total;
-			state.input_tokens += h + m;
-			state.output_tokens += o;
-			state.cache_hit_tokens += h;
-			state.cache_miss_tokens += m;
-			state.input_cost += c.input;
-			state.output_cost += c.output;
-			if (isDeepSeekOfficialModel(model)) state.rounds += 1;
 			const isTrunc = Math.random() < .08;
 			const fr = isTrunc ? "length" : "stop";
-			state.history.unshift({
+			list.push({
 				timestamp: ts.getTime(),
 				model,
 				prompt_tokens: h + m,
@@ -1290,22 +1292,26 @@ function generateDebugBatch() {
 				ttft,
 				thinkTime: 300,
 				thinkTokens: Math.floor(o * .2),
-				tokenRate: Math.round(o / (dur - ttft) * 1e3),
+				tokenRate: Math.round(o / Math.max(1, dur - ttft) * 1e3),
 				fullRequest: null,
 				fullResponse: null,
 				finishReason: fr,
 				isTruncated: isTrunc,
 				_debug: true
 			});
-			generated++;
 		}
 	}
-	state.history.sort((a, b) => b.timestamp - a.timestamp);
-	repository.recalcAll();
 	try {
-		globalThis.ApiUsageStat?.refreshUI?.();
-	} catch {}
-	alert("已生成 " + generated + " 条模拟数据");
+		const written = await repository.addEntriesBatch(list);
+		try {
+			globalThis.ApiUsageStat?.refreshUI?.();
+		} catch {}
+		alert("已生成 " + written + " 条模拟数据");
+		return written;
+	} catch (error) {
+		alert("生成模拟数据失败：" + (error instanceof Error ? error.message : String(error)));
+		return 0;
+	}
 }
 //#endregion
 //#region src/ui/dropdown-close.ts
@@ -2626,7 +2632,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-DLHeqJ0a.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-z_u1MOOi.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2665,21 +2671,20 @@ function renderSettings(doc) {
 		state.settings.debugBatchCount = parseInt(e.target.value) || 1;
 		saveHot({ settings: state.settings });
 	};
-	doc.getElementById("aus-btn-debug-batch").onclick = () => generateDebugBatch();
+	doc.getElementById("aus-btn-debug-batch").onclick = () => {
+		generateDebugBatch();
+	};
 	try {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-CDoWI0As.js").then((n) => n.n);
-				const { state: st } = await import("./store-NBl_hgTZ.js").then((n) => n.a);
-				await repository.replaceAll({ history: (st.history || []).filter((h) => h._debug !== true) });
-				await repository.recalcAll();
-				await repository.rebuildAggregates();
+				const { repository } = await import("./repository-CYr7kHuZ.js").then((n) => n.n);
+				const removed = await repository.deleteEntriesWhere((entry) => entry?._debug === true);
 				try {
 					globalThis.ApiUsageStat?.refreshUI?.();
 				} catch {}
 				const el = doc.getElementById("aus-debug-status");
-				if (el) el.textContent = "已清除调试数据";
+				if (el) el.textContent = removed ? `已清除 ${removed} 条调试数据` : "没有可清除的调试数据";
 			} catch {}
 		};
 	} catch {}
@@ -2825,8 +2830,8 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-C37FIvre.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
-						import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+						import("./pricing-sync-C7Q9yx0v.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./currency-4qhla6bf.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};
 			});
@@ -2855,7 +2860,7 @@ function renderSettings(doc) {
 			state.settings.pricingSync.useLiveRate = liveEl.checked;
 			saveHot({ settings: state.settings });
 			try {
-				import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+				import("./currency-4qhla6bf.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 			} catch {}
 		};
 		const fetchBtn = doc.getElementById("aus-fetch-rate");

@@ -2436,6 +2436,112 @@ export const repository = {
     if (next.balance !== undefined || next.customBalance !== undefined) emit(DataEvents.BALANCE_CHANGED);
   },
 
+  /**
+   * 批量写入完整记录（导入、调试模拟数据等一次性写入多条的场景）。
+   * v2：按 HISTORY_BATCH_SIZE 分批写 records + stats，写后重算聚合与 200 条镜像；
+   * legacy：并入热区，超出 MAX_HISTORY 的部分溢出到冷库后重算聚合。
+   * 不触发钱包创建与余额扣减，也不做 5 秒窗口去重——调用方负责记录内容。
+   */
+  async addEntriesBatch(entries: any[]): Promise<number> {
+    const list = (Array.isArray(entries) ? entries : []).filter(
+      (entry) => entry && typeof entry === 'object' && !Array.isArray(entry) && Number.isFinite(Number(entry.timestamp)),
+    );
+    if (!list.length) return 0;
+    if (historyEngine === 'v2') {
+      const used = new Set<string>(statsRows.map((row: any) => String(row?.id || '')).filter(Boolean));
+      const normalized: any[] = [];
+      const rows: any[] = [];
+      for (const entry of list) {
+        const copy: any = { ...entry };
+        for (const key of Object.keys(copy)) if (isUnsafeKey(key)) delete copy[key];
+        copy.id = ensureHistoryId(copy, used);
+        normalized.push(copy);
+        rows.push(toStatsRow(copy));
+      }
+      for (let offset = 0; offset < normalized.length; offset += HISTORY_BATCH_SIZE) {
+        const chunk = normalized.slice(offset, offset + HISTORY_BATCH_SIZE);
+        await historyStore.putEntries(chunk, chunk.map(toStatsRow));
+      }
+      // 追加新行后仍保持「按时间倒序」：getAllHistoryLite() 直接把 statsRows 交给调用方，
+      // 不排序会让概览/统计页拿到乱序列表
+      applyStatsRows(statsRows.concat(rows));
+      applyTotalsFromStats();
+      state.history = await historyStore.getRecentRecords(HOT_MIRROR_KEEP);
+      persist();
+      emit(DataEvents.UPDATED);
+      return normalized.length;
+    }
+    state.history = list.concat(state.history || []) as any;
+    state.history.sort((a: any, b: any) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0));
+    if (state.history.length > MAX_HISTORY) {
+      const overflow = state.history.slice(MAX_HISTORY);
+      state.history = state.history.slice(0, MAX_HISTORY);
+      try { await appendHistoryCold(overflow); } catch (error) { log.warn('批量写入溢出到冷历史失败', error); }
+    }
+    await this.rebuildAggregates();
+    persist();
+    emit(DataEvents.UPDATED);
+    return list.length;
+  },
+
+  /**
+   * 按条件删除完整记录（调试数据清理等）。
+   * v2 下谓词收到的是轻量投影行（不含 messages/fullRequest/fullResponse/raw_usage），
+   * legacy 下收到完整记录；两处只应判断 id、时间、模型、_debug 这类小字段。
+   */
+  async deleteEntriesWhere(predicate: (entry: any) => boolean): Promise<number> {
+    if (typeof predicate !== 'function') return 0;
+    if (historyEngine === 'v2') {
+      const ids: string[] = [];
+      for (const row of statsRows) {
+        let hit = false;
+        try { hit = !!predicate(row); } catch { hit = false; }
+        if (hit && row && row.id) ids.push(String(row.id));
+      }
+      if (!ids.length) return 0;
+      if (ids.length === statsRows.length) {
+        await historyStore.clearAllRecords();
+        removeStatsIds(ids);
+        applyTotalsFromStats();
+        state.history = [];
+        clearDetailStore().catch(() => {});
+        persist();
+        emit(DataEvents.UPDATED);
+        return ids.length;
+      }
+      try {
+        const records = await historyStore.getRecordsByIds(ids);
+        for (const record of records) {
+          if ((record as any).detailKey) deleteDetail((record as any).detailKey).catch(() => {});
+        }
+      } catch {}
+      await historyStore.deleteByIds(ids);
+      removeStatsIds(ids);
+      applyTotalsFromStats();
+      state.history = await historyStore.getRecentRecords(HOT_MIRROR_KEEP);
+      persist();
+      emit(DataEvents.UPDATED);
+      return ids.length;
+    }
+    const all = await getAllHistory();
+    const remains = (all || []).filter((entry: any) => {
+      try { return !predicate(entry); } catch { return true; }
+    });
+    const removed = Math.max(0, (all || []).length - remains.length);
+    if (!removed) return 0;
+    for (const entry of all || []) {
+      if (remains.indexOf(entry) !== -1) continue;
+      const key = (entry as any)?.detailKey;
+      if (key) deleteDetail(key).catch(() => {});
+    }
+    await this.replaceAll({ history: remains } as any, { clearCold: true });
+    await this.recalcAll();
+    await rebuildAggregates();
+    persist();
+    emit(DataEvents.UPDATED);
+    return removed;
+  },
+
   pruneZeroEntries() {
     if (historyEngine === 'v2') {
       const doomed = statsRows.filter((h: any) => {

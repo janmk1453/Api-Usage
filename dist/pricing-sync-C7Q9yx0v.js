@@ -1,10 +1,8 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { i as state } from "./store-NBl_hgTZ.js";
-import { a as HIDDEN_PRICING_MODELS, d as PRICING_SYNC_SOURCE, l as PRICING, u as PRICING_SYNC_FALLBACK } from "./pricing-Bc-qEvy8.js";
+import { o as getWalletExchangeRate, u as state } from "./currency-4qhla6bf.js";
+import { A as PRICING_SYNC_FALLBACK, T as HIDDEN_PRICING_MODELS, j as PRICING_SYNC_SOURCE, k as PRICING, y as saveHot } from "./persistence-Bnhe42XK.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-CDoWI0As.js";
-import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
+import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-CYr7kHuZ.js";
 /** 已知同义模型名（仅做等价加分，不强绑）：归一化后仍不同但确为同一模型的写法 */
 var MODEL_ALIAS_HINTS = {
 	"qwen-max": ["qwen3-max", "qwen-max-latest"],
@@ -754,7 +752,7 @@ async function markLegacySyncedModels(opts) {
 			globalThis.ApiUsageStat?.refreshUI?.();
 		} catch {}
 		if (!opts?.skipRerender) try {
-			const { renderSettings } = await import("./settings-BBiDYrbs.js").then((n) => n.n);
+			const { renderSettings } = await import("./settings-jwMDsiW0.js").then((n) => n.n);
 			const doc = window.parent?.document ?? document;
 			if (doc?.getElementById("aus-settings")) renderSettings(doc);
 		} catch {}

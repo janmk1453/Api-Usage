@@ -1035,7 +1035,7 @@ function reconcilePending(now = Date.now()) {
 */
 async function hydrateLedgerFromHistory() {
 	try {
-		const all = await (await import("./persistence-BmzJp2Zz.js").then((n) => n.g)).getAllHistory();
+		const all = await (await import("./persistence-Bnhe42XK.js").then((n) => n.g)).getAllHistory();
 		if (!Array.isArray(all)) return settlements.length;
 		const seen = new Set(settlements.map((s) => s.id));
 		for (const e of all) {
