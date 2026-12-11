@@ -46,7 +46,7 @@
 
 ### 用量统计（`ui/stats-view.ts`）
 
-- **六维度**：时间（全部 / 今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月 / 自定义，自定义为直输日期两框、`max` 限今日、自动纠正起止倒置；「全部」= `2020-01-01~今日`）、**请求类型**、模型、对话、接入类型、API 密钥；筛选为 `time ∩ requestType ∩ model ∩ chat ∩ endpoint ∩ credential`，六胶囊互斥关闭、点外关闭。
+- **六维度**：时间（全部 / 今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月 / 自定义，自定义为直输日期两框、`max` 限今日、自动纠正起止倒置；「全部」= `2020-01-01~今日`；**记录数上限**：全量超过 1000 条时「全部」置灰不可选，自定义范围内超过 3000 条时拒绝应用并提示实际条数，已保存的超限选择在进入统计页时自动回落近 30 天，其余预设范围永不受限——统计页要一次性把全量喂给 17×5 图表与汇总表，超限会长时间占住主线程，判定与计数在 `ui/stats-range-limit.ts`）、**请求类型**、模型、对话、接入类型、API 密钥；筛选为 `time ∩ requestType ∩ model ∩ chat ∩ endpoint ∩ credential`，六胶囊互斥关闭、点外关闭。
 - **请求类型胶囊**（`#aus-type-btn` / `#aus-type-dropdown`，选项文案与 title 来自 `ui/request-type-filter.ts`）：全部 + 对话 / 扩展 / 脚本 / 中断 / 估算 / Agent，判定口径只由 `data/sample-quality.ts#requestTypeKeysOf` 提供（来源轴与状态轴并存、按「包含」命中）。选项是固定 6 项，不按记录联动、也不参与失效剔除；历史页同一份选项（`#aus-history-type-btn`）。接入类型优先联动密钥（切换接入后密钥重置为全部）；对话与密钥选项按 `lastSeen` 倒序。
 - **「当前对话」动态项**：对话胶囊在「全部」下方固定一枚，哨兵 `STATS_FILTER_CURRENT_CHAT = '__current_chat__'`（`src/data/computed.ts`）——过滤时现场解析 `getCurrentChatIdForStore()`、不缓存 chatId；不参与隐藏管理、不要求当前对话已有记录。历史页同一口径。
 - **重置筛选**：`#aus-stats-filter-reset` → `resetStatsFilters()`（六维回 `DEFAULT_RANGE` = 近 30 天 + 全部、关闭下拉、渲染后落盘）；历史页 `#aus-history-filter-reset`。两枚按钮 inline `background:transparent`，故其 hover/active 规则必须带 `!important`。 另：筛选行右侧的动作（重置筛选、历史页「请求日志」`#aus-history-log-btn`）与同排 5 枚筛选胶囊（`.aus-pill`）同一行，尺寸口径必须跟胶囊一致——桌面 `6px 11px` / `min-height 32px` / `--aus-fs-base`，≤760px `6px 10px` / `30px` / `--aus-fs-sm`。所以重置筛选的 padding 与字号只能写在 `style.css` 的 `.aus-filter-reset` 段（模板里写内联就不跟窄屏收），请求日志**不许**挂小号 `.aus-pill-sm`（曾是 `aus-pill aus-pill-sm`，被用户截图指出比其他按钮小一圈）；守门测试 `ui/panel-history-toolbar.test.ts`。

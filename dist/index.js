@@ -6116,6 +6116,39 @@ function requestTypeTitle(id) {
 	return BY_ID.get(id)?.title || "按请求类型筛选";
 }
 //#endregion
+//#region src/ui/stats-range-limit.ts
+/**
+* 统计页时间维度的记录数上限（单一来源）。
+*
+* 「全部」一次要把整份历史塞进 17 项 Y × 5 维度的图表与汇总表，记录一多就会在主线程上
+* 长时间占住；自定义范围同理。预设范围（今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月）
+* 天然有界，不设限制。
+*/
+var STATS_RANGE_ALL_LIMIT = 1e3;
+var STATS_RANGE_CUSTOM_LIMIT = 3e3;
+/** 与 filterStatsHistory 同口径：按本地日比较闭区间 [start, end] */
+function countEntriesInDayRange(entries, start, end) {
+	const from = start || "";
+	const to = end || "";
+	let count = 0;
+	for (const entry of entries || []) {
+		if (!entry) continue;
+		const day = localDay(Number(entry.timestamp) || 0);
+		if (from && day < from) continue;
+		if (to && day > to) continue;
+		count += 1;
+	}
+	return count;
+}
+/** 「全部」是否被禁用：总数超过上限（等于上限仍允许） */
+function allRangeBlocked(total) {
+	return Number(total) > STATS_RANGE_ALL_LIMIT;
+}
+/** 自定义范围是否被拒绝：范围内条数超过上限 */
+function customRangeBlocked(count) {
+	return Number(count) > STATS_RANGE_CUSTOM_LIMIT;
+}
+//#endregion
 //#region src/ui/stats-view.ts
 var DEFAULT_RANGE = "30d";
 var currentRange = DEFAULT_RANGE;
@@ -6322,6 +6355,21 @@ function updateRangeHighlight() {
 	const calWrap = doc.getElementById("aus-date-calendar");
 	if (calWrap) calWrap.style.display = currentRange === "custom" ? "block" : "none";
 }
+/**
+* 「全部」的记录数超过上限时禁用：灰字 + 禁止点击 + title 说明原因。
+* 只禁这一个选项，今天 / 昨天 / 近 7 天等预设始终可选。
+*/
+function paintRangeOptions(history) {
+	const el = getDoc$8().querySelector("#aus-range-dropdown [data-range=\"all\"]");
+	if (!el) return;
+	const total = (history || lastStatsHistory || []).length;
+	const blocked = allRangeBlocked(total);
+	el.setAttribute("data-range-disabled", blocked ? "1" : "0");
+	el.style.color = blocked ? "var(--ds-text-3)" : "var(--ds-text)";
+	el.style.cursor = blocked ? "not-allowed" : "pointer";
+	el.style.opacity = blocked ? "0.55" : "";
+	el.title = blocked ? `共 ${total} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限；请改用近 30 天等预设范围` : "";
+}
 function renderCalendar() {
 	const doc = getDoc$8();
 	const cal = doc.getElementById("aus-date-calendar");
@@ -6331,31 +6379,55 @@ function renderCalendar() {
 	const todayStr = localDay(Date.now());
 	if (!customStart) customStart = todayStr;
 	if (!customEnd) customEnd = todayStr;
+	const initialCount = lastStatsHistory.length ? countEntriesInDayRange(lastStatsHistory, customStart, customEnd) : 0;
 	cal.innerHTML = `<div style="padding:12px;min-width:260px;display:grid;gap:10px;">
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">开始日期</div><input type="date" id="aus-custom-start" value="${customStart}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">结束日期</div><input type="date" id="aus-custom-end" value="${customEnd}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <button id="aus-custom-apply" style="padding:8px 12px;border-radius:999px;background:var(--ds-black);color:var(--ds-black-text);border:none;font-size:var(--aus-fs-base);cursor:pointer;">应用</button>
+    <div id="aus-custom-hint" style="font-size:var(--aus-fs-xs);color:var(--ds-text-2);">范围内 ${initialCount} 条记录</div>
   </div>`;
 	const startEl = doc.getElementById("aus-custom-start");
 	const endEl = doc.getElementById("aus-custom-end");
 	const applyBtn = doc.getElementById("aus-custom-apply");
-	const apply = () => {
-		if (startEl) customStart = startEl.value || todayStr;
-		if (endEl) customEnd = endEl.value || todayStr;
-		if (customStart > customEnd) {
-			const t = customStart;
-			customStart = customEnd;
-			customEnd = t;
-			if (startEl) startEl.value = customStart;
-			if (endEl) endEl.value = customEnd;
+	const apply = async () => {
+		let start = startEl ? startEl.value || todayStr : todayStr;
+		let end = endEl ? endEl.value || todayStr : todayStr;
+		if (start > end) {
+			const t = start;
+			start = end;
+			end = t;
+			if (startEl) startEl.value = start;
+			if (endEl) endEl.value = end;
+		}
+		const count = countEntriesInDayRange(lastStatsHistory.length ? lastStatsHistory : await getHistoryForStats(), start, end);
+		const hint = doc.getElementById("aus-custom-hint");
+		if (customRangeBlocked(count)) {
+			if (hint) {
+				hint.textContent = `该范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小范围`;
+				hint.style.color = "var(--ds-red)";
+			}
+			toast("warning", `该日期范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小日期范围`);
+			return;
+		}
+		customStart = start;
+		customEnd = end;
+		if (hint) {
+			hint.textContent = `范围内 ${count} 条记录`;
+			hint.style.color = "var(--ds-text-2)";
 		}
 		updatePickerLabel();
 		updateRangeHighlight();
 		renderStatsView();
 	};
-	if (startEl) startEl.onchange = apply;
-	if (endEl) endEl.onchange = apply;
-	if (applyBtn) applyBtn.onclick = apply;
+	if (startEl) startEl.onchange = () => {
+		apply();
+	};
+	if (endEl) endEl.onchange = () => {
+		apply();
+	};
+	if (applyBtn) applyBtn.onclick = () => {
+		apply();
+	};
 }
 function updatePickerLabel() {
 	const label = getDoc$8().getElementById("aus-range-label");
@@ -6585,6 +6657,11 @@ function bindPicker() {
 		doc.querySelectorAll("[data-range]").forEach((el) => {
 			el.onclick = () => {
 				const r = el.getAttribute("data-range");
+				if (r === "all" && lastStatsHistory.length && allRangeBlocked(lastStatsHistory.length)) {
+					paintRangeOptions(lastStatsHistory);
+					toast("warning", `共 ${lastStatsHistory.length} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限，不能选择「全部」`);
+					return;
+				}
 				currentRange = r;
 				if (r !== "custom") {
 					customStart = "";
@@ -7341,6 +7418,21 @@ async function renderStatsView() {
 	if (!getSelectedSave()) return;
 	const allHistory = await getHistoryForStats();
 	lastStatsHistory = allHistory;
+	if (currentRange === "all" && allRangeBlocked(allHistory.length)) {
+		currentRange = DEFAULT_RANGE;
+		toast("warning", `记录已超过 ${STATS_RANGE_ALL_LIMIT} 条，统计页「全部」已停用，已切换为近 30 天`);
+		updatePickerLabel();
+	} else if (currentRange === "custom" && customStart && customEnd) {
+		const { start, end } = getRangeDates();
+		const customCount = countEntriesInDayRange(allHistory, start, end);
+		if (customRangeBlocked(customCount)) {
+			currentRange = DEFAULT_RANGE;
+			customStart = "";
+			customEnd = "";
+			toast("warning", `自定义范围共 ${customCount} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，已切换为近 30 天`);
+			updatePickerLabel();
+		}
+	}
 	const zoomSignature = currentZoomSignature();
 	if (zoomSignature !== lastZoomSignature) {
 		lastZoomSignature = zoomSignature;
@@ -7383,6 +7475,7 @@ async function renderStatsView() {
 	renderEndpointPicker(allHistory);
 	renderCredentialPicker$1(allHistory);
 	renderTypePicker();
+	paintRangeOptions(allHistory);
 	renderChartSelectors();
 	const statsViewEl = doc.querySelector("[data-view=\"stats\"]");
 	if (!(statsViewEl ? statsViewEl.style.display === "none" || statsViewEl.offsetParent === null : false)) {
