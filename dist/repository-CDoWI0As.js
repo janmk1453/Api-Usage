@@ -4,9 +4,10 @@ import { a as HIDDEN_PRICING_MODELS, c as PRICE_HISTORY, l as PRICING, r as DEFA
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { a as deleteDetail, r as clearDetailStore } from "./detail-store-CqNNEAWB.js";
 import { _ as saveExtensionSettings, b as historyRecordKey, f as getExtensionSettings, h as loadHot, m as loadHistoryCold, o as clearHistoryCold, r as appendHistoryCold, u as getAllHistory, v as saveHistoryCold, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { a as isUnsafeKey, c as localDay, i as isPeakHour$1, n as isChinaHoliday, o as isValidDayKey, r as isExtraOffDay, s as isWeekendDay } from "./date-Dsu8hrMO.js";
+import { a as isUnsafeKey, c as localDay$1, i as isPeakHour$1, n as isChinaHoliday, o as isValidDayKey, r as isExtraOffDay, s as isWeekendDay } from "./date-Dsu8hrMO.js";
 import { o as getWalletExchangeRate } from "./currency-WNr8ECMS.js";
 import { n as emit, t as DataEvents } from "./events-BD2MbRMW.js";
+import { _ as readAllRecords, c as getAllStatsRows, d as getRecord, f as getRecordsByAgentRunId, g as putEntries, h as isHistoryStoreAvailable, i as clearAllRecords, l as getMeta, m as getRecordsByTimestamp, o as countRecords, p as getRecordsByIds, s as deleteByIds, u as getRecentRecords, v as setMeta } from "./history-store-BiDJ5qRP.js";
 //#region src/types/wallet.ts
 var DEEPSEEK_WALLET_ID = "wallet:deepseek-official";
 /**
@@ -1580,6 +1581,374 @@ function migrateLegacyWalletApiKey(walletId = DEEPSEEK_WALLET_ID) {
 	} catch {}
 }
 //#endregion
+//#region src/data/sample-quality.ts
+function isEstimatedEntry(entry) {
+	return String(entry?.usageSource || "") === "estimated";
+}
+function isInterruptedEntry(entry) {
+	const value = entry?.interrupted;
+	return value === "user" || value === "upstream";
+}
+function interruptKindOf(entry) {
+	const value = entry?.interrupted;
+	return value === "user" || value === "upstream" ? value : null;
+}
+/** 速度/TTFT/平均耗时类指标是否可用 */
+function isReliablePerformanceSample(entry) {
+	if (!entry) return false;
+	if (isInterruptedEntry(entry)) return false;
+	if (isEstimatedEntry(entry)) return false;
+	return (Number(entry.duration) || 0) > 0;
+}
+/** 命中率类指标是否可用 */
+function isReliableCacheSample(entry) {
+	if (!entry) return false;
+	if (isInterruptedEntry(entry)) return false;
+	if (isEstimatedEntry(entry)) return false;
+	if (entry.estimateCacheUnknown === true) return false;
+	return true;
+}
+/** 趋势预测的序列样本是否可用（token 结构与成本模拟都要求上游真实用量） */
+function isReliableForecastSample(entry) {
+	if (!entry) return false;
+	if (isInterruptedEntry(entry)) return false;
+	if (isEstimatedEntry(entry)) return false;
+	return true;
+}
+/**
+* 是否「对话本身」发起的请求。
+*
+* 趋势预测看的是同一串上下文怎么长、每轮花多少：只有酒馆主流程的对话请求共享这条上下文。
+* 扩展 / 脚本直连的请求（摘要、向量、翻译、脚本调用……）各自独立、随时并发，
+* 塞进序列会把上下文增长曲线、压缩点和每轮成本全算歪，所以一律不进趋势统计。
+*
+* 旧记录没有 requestOrigin（null / undefined / kind:'unknown'）按对话放行——
+* 否则升级后历史数据会凭空消失。
+*/
+function isConversationEntry(entry) {
+	if (!entry) return false;
+	const kind = entry?.requestOrigin?.kind;
+	return kind !== "extension" && kind !== "script";
+}
+var REQUEST_TYPE_KEYS = [
+	"conversation",
+	"extension",
+	"script",
+	"interrupted",
+	"estimated",
+	"agent"
+];
+/**
+* 一条记录命中的请求类型。
+*
+* 这里并存两条正交的轴：
+* - 来源轴：对话（酒馆主流程或未识别）/ 扩展 / 脚本；
+* - 状态轴：中断 / 估算 / Agent。
+* 所以一条记录可能同时命中多个键——筛选时用「包含」而非互斥，
+* 选「扩展」也能看到那几条被中断的扩展请求，选「中断」也能看到中断的对话请求。
+*/
+function requestTypeKeysOf(entry) {
+	if (!entry) return [];
+	const keys = [];
+	const kind = String(entry?.requestOrigin?.kind || "");
+	if (kind === "extension") keys.push("extension");
+	else if (kind === "script") keys.push("script");
+	else keys.push("conversation");
+	if (isInterruptedEntry(entry)) keys.push("interrupted");
+	if (isEstimatedEntry(entry)) keys.push("estimated");
+	if (String(entry?.origin || "") === "agent") keys.push("agent");
+	return keys;
+}
+/** 是否属于某个请求类型（调用方负责先把「全部」这种哨兵值排除掉） */
+function matchesRequestType(entry, type) {
+	if (!type) return true;
+	return requestTypeKeysOf(entry).includes(type);
+}
+//#endregion
+//#region src/data/history-stats.ts
+/**
+* 历史统计投影与内存查询。
+*
+* 完整记录（含 messages/fullRequest/fullResponse/raw_usage）只在详情与导出时读取；
+* 列表、统计、概览、预测、钱包、对话管理统一使用这里的轻量行，避免把 10 万条大对象塞进内存。
+*/
+/** 不进入统计投影的大字段：它们只服务详情抽屉与导出 */
+var STATS_HEAVY_KEYS = [
+	"messages",
+	"fullRequest",
+	"fullResponse",
+	"raw_usage"
+];
+var REQUEST_TYPE_BITS = {
+	conversation: 1,
+	extension: 2,
+	script: 4,
+	interrupted: 8,
+	estimated: 16,
+	agent: 32
+};
+/** 把请求类型键压成位掩码，方便未来在 stats 索引上做粗筛；判定仍以 requestTypeKeysOf 为唯一口径 */
+function requestTypeMaskOf(entry) {
+	let mask = 0;
+	for (const key of requestTypeKeysOf(entry || {})) mask |= REQUEST_TYPE_BITS[key] || 0;
+	return mask;
+}
+/** 生成轻量统计行：浅拷贝去掉大字段，保留所有统计/筛选/列表要用的字段 */
+function toStatsRow(entry) {
+	const row = {
+		id: String(entry?.id || ""),
+		timestamp: Number(entry?.timestamp) || 0
+	};
+	if (entry && typeof entry === "object") for (const key of Object.keys(entry)) {
+		if (key === "id" || key === "timestamp") continue;
+		if (STATS_HEAVY_KEYS.includes(key)) continue;
+		row[key] = entry[key];
+	}
+	row.requestTypeMask = requestTypeMaskOf(row);
+	return row;
+}
+/** 与 repository.aggregateHistory 同口径：由全量轻量行累加 */
+function aggregateStatsRows(rows) {
+	const result = {
+		total_tokens: 0,
+		total_cost: 0,
+		input_tokens: 0,
+		output_tokens: 0,
+		cache_hit_tokens: 0,
+		cache_miss_tokens: 0,
+		input_cost: 0,
+		output_cost: 0,
+		rounds: 0
+	};
+	for (const entry of rows || []) {
+		result.total_tokens += Number(entry?.total_tokens) || 0;
+		result.total_cost += Number(entry?.cost) || 0;
+		result.cache_hit_tokens += Number(entry?.cache_hit_tokens) || 0;
+		result.cache_miss_tokens += Number(entry?.cache_miss_tokens) || 0;
+		result.input_tokens += (Number(entry?.cache_hit_tokens) || 0) + (Number(entry?.cache_miss_tokens) || 0);
+		result.output_tokens += Number(entry?.completion_tokens) || 0;
+		result.input_cost += Number(entry?.input_cost) || 0;
+		result.output_cost += Number(entry?.output_cost) || 0;
+		if (isDeepSeekOfficialModel(entry?.model)) result.rounds += 1;
+	}
+	return result;
+}
+function localDay(ts) {
+	const d = new Date(Number(ts) || 0);
+	const pad = (n) => String(n).padStart(2, "0");
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function filterStatsRows(rows, filter = {}) {
+	const start = filter.start || "";
+	const end = filter.end || "";
+	const model = String(filter.model || "").trim();
+	const chat = String(filter.chat || "").trim();
+	const endpoint = String(filter.endpoint || "").trim();
+	const credential = String(filter.credential || "").trim();
+	const requestType = String(filter.requestType || "").trim();
+	const keyword = String(filter.keyword || "").trim().toLowerCase();
+	return (rows || []).filter((entry) => {
+		if (!entry) return false;
+		if (start || end) {
+			const day = localDay(entry.timestamp);
+			if (start && day < start) return false;
+			if (end && day > end) return false;
+		}
+		if (model && String(entry.model || "") !== model) return false;
+		if (chat) {
+			const chatId = String(entry.chatId || "");
+			const chatName = String(entry.chatName || "");
+			if (chatId !== chat && chatName !== chat) return false;
+		}
+		if (endpoint && String(entry.endpointId || "") !== endpoint) return false;
+		if (credential && String(entry.credentialId || "") !== credential) return false;
+		if (requestType && requestType !== "__all__" && !matchesRequestType(entry, requestType)) return false;
+		if (keyword) {
+			if (![
+				entry.model,
+				entry.chatName,
+				entry.endpointLabel,
+				entry.credentialLabel
+			].map((v) => String(v || "").toLowerCase()).join("\n").includes(keyword)) return false;
+		}
+		return true;
+	});
+}
+function sortStatsRows(rows, key = "timestamp", desc = true) {
+	const list = (rows || []).slice();
+	const dir = desc ? -1 : 1;
+	list.sort((a, b) => {
+		const av = Number(a?.[key]) || 0;
+		const bv = Number(b?.[key]) || 0;
+		if (av === bv) return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+		return (av - bv) * dir;
+	});
+	return list;
+}
+/** 从全量轻量行聚合某个维度（model/chat/endpoint/credential），供筛选下拉使用 */
+function facetValues(rows, kind) {
+	const map = /* @__PURE__ */ new Map();
+	for (const row of rows || []) {
+		let value = "";
+		let label = "";
+		if (kind === "model") {
+			value = String(row.model || "");
+			label = value;
+		} else if (kind === "chat") {
+			value = String(row.chatId || "");
+			label = String(row.chatName || value);
+		} else if (kind === "endpoint") {
+			value = String(row.endpointId || "");
+			label = String(row.endpointLabel || value);
+		} else {
+			value = String(row.credentialId || "");
+			label = String(row.credentialLabel || value);
+		}
+		if (!value) continue;
+		const hit = map.get(value);
+		if (hit) hit.count += 1;
+		else map.set(value, {
+			value,
+			label: label || value,
+			count: 1
+		});
+	}
+	return Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+//#endregion
+//#region src/data/history-migration.ts
+function fnv1a32(text) {
+	let hash = 2166136261;
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i);
+		hash = Math.imul(hash, 16777619) >>> 0;
+	}
+	return hash >>> 0;
+}
+/**
+* 稳定 id：优先 Agent Run（一次 Run 一条记录，必须幂等 upsert），其次 requestId，
+* 最后用「记录指纹 + 时间戳」的 FNV-1a 32 位散列。
+* 同一份旧数据重复迁移会得到同一个 id，便于校验与去重。
+*/
+function makeHistoryId(entry) {
+	const agentRunId = String(entry?.agentRunId || "").trim();
+	if (agentRunId) return "a_" + agentRunId.slice(0, 120);
+	const requestId = String(entry?.requestId || "").trim();
+	if (requestId) return "r_" + requestId.slice(0, 120);
+	const ts = Number(entry?.timestamp) || 0;
+	const key = historyRecordKey(entry || {});
+	return "h_" + ts + "_" + fnv1a32(key).toString(16).padStart(8, "0");
+}
+/** 给记录补 id；已有 id 时原样保留（导入数据可能自带） */
+function ensureHistoryId(entry, used) {
+	let id = String(entry?.id || "").trim();
+	if (!id) id = makeHistoryId(entry);
+	if (used) {
+		if (!used.has(id)) {
+			used.add(id);
+			return id;
+		}
+		let n = 2;
+		while (used.has(id + "_" + n)) n += 1;
+		id = id + "_" + n;
+		used.add(id);
+	}
+	return id;
+}
+function yieldToMain() {
+	return new Promise((resolve) => {
+		try {
+			setTimeout(resolve, 0);
+		} catch {
+			resolve();
+		}
+	});
+}
+function isEntry(value) {
+	return !!value && typeof value === "object" && !Array.isArray(value) && Number.isFinite(Number(value.timestamp));
+}
+/**
+* 把旧热区 + 旧冷库合并迁移到 v2。调用方必须确保 hot 已由 loadHot() 触发过旧多存档合并。
+* 抛错时 v2 库可能已有半批数据；下次启动会重新 clear 后重跑。
+*/
+async function migrateLegacyToV2(hot, cold, options = {}) {
+	const source = [...Array.isArray(hot) ? hot : [], ...Array.isArray(cold) ? cold : []].filter(isEntry);
+	options.onProgress?.({
+		done: 0,
+		total: source.length,
+		phase: "dedupe"
+	});
+	const seen = /* @__PURE__ */ new Set();
+	const dedup = [];
+	let duplicated = 0;
+	for (const entry of source) {
+		const key = historyRecordKey(entry);
+		if (seen.has(key)) {
+			duplicated += 1;
+			continue;
+		}
+		seen.add(key);
+		dedup.push(entry);
+	}
+	dedup.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+	await clearAllRecords();
+	const used = /* @__PURE__ */ new Set();
+	const entries = [];
+	const rows = [];
+	for (let offset = 0; offset < dedup.length; offset += 500) {
+		const chunk = dedup.slice(offset, offset + 500);
+		const chunkEntries = [];
+		const chunkRows = [];
+		for (const sourceEntry of chunk) {
+			const id = ensureHistoryId(sourceEntry, used);
+			const entry = {
+				...sourceEntry,
+				id
+			};
+			chunkEntries.push(entry);
+			chunkRows.push(toStatsRow(entry));
+		}
+		await putEntries(chunkEntries, chunkRows);
+		entries.push(...chunkEntries);
+		rows.push(...chunkRows);
+		options.onProgress?.({
+			done: Math.min(offset + chunk.length, dedup.length),
+			total: dedup.length,
+			phase: "write"
+		});
+		await yieldToMain();
+	}
+	options.onProgress?.({
+		done: dedup.length,
+		total: dedup.length,
+		phase: "verify"
+	});
+	const storedCount = await countRecords();
+	if (storedCount !== entries.length) throw new Error(`历史迁移校验失败：应写入 ${entries.length} 条，实际 ${storedCount} 条`);
+	const sampleStep = Math.max(1, Math.floor(entries.length / 20));
+	for (let i = 0; i < entries.length; i += sampleStep) {
+		const expect = entries[i];
+		const expectId = String(expect.id || "");
+		const actual = await getRecord(expectId);
+		if (!actual) throw new Error(`历史迁移校验失败：抽样记录 ${expectId} 不存在`);
+		if (Number(actual.timestamp) !== Number(expect.timestamp)) throw new Error(`历史迁移校验失败：抽样记录 ${expectId} 时间戳不一致`);
+		if (historyRecordKey(actual) !== historyRecordKey(expect)) throw new Error(`历史迁移校验失败：抽样记录 ${expectId} 指纹不一致`);
+	}
+	await setMeta({
+		schemaVersion: 2,
+		engine: "idb",
+		migratedAt: Date.now(),
+		sourceCount: source.length,
+		recordCount: entries.length
+	});
+	return {
+		entries,
+		rows,
+		sourceCount: source.length,
+		duplicated
+	};
+}
+//#endregion
 //#region src/data/repository.ts
 /**
 * 统一仓库 — 单一历史的唯一 储存/调用/修改 入口
@@ -1591,6 +1960,54 @@ var repository_exports = /* @__PURE__ */ __exportAll({
 	normalizeSettings: () => normalizeSettings,
 	repository: () => repository
 });
+/** v2 模式下状态里保留的完整记录条数（同时也是旧版降级可读的热区镜像） */
+var HOT_MIRROR_KEEP = 200;
+var historyEngine = "legacy";
+var statsRows = [];
+var statsById = /* @__PURE__ */ new Map();
+var historyWriteChain = Promise.resolve();
+function enqueueHistoryWrite(task) {
+	const run = historyWriteChain.then(task, task);
+	historyWriteChain = run.catch(() => {});
+	return run;
+}
+function applyStatsRows(rows) {
+	statsRows = (rows || []).slice().sort((a, b) => (Number(b?.timestamp) || 0) - (Number(a?.timestamp) || 0));
+	statsById = new Map(statsRows.map((row) => [String(row?.id || ""), row]));
+}
+function applyTotalsFromStats() {
+	const next = aggregateStatsRows(statsRows);
+	state.total_tokens = next.total_tokens;
+	state.total_cost = next.total_cost;
+	state.input_tokens = next.input_tokens;
+	state.output_tokens = next.output_tokens;
+	state.cache_hit_tokens = next.cache_hit_tokens;
+	state.cache_miss_tokens = next.cache_miss_tokens;
+	state.input_cost = next.input_cost;
+	state.output_cost = next.output_cost;
+	state.rounds = next.rounds;
+}
+/** 把单条记录同步进 stats 内存与 v2 库；调用方负责 state.history / 聚合字段 */
+function syncEntryToStore(entry) {
+	if (historyEngine !== "v2" || !entry || !entry.id) return;
+	const row = toStatsRow(entry);
+	const index = statsRows.findIndex((item) => item.id === entry.id);
+	if (index >= 0) statsRows[index] = row;
+	else statsRows.unshift(row);
+	statsById.set(entry.id, row);
+	enqueueHistoryWrite(() => putEntries([entry], [row]).catch(notifyStorageFailure));
+}
+function removeStatsIds(ids) {
+	if (!ids.length) return;
+	const doomed = new Set(ids);
+	statsRows = statsRows.filter((row) => !doomed.has(row.id));
+	for (const id of ids) statsById.delete(id);
+}
+/** v2 下 state.history 只留最近 HOT_MIRROR_KEEP 条完整记录 */
+function trimHotMirror() {
+	if (historyEngine !== "v2") return;
+	if (state.history.length > HOT_MIRROR_KEEP) state.history = state.history.slice(0, HOT_MIRROR_KEEP);
+}
 function getCurrentChatId() {
 	try {
 		const ctx = globalThis.SillyTavern?.getContext?.();
@@ -2604,7 +3021,7 @@ function pruneDetails() {
 	}
 }
 function persist() {
-	pruneDetails();
+	if (historyEngine !== "v2") pruneDetails();
 	let safeLastUsage = state.lastUsage;
 	if (safeLastUsage) try {
 		const c = { ...safeLastUsage };
@@ -2613,8 +3030,8 @@ function persist() {
 		delete c.fullResponse;
 		safeLastUsage = c;
 	} catch {}
-	saveHot({
-		history: state.history,
+	const payload = {
+		history: historyEngine === "v2" ? state.history.slice(0, HOT_MIRROR_KEEP) : state.history,
 		total_tokens: state.total_tokens,
 		total_cost: state.total_cost,
 		input_tokens: state.input_tokens,
@@ -2632,8 +3049,339 @@ function persist() {
 		walletIgnored: state.walletIgnored,
 		messageCount: state.messageCount,
 		lastUsage: safeLastUsage
-	});
+	};
+	if (historyEngine === "v2") {
+		payload._historyEngine = "v2";
+		payload._historyCount = statsRows.length;
+	}
+	saveHot(payload);
 	emit(DataEvents.UPDATED);
+}
+function applyHotToState(hot) {
+	if (hot) {
+		if (hot.history) state.history = hot.history;
+		if (hot.total_tokens !== void 0) state.total_tokens = hot.total_tokens;
+		if (hot.total_cost !== void 0) state.total_cost = hot.total_cost;
+		if (hot.input_tokens !== void 0) state.input_tokens = hot.input_tokens;
+		if (hot.output_tokens !== void 0) state.output_tokens = hot.output_tokens;
+		if (hot.cache_hit_tokens !== void 0) state.cache_hit_tokens = hot.cache_hit_tokens;
+		if (hot.cache_miss_tokens !== void 0) state.cache_miss_tokens = hot.cache_miss_tokens;
+		if (hot.input_cost !== void 0) state.input_cost = hot.input_cost;
+		if (hot.output_cost !== void 0) state.output_cost = hot.output_cost;
+		if (hot.rounds !== void 0) state.rounds = hot.rounds;
+		if (hot.startTime !== void 0) state.startTime = hot.startTime;
+		if (hot.settings) state.settings = normalizeSettings(hot.settings);
+		if (hot.balance) state.balance = hot.balance;
+		if (hot.customBalance) state.customBalance = hot.customBalance;
+		if (hot.wallets) state.wallets = normalizeWallets(hot.wallets, state.settings, Date.now());
+		if (Array.isArray(hot.walletIgnored)) state.walletIgnored = hot.walletIgnored;
+		if (hot.messageCount) state.messageCount = hot.messageCount;
+		if (hot.lastUsage) state.lastUsage = hot.lastUsage;
+	}
+}
+function migrateSettingsDefaults() {
+	if (!state.settings.historyScope) {
+		state.settings.historyScope = "all";
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (!state.settings.overviewWalletId) {
+		state.settings.overviewWalletId = DEEPSEEK_WALLET_ID;
+		state.settings.overviewWalletManuallySet = false;
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (state.settings.overviewWalletManuallySet !== true) {
+		if (state.settings.overviewWalletId === "all") state.settings.overviewWalletId = DEEPSEEK_WALLET_ID;
+		state.settings.overviewWalletManuallySet = true;
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (!Array.isArray(state.settings.overviewFour) || state.settings.overviewFour.length !== 8 && state.settings.overviewFour.length !== 4) {
+		state.settings.overviewFour = [
+			"avg_cost",
+			"avg_tokens",
+			"avg_duration",
+			"avg_rate",
+			"avg_input_tokens",
+			"avg_output_tokens",
+			"avg_hit_rate",
+			"max_total"
+		];
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	} else if (state.settings.overviewFour.length === 4) {
+		state.settings.overviewFour = [
+			...state.settings.overviewFour,
+			"avg_input_tokens",
+			"avg_output_tokens",
+			"avg_hit_rate",
+			"max_total"
+		];
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (typeof state.settings.modelsPricingCollapsed !== "boolean") {
+		state.settings.modelsPricingCollapsed = true;
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (typeof state.settings.mobileCompatUi !== "boolean") {
+		state.settings.mobileCompatUi = mobileDeviceHint();
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	}
+	if (!Array.isArray(state.settings.statsFour) || state.settings.statsFour.length !== 4) {
+		state.settings.statsFour = [
+			"avg_cost",
+			"avg_tokens",
+			"avg_think_ratio",
+			"truncation_rate"
+		];
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	} else try {
+		const validStats = /* @__PURE__ */ new Set([
+			"avg_cost",
+			"avg_tokens",
+			"avg_duration",
+			"avg_rate",
+			"avg_ttft",
+			"avg_input_cost",
+			"avg_input_tokens",
+			"avg_output_cost",
+			"avg_output_tokens",
+			"avg_think_time",
+			"avg_think_tokens",
+			"avg_think_ratio",
+			"truncation_rate",
+			"avg_hit_rate",
+			"latest_hit_rate",
+			"max_output",
+			"max_input",
+			"max_total"
+		]);
+		if (state.settings.statsFour.some((k) => !validStats.has(k))) {
+			state.settings.statsFour = [
+				"avg_cost",
+				"avg_tokens",
+				"avg_think_ratio",
+				"truncation_rate"
+			];
+			try {
+				saveHot({ settings: state.settings });
+			} catch {}
+		}
+	} catch {}
+	if (!state.settings.pricingSync) {
+		state.settings.pricingSync = {
+			mode: "add-missing",
+			exchangeRate: 7.2,
+			useLiveRate: true,
+			autoIntervalHours: 0,
+			lastSync: null,
+			lastRateFetch: null,
+			showSyncedModels: false,
+			syncedMarkVersion: 0
+		};
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	} else try {
+		const def = {
+			enabled: false,
+			mode: "add-missing",
+			exchangeRate: 7.2,
+			useLiveRate: true,
+			autoIntervalHours: 0,
+			lastSync: null,
+			lastRateFetch: null,
+			showSyncedModels: false,
+			syncedMarkVersion: 0
+		};
+		const ps = state.settings.pricingSync;
+		for (const k of Object.keys(def)) if (ps[k] === void 0) ps[k] = def[k];
+		const r = parseFloat(String(ps.exchangeRate));
+		if (!isFinite(r) || r <= 0) ps.exchangeRate = 7.2;
+		if (typeof ps.showSyncedModels !== "boolean") ps.showSyncedModels = false;
+		if (!isFinite(parseFloat(String(ps.syncedMarkVersion)))) ps.syncedMarkVersion = 0;
+		try {
+			saveHot({ settings: state.settings });
+		} catch {}
+	} catch {}
+}
+/** 尝试打开 v2 库；需要迁移时先迁移。返回 false 表示继续用旧存储。 */
+async function initHistoryEngine(hot) {
+	if (!isHistoryStoreAvailable()) return false;
+	try {
+		const meta = await getMeta();
+		if (meta && Number(meta.schemaVersion) >= 2) {
+			applyStatsRows(await getAllStatsRows());
+			historyEngine = "v2";
+			return true;
+		}
+		let cold = [];
+		try {
+			cold = await loadHistoryCold();
+		} catch (error) {
+			log.error("v2 迁移读取旧冷库失败，保留旧存储", error);
+			return false;
+		}
+		const result = await migrateLegacyToV2(hot?.history || [], cold, { onProgress: (progress) => log.debug("历史迁移进度", progress) });
+		applyStatsRows(result.rows);
+		historyEngine = "v2";
+		try {
+			saveHot({
+				history: result.entries.slice(0, HOT_MIRROR_KEEP),
+				_historyEngine: "v2",
+				_historyCount: result.entries.length
+			});
+		} catch {}
+		log.debug(`历史记录已迁移到 v2：${result.entries.length} 条（来源 ${result.sourceCount} 条，去重 ${result.duplicated} 条）`);
+		return true;
+	} catch (error) {
+		log.error("v2 历史库初始化失败，回退旧存储", error);
+		historyEngine = "legacy";
+		return false;
+	}
+}
+/** v2 全量重算：分块读 records，跑钱包归位/计时清洗/费用重算/同轮去重，再批量写回。 */
+async function recalcAllV2(preloaded) {
+	const all = Array.isArray(preloaded) ? preloaded : await readAllRecords();
+	if (!all.length) {
+		applyStatsRows([]);
+		applyTotalsFromStats();
+		return false;
+	}
+	let changed = false;
+	try {
+		if (migrateHistoryWalletLinks(all, new Set(state.walletIgnored || []), Date.now())) changed = true;
+	} catch (error) {
+		log.error("v2 历史钱包归位失败", error);
+	}
+	for (const h of all) {
+		if (!h.id) {
+			h.id = makeHistoryId(h);
+			changed = true;
+		}
+		if (sanitizeHistoryTiming(h)) changed = true;
+		if (backfillEstimatedRates([h])) changed = true;
+		const wallet = findWalletForHistory(state.wallets, h);
+		Number(h.input_cost), Number(h.output_cost), Number(h.cost);
+		const c = recalcEntryCost(h, wallet);
+		if (costPatchDiffers(h, c)) changed = true;
+		applyCostPatch(h, c);
+		const rate = hitRateOf(h);
+		if (h.cache_hit_rate !== rate) {
+			h.cache_hit_rate = rate;
+			changed = true;
+		}
+	}
+	const dedup = dropDuplicateTurns(all);
+	if (dedup.removed.length) {
+		changed = true;
+		backupDroppedTurns(dedup.removed);
+		const ids = dedup.removed.map((row) => String(row?.id || "")).filter(Boolean);
+		try {
+			await deleteByIds(ids);
+		} catch (error) {
+			log.error("v2 去重删除失败", error);
+		}
+	}
+	const kept = dedup.kept;
+	for (let offset = 0; offset < kept.length; offset += 500) {
+		const chunk = kept.slice(offset, offset + 500);
+		await putEntries(chunk, chunk.map(toStatsRow));
+	}
+	applyStatsRows(await getAllStatsRows());
+	applyTotalsFromStats();
+	state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+	return changed;
+}
+async function replaceHistoryV2(history) {
+	let list = (Array.isArray(history) ? history : []).filter((entry) => entry && typeof entry === "object" && !Array.isArray(entry));
+	list = list.map((entry) => {
+		const copy = { ...entry };
+		for (const key of Object.keys(copy)) if (isUnsafeKey(key)) delete copy[key];
+		return copy;
+	});
+	list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+	const seen = /* @__PURE__ */ new Set();
+	const dedup = [];
+	for (const entry of list) {
+		const key = historyRecordKey(entry);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		dedup.push(entry);
+	}
+	const used = /* @__PURE__ */ new Set();
+	const entries = dedup.map((entry) => ({
+		...entry,
+		id: ensureHistoryId(entry, used)
+	}));
+	await clearAllRecords();
+	for (let offset = 0; offset < entries.length; offset += 500) {
+		const chunk = entries.slice(offset, offset + 500);
+		await putEntries(chunk, chunk.map(toStatsRow));
+	}
+	applyStatsRows(await getAllStatsRows());
+	applyTotalsFromStats();
+	state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+	if (!entries.length) clearDetailStore().catch(() => {});
+}
+async function hydrateV2(hot) {
+	const storedFingerprint = hot && typeof hot[CALC_FINGERPRINT_KEY] === "string" ? String(hot[CALC_FINGERPRINT_KEY]) : "";
+	const identityDone = Number(hot?.[ENDPOINT_IDENTITY_KEY] || 0) >= ENDPOINT_IDENTITY_VERSION;
+	if (storedFingerprint !== computeCalcFingerprint() || !identityDone) {
+		let all = [];
+		try {
+			all = await readAllRecords();
+		} catch (error) {
+			log.error("v2 全量读取失败", error);
+		}
+		try {
+			if (migrateWallets(hot, all)) saveHot({
+				wallets: state.wallets,
+				walletIgnored: state.walletIgnored
+			});
+		} catch (error) {
+			log.error("v2 钱包迁移失败", error);
+		}
+		try {
+			await recalcAllV2(all.length ? all : void 0);
+		} catch (error) {
+			log.error("v2 全量重算失败", error);
+		}
+		try {
+			saveHot({
+				[CALC_FINGERPRINT_KEY]: computeCalcFingerprint(),
+				[ENDPOINT_IDENTITY_KEY]: ENDPOINT_IDENTITY_VERSION
+			});
+		} catch {}
+	} else {
+		try {
+			if (migrateWallets(hot, [])) saveHot({
+				wallets: state.wallets,
+				walletIgnored: state.walletIgnored
+			});
+		} catch (error) {
+			log.error("v2 钱包迁移失败", error);
+		}
+		state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+		applyTotalsFromStats();
+	}
+	trimHotMirror();
+	persist();
+	emit(DataEvents.UPDATED);
+	return repository.snapshot();
 }
 var repository = {
 	snapshot() {
@@ -2678,6 +3426,12 @@ var repository = {
 	async getHistoryEntry(timestamp) {
 		const ts = Number(timestamp);
 		if (!Number.isFinite(ts)) return null;
+		if (historyEngine === "v2") try {
+			const rows = await getRecordsByTimestamp(ts);
+			if (rows.length) return rows[0];
+		} catch (error) {
+			log.error("v2 单条历史读取失败", error);
+		}
 		const hot = (state.history || []).find((entry) => Number(entry?.timestamp) === ts);
 		if (hot) return hot;
 		try {
@@ -2688,6 +3442,7 @@ var repository = {
 		}
 	},
 	async getAllHistory() {
+		if (historyEngine === "v2") return await readAllRecords();
 		try {
 			return await getAllHistory();
 		} catch (error) {
@@ -2695,16 +3450,71 @@ var repository = {
 			throw error;
 		}
 	},
+	/** 轻量全量（统计/列表/预测用），不含 messages/fullRequest/fullResponse/raw_usage */
+	async getAllHistoryLite() {
+		if (historyEngine === "v2") return statsRows.slice();
+		return await this.getAllHistory();
+	},
+	async getHistoryCount() {
+		if (historyEngine === "v2") return statsRows.length;
+		return (await this.getAllHistory()).length;
+	},
+	/** 统一分页查询：filter 与历史页筛选同口径，sort 默认按时间倒序 */
+	async queryHistory(filter = {}, options = {}) {
+		const sorted = sortStatsRows(filterStatsRows(historyEngine === "v2" ? statsRows : await this.getAllHistory(), filter || {}), options.sort || "timestamp", options.desc !== false);
+		const page = Math.max(1, Math.floor(Number(options.page) || 1));
+		const pageSize = Math.max(1, Math.min(500, Math.floor(Number(options.pageSize) || 30)));
+		const start = (page - 1) * pageSize;
+		return {
+			rows: sorted.slice(start, start + pageSize),
+			total: sorted.length,
+			page,
+			pageSize
+		};
+	},
+	async getFacets(kind) {
+		return facetValues(historyEngine === "v2" ? statsRows : await this.getAllHistory(), kind);
+	},
 	async deleteHistoryByFilter(filter = {}) {
 		const start = filter.start && isValidDayKey(filter.start) ? filter.start : "";
 		const end = filter.end && isValidDayKey(filter.end) ? filter.end : "";
 		const model = String(filter.model || "").trim();
 		const chat = String(filter.chat || "").trim();
+		if (historyEngine === "v2") {
+			const ids = filterStatsRows(statsRows, {
+				start: start || void 0,
+				end: end || void 0,
+				model: model || void 0,
+				chat: chat || void 0
+			}).map((row) => String(row.id || "")).filter(Boolean);
+			if (!ids.length) return 0;
+			if (ids.length === statsRows.length) {
+				await clearAllRecords();
+				removeStatsIds(ids);
+				applyTotalsFromStats();
+				state.history = [];
+				clearDetailStore().catch(() => {});
+				persist();
+				emit(DataEvents.UPDATED);
+				return ids.length;
+			}
+			try {
+				const records = await getRecordsByIds(ids);
+				for (const record of records) if (record.detailKey) deleteDetail(record.detailKey).catch(() => {});
+			} catch {}
+			await deleteByIds(ids);
+			removeStatsIds(ids);
+			applyTotalsFromStats();
+			state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+			persist();
+			emit(DataEvents.UPDATED);
+			return ids.length;
+		}
 		const all = await getAllHistory();
 		const remains = (all || []).filter((entry) => {
 			if (!entry) return false;
 			if (start || end) {
-				const day = localDay(entry.timestamp);
+				const day = localDay$1(entry.timestamp);
 				if (start && day < start) return true;
 				if (end && day > end) return true;
 			}
@@ -2839,7 +3649,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-C37FIvre.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;
@@ -2961,6 +3771,8 @@ var repository = {
 								if (head.credentialId) state.lastUsage.credentialId = head.credentialId;
 								if (head.credentialLabel) state.lastUsage.credentialLabel = head.credentialLabel;
 							}
+							if (!head.id) head.id = makeHistoryId(head);
+							syncEntryToStore(head);
 							persist();
 						}
 					}
@@ -3085,6 +3897,7 @@ var repository = {
 			total: entry.total_tokens,
 			usageSource: entry.usageSource || "upstream"
 		});
+		entry.id = makeHistoryId(entry);
 		state.history.unshift(entry);
 		state.total_tokens += total;
 		state.total_cost += lu.cost;
@@ -3114,7 +3927,10 @@ var repository = {
 				}
 			}
 		} catch {}
-		if (state.history.length > 2e3) {
+		if (historyEngine === "v2") {
+			trimHotMirror();
+			syncEntryToStore(entry);
+		} else if (state.history.length > 2e3) {
 			const overflow = state.history.slice(MAX_HISTORY);
 			appendHistoryCold(overflow).catch(notifyStorageFailure);
 			state.history = state.history.slice(0, MAX_HISTORY);
@@ -3155,19 +3971,35 @@ var repository = {
 			priceType: input.priceType,
 			pricingSource: input.pricingSource
 		}];
-		let existing = (state.history || []).findIndex((entry) => entry && entry.agentRunId === runId);
-		if (existing >= 0) {
-			rollbackAgentRunEntry(state.history[existing]);
-			state.history.splice(existing, 1);
-		} else try {
-			const cold = await loadHistoryCold();
-			const coldIndex = cold.findIndex((entry) => entry && entry.agentRunId === runId);
-			if (coldIndex >= 0) {
-				rollbackAgentRunEntry(cold[coldIndex]);
-				cold.splice(coldIndex, 1);
-				await saveHistoryCold(cold);
+		if (historyEngine === "v2") {
+			let existingRecord = null;
+			try {
+				existingRecord = (await getRecordsByAgentRunId(runId))[0] || null;
+			} catch (error) {
+				log.warn("Agent Run 旧记录读取失败，继续按新记录写入", error);
 			}
-		} catch {}
+			if (existingRecord) {
+				rollbackAgentRunEntry(existingRecord);
+				try {
+					await deleteByIds([String(existingRecord.id)]);
+				} catch {}
+				removeStatsIds([String(existingRecord.id)]);
+			}
+		} else {
+			let existing = (state.history || []).findIndex((entry) => entry && entry.agentRunId === runId);
+			if (existing >= 0) {
+				rollbackAgentRunEntry(state.history[existing]);
+				state.history.splice(existing, 1);
+			} else try {
+				const cold = await loadHistoryCold();
+				const coldIndex = cold.findIndex((entry) => entry && entry.agentRunId === runId);
+				if (coldIndex >= 0) {
+					rollbackAgentRunEntry(cold[coldIndex]);
+					cold.splice(coldIndex, 1);
+					await saveHistoryCold(cold);
+				}
+			} catch {}
+		}
 		const connection = input.connection;
 		const now = Date.now();
 		const entry = {
@@ -3274,7 +4106,12 @@ var repository = {
 		state.output_cost += entry.output_cost;
 		if (isDeepSeekOfficialModel(entry.model)) state.rounds += 1;
 		for (const share of shares) adjustWalletBalance(share?.walletId ?? null, Number(share?.cost) || 0, 1);
-		if (state.history.length > 2e3) {
+		entry.id = makeHistoryId(entry);
+		if (historyEngine === "v2") {
+			trimHotMirror();
+			syncEntryToStore(entry);
+			applyTotalsFromStats();
+		} else if (state.history.length > 2e3) {
 			const overflow = state.history.slice(MAX_HISTORY);
 			appendHistoryCold(overflow).catch(notifyStorageFailure);
 			state.history = state.history.slice(0, MAX_HISTORY);
@@ -3285,6 +4122,13 @@ var repository = {
 		return entry;
 	},
 	async recalcAll(preloadedCold) {
+		if (historyEngine === "v2") {
+			const changed = await recalcAllV2();
+			state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+			persist();
+			if (changed) emit(DataEvents.UPDATED);
+			return changed;
+		}
 		let changed = false;
 		for (const h of state.history || []) {
 			const wallet = findWalletForHistory(state.wallets, h);
@@ -3336,10 +4180,38 @@ var repository = {
 		return changed;
 	},
 	async rebuildAggregates() {
+		if (historyEngine === "v2") {
+			applyTotalsFromStats();
+			persist();
+			return;
+		}
 		await rebuildAggregates();
 		persist();
 	},
 	async recalcWallet(walletId) {
+		if (historyEngine === "v2") {
+			const wallet = state.wallets.find((item) => item.id === walletId) || null;
+			if (!wallet) return 0;
+			const all = await readAllRecords();
+			const dirty = [];
+			for (const h of all) {
+				const sourceWallet = findWalletForHistory(state.wallets, h);
+				if (sourceWallet?.id !== wallet.id && h.legacyPricingWalletId !== wallet.id) continue;
+				applyCostPatch(h, recalcEntryCost(h, sourceWallet || wallet));
+				h.cache_hit_rate = (h.cache_hit_tokens || 0) + (h.cache_miss_tokens || 0) > 0 ? (h.cache_hit_tokens || 0) / ((h.cache_hit_tokens || 0) + (h.cache_miss_tokens || 0)) * 100 : 0;
+				dirty.push(h);
+			}
+			for (let offset = 0; offset < dirty.length; offset += 500) {
+				const chunk = dirty.slice(offset, offset + 500);
+				await putEntries(chunk, chunk.map(toStatsRow));
+			}
+			applyStatsRows(await getAllStatsRows());
+			applyTotalsFromStats();
+			state.history = await getRecentRecords(HOT_MIRROR_KEEP);
+			persist();
+			if (dirty.length) emit(DataEvents.UPDATED);
+			return dirty.length;
+		}
 		const wallet = state.wallets.find((item) => item.id === walletId) || null;
 		if (!wallet) return 0;
 		let changed = 0;
@@ -3382,22 +4254,25 @@ var repository = {
 	},
 	async replaceAll(next, options = {}) {
 		if (next.history !== void 0) {
-			let h = next.history;
-			h = h.map((e) => {
-				if (!e || typeof e !== "object") return e;
-				for (const k of Object.keys(e)) if (isUnsafeKey(k)) delete e[k];
-				return e;
-			});
-			if (h.length > 2e3) {
-				const overflow = h.slice(MAX_HISTORY);
-				if (options.clearCold) await saveHistoryCold(overflow);
-				else await appendHistoryCold(overflow);
-				state.history = h.slice(0, MAX_HISTORY);
-			} else {
-				if (options.clearCold) await clearHistoryCold();
-				state.history = h;
+			if (historyEngine === "v2") await replaceHistoryV2(next.history);
+			else {
+				let h = next.history;
+				h = h.map((e) => {
+					if (!e || typeof e !== "object") return e;
+					for (const k of Object.keys(e)) if (isUnsafeKey(k)) delete e[k];
+					return e;
+				});
+				if (h.length > 2e3) {
+					const overflow = h.slice(MAX_HISTORY);
+					if (options.clearCold) await saveHistoryCold(overflow);
+					else await appendHistoryCold(overflow);
+					state.history = h.slice(0, MAX_HISTORY);
+				} else {
+					if (options.clearCold) await clearHistoryCold();
+					state.history = h;
+				}
+				if (!h.length) clearDetailStore().catch(() => {});
 			}
-			if (!h.length) clearDetailStore().catch(() => {});
 		} else if (options.clearCold) await clearHistoryCold();
 		if (next.total_tokens !== void 0) state.total_tokens = next.total_tokens;
 		if (next.total_cost !== void 0) state.total_cost = next.total_cost;
@@ -3484,6 +4359,21 @@ var repository = {
 		if (next.balance !== void 0 || next.customBalance !== void 0) emit(DataEvents.BALANCE_CHANGED);
 	},
 	pruneZeroEntries() {
+		if (historyEngine === "v2") {
+			const doomed = statsRows.filter((h) => {
+				const isZero = h.total_tokens === 0 && h.prompt_tokens === 0 && h.completion_tokens === 0 && h.cache_hit_tokens === 0 && h.cache_miss_tokens === 0;
+				const isFakeTokenCount = !!(h.raw_usage && h.raw_usage._from_token_count);
+				const isDebug = h._debug === true;
+				return isZero || isFakeTokenCount || isDebug;
+			}).map((h) => String(h.id || "")).filter(Boolean);
+			if (!doomed.length) return statsRows.length;
+			removeStatsIds(doomed);
+			enqueueHistoryWrite(() => deleteByIds(doomed).then(() => {}).catch(notifyStorageFailure));
+			applyTotalsFromStats();
+			persist();
+			log.debug("已自动清理 " + doomed.length + " 条全 0 污染条目（v2）");
+			return statsRows.length;
+		}
 		const before = (state.history || []).length;
 		const filtered = (state.history || []).filter((h) => {
 			const isZero = h.total_tokens === 0 && h.prompt_tokens === 0 && h.completion_tokens === 0 && h.cache_hit_tokens === 0 && h.cache_miss_tokens === 0;
@@ -3521,6 +4411,8 @@ var repository = {
 	},
 	async hydrate() {
 		const hot = await loadHot();
+		applyHotToState(hot);
+		migrateSettingsDefaults();
 		if (hot) {
 			if (hot.history) state.history = hot.history;
 			if (hot.total_tokens !== void 0) state.total_tokens = hot.total_tokens;
@@ -3678,6 +4570,7 @@ var repository = {
 				saveHot({ settings: state.settings });
 			} catch {}
 		} catch {}
+		if (await initHistoryEngine(hot)) return await hydrateV2(hot);
 		let cold = [];
 		try {
 			cold = await loadHistoryCold();
@@ -3774,4 +4667,4 @@ var repository = {
 	}
 };
 //#endregion
-export { WALLET_CATALOG_PROVIDERS as A, mergeWalletCollections as C, initConnectionIdentity as D, buildEndpointContext as E, resolveRuntimeConnectionContext as O, findWalletModel as S, walletPendingModelCount as T, pricingSourceLabel as _, decryptKey as a, findWalletForConnection as b, sanitizeHistoryTiming as c, calcSavings as d, getPricing as f, normalizeModel as g, isWalletPeakHour as h, saveWalletApiKey as i, DEEPSEEK_WALLET_ID as k, isTruncatedOf as l, isPeakHour as m, repository_exports as n, encryptKey as o, isDeepSeekOfficialModel as p, getWalletApiKey as r, measureTokenRate as s, repository as t, calcCost as u, cloneWallet as v, walletBalanceToCny as w, findWalletForHistory as x, defaultContextLimitForModel as y };
+export { findWalletModel as A, isWalletPeakHour as C, defaultContextLimitForModel as D, cloneWallet as E, initConnectionIdentity as F, resolveRuntimeConnectionContext as I, DEEPSEEK_WALLET_ID as L, walletBalanceToCny as M, walletPendingModelCount as N, findWalletForConnection as O, buildEndpointContext as P, WALLET_CATALOG_PROVIDERS as R, isPeakHour as S, pricingSourceLabel as T, isTruncatedOf as _, isConversationEntry as a, getPricing as b, isReliableForecastSample as c, getWalletApiKey as d, saveWalletApiKey as f, sanitizeHistoryTiming as g, measureTokenRate as h, interruptKindOf as i, mergeWalletCollections as j, findWalletForHistory as k, isReliablePerformanceSample as l, encryptKey as m, repository_exports as n, isEstimatedEntry as o, decryptKey as p, REQUEST_TYPE_KEYS as r, isReliableCacheSample as s, repository as t, matchesRequestType as u, calcCost as v, normalizeModel as w, isDeepSeekOfficialModel as x, calcSavings as y };

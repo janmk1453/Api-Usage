@@ -83,7 +83,7 @@ function readHistoryDeleteFilter(doc: Document) {
 }
 
 async function countHistoryDeleteMatches(filter: ReturnType<typeof readHistoryDeleteFilter>): Promise<number> {
-  const all = await repository.getAllHistory();
+  const all = await repository.getAllHistoryLite();
   return (all || []).filter((entry: any) => {
     if (filter.start || filter.end) {
       const day = localDay(entry.timestamp);

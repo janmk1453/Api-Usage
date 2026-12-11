@@ -316,7 +316,7 @@ export async function renderModelManageView(): Promise<void> {
   rows = modelUsageRows(hot);
   paintList(doc);
   try {
-    const all = await repository.getAllHistory();
+    const all = await repository.getAllHistoryLite();
     if (token !== renderToken) return;
     if (!all || !all.length || all.length <= hot.length) return;
     rows = modelUsageRows(all);

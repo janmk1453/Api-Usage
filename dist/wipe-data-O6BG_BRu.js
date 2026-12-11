@@ -1,5 +1,6 @@
 import { i as closeDetailDB, t as DETAIL_DB_NAME } from "./detail-store-CqNNEAWB.js";
 import { i as blockPersistentWrites, l as flushSaveHot, n as MODULE_NAME, s as closeDB, t as DB_NAME } from "./persistence-BmzJp2Zz.js";
+import { a as closeHistoryDB, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
 //#region src/services/wipe-data.ts
 /**
 * 清除本扩展留下的全部数据。
@@ -97,6 +98,8 @@ async function wipeAllExtensionData(options = {}) {
 		settingsCleared: false,
 		databaseDeleted: false,
 		databaseBlocked: false,
+		historyDatabaseDeleted: false,
+		historyDatabaseBlocked: false,
 		detailDatabaseDeleted: false,
 		detailDatabaseBlocked: false,
 		localKeysRemoved: [],
@@ -108,7 +111,7 @@ async function wipeAllExtensionData(options = {}) {
 		report.errors.push("flush: " + errText(err));
 	}
 	blockPersistentWrites();
-	const budget = Math.max(50, Math.floor((Number(options.timeoutMs) || 2500) / 2));
+	const budget = Math.max(50, Math.floor((Number(options.timeoutMs) || 2500) / 3));
 	try {
 		await closeDB();
 	} catch (err) {
@@ -121,6 +124,19 @@ async function wipeAllExtensionData(options = {}) {
 		if (!res.deleted) report.errors.push(res.blocked ? "idb-blocked" : "idb-failed");
 	} catch (err) {
 		report.errors.push("idb: " + errText(err));
+	}
+	try {
+		await closeHistoryDB();
+	} catch (err) {
+		report.errors.push("close-history: " + errText(err));
+	}
+	try {
+		const res = await deleteDatabase(HISTORY_DB_NAME, budget);
+		report.historyDatabaseDeleted = res.deleted;
+		report.historyDatabaseBlocked = res.blocked;
+		if (!res.deleted) report.errors.push(res.blocked ? "idb-history-blocked" : "idb-history-failed");
+	} catch (err) {
+		report.errors.push("idb-history: " + errText(err));
 	}
 	try {
 		await closeDetailDB();

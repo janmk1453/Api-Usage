@@ -293,7 +293,7 @@ export async function renderChatManageView(): Promise<void> {
   rows = computeChatStats(hot);
   paintList(doc);
   try {
-    const all = await repository.getAllHistory();
+    const all = await repository.getAllHistoryLite();
     if (token !== renderToken) return;
     if (!all || !all.length || all.length <= hot.length) return;
     rows = computeChatStats(all);

@@ -515,7 +515,7 @@ export async function markLegacySyncedModels(opts?: { skipRerender?: boolean }):
   if (Number(ps.syncedMarkVersion) >= SYNCED_MARK_VERSION) return { hidden: 0, scanned: 0 };
 
   let history: any[] = [];
-  try { history = await repository.getAllHistory(); } catch { history = state.history || []; }
+  try { history = await repository.getAllHistoryLite(); } catch { history = state.history || []; }
   const used = new Set<string>();
   for (const entry of history) {
     try { if (entry?.model) used.add(normalizeModel(entry.model).toLowerCase()); } catch {}

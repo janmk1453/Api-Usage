@@ -1,4 +1,9 @@
 export type HistoryEntry = {
+  /**
+   * v2 分片库的稳定主键（records/stats 的 keyPath）。
+   * 旧记录迁移时生成，新记录入库时生成；旧版扩展不识别该字段，会原样透传。
+   */
+  id?: string;
   timestamp: number;
   model: string;
   /** 模型原始名称；仅在与规范化名称不同时保留 */

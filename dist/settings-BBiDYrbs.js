@@ -4,14 +4,15 @@ import { a as HIDDEN_PRICING_MODELS, l as PRICING, p as WEBDAV_SYNC_FILE, r as D
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { o as detailStorageStats } from "./detail-store-CqNNEAWB.js";
 import { _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, p as isMigrationBackupKey, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-BPKAVZ6t.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost, x as isDeepSeekOfficialModel } from "./repository-CDoWI0As.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { a as getDisplayCurrency, r as fetchLiveRate } from "./currency-WNr8ECMS.js";
-import { r as recalcAllCosts } from "./interception-VbTx4Fp5.js";
-import { i as saveApiKey } from "./balance--j28Bbxs.js";
+import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
+import { r as recalcAllCosts } from "./interception-5KUMJ1hW.js";
+import { i as saveApiKey } from "./balance-DLHeqJ0a.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-Cg4_KvBU.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-C37FIvre.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -903,6 +904,70 @@ async function readDetailStorage(timeoutMs) {
 	}
 }
 /** 热数据：酒馆 extensionSettings 中被序列化的 JSON 体积（UTF-8 估算） */
+async function readV2Storage(timeoutMs) {
+	try {
+		const idb = globalThis.indexedDB;
+		if (!idb || typeof idb.open !== "function") return [];
+		if (typeof idb.databases !== "function") return [];
+		const list = await idb.databases();
+		if (!Array.isArray(list) || !list.some((d) => d && d.name === "api_usage_stat_db_v2")) return [];
+		const db = await new Promise((resolve) => {
+			let settled = false;
+			const done = (value) => {
+				if (!settled) {
+					settled = true;
+					resolve(value);
+				}
+			};
+			try {
+				const req = idb.open(HISTORY_DB_NAME);
+				req.onsuccess = (e) => done(e.target.result);
+				req.onerror = () => done(null);
+				setTimeout(() => done(null), timeoutMs);
+			} catch {
+				done(null);
+			}
+		});
+		if (!db) return [];
+		try {
+			const sample = async (storeName) => {
+				const store = db.transaction([storeName], "readonly").objectStore(storeName);
+				const count = await new Promise((res) => {
+					const req = store.count();
+					req.onsuccess = () => res(Number(req.result) || 0);
+					req.onerror = () => res(0);
+				});
+				const rows = await new Promise((res) => {
+					const req = store.getAll(null, 100);
+					req.onsuccess = () => res(req.result || []);
+					req.onerror = () => res([]);
+				});
+				let avg = 0;
+				for (const row of rows) avg += utf8Bytes(JSON.stringify(row));
+				if (rows.length) avg /= rows.length;
+				return {
+					count,
+					bytes: Math.round(avg * count)
+				};
+			};
+			const records = await sample(RECORDS_STORE);
+			const stats = await sample(STATS_STORE);
+			if (!records.count && !stats.count) return [];
+			return [{
+				key: "idb-v2",
+				label: "历史记录（v2 分片库）",
+				bytes: records.bytes + stats.bytes,
+				detail: `${records.count} 条记录 + ${stats.count} 条统计行，按采样估算`
+			}];
+		} finally {
+			try {
+				db.close();
+			} catch {}
+		}
+	} catch {
+		return [];
+	}
+}
 function estimateHotBytes(settings) {
 	if (settings == null) return 0;
 	try {
@@ -940,6 +1005,9 @@ async function collectStorageReport(opts = {}) {
 		} catch {}
 	}
 	items.push(...idbItems);
+	try {
+		items.push(...await readV2Storage(800));
+	} catch {}
 	try {
 		items.push(...await readDetailStorage(600));
 	} catch {}
@@ -2142,7 +2210,7 @@ function readHistoryDeleteFilter(doc) {
 	};
 }
 async function countHistoryDeleteMatches(filter) {
-	return (await repository.getAllHistory() || []).filter((entry) => {
+	return (await repository.getAllHistoryLite() || []).filter((entry) => {
 		if (filter.start || filter.end) {
 			const day = localDay(entry.timestamp);
 			if (filter.start && day < filter.start) return false;
@@ -2558,7 +2626,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance--j28Bbxs.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-DLHeqJ0a.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2602,7 +2670,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-BPKAVZ6t.js").then((n) => n.n);
+				const { repository } = await import("./repository-CDoWI0As.js").then((n) => n.n);
 				const { state: st } = await import("./store-NBl_hgTZ.js").then((n) => n.a);
 				await repository.replaceAll({ history: (st.history || []).filter((h) => h._debug !== true) });
 				await repository.recalcAll();
@@ -2757,7 +2825,7 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./pricing-sync-C37FIvre.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 						import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};

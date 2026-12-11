@@ -59,7 +59,7 @@ describe('冷库告警接线（源码契约）', () => {
 
   it('全量读取失败时补常驻告警，而不是空 catch 吞掉', () => {
     expect(panelSrc).toMatch(/catch \{\s*\/\/ 冷库读不出来[\s\S]{0,160}?renderColdReadWarn\(doc\);/);
-    expect(panelSrc).toContain('const all: any[] = await repository.getAllHistory();');
+    expect(panelSrc).toContain('const all: any[] = await repository.getAllHistoryLite();');
     // 历史页不再绕过仓库层直读 persistence（那样就没有失败提示）
     expect(panelSrc).not.toContain("await import('../store/persistence')");
   });

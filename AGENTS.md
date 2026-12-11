@@ -35,7 +35,7 @@ SillyTavern 原生扩展 `API用量统计`（清单 `api-usage-stat`），由酒
 - **语言**：TypeScript 5，`strict`；`tsconfig.include = ["src", "global.d.ts"]`。
 - **图表**：ECharts 6 按需引入（`echarts/core` + Bar/Line + Grid/Tooltip/Legend/CanvasRenderer），动态分包随 `dist/` 提交。`Y` 17 项（Token / 费用 / 请求与性能 / 比率四组）×`X` 5 维度（轮次 / 每小时 / 每日 / 每周 / 每月），渲染按 `Y.kind` 分流：`token` 堆叠柱、`cost/duration/rate/percent` 曲线（右侧独立轴，百分比 0–100）、`count` 柱；费用轴按币种换算。
 - **样式**：无框架。`[data-extension="api-usage-stat"][data-ds-theme="light|dark"]` 隔离宿主 `SmartTheme`；`style.css` 是**手写样式源**（非产物，留在根目录，`manifest.css` 指向它，Vite 不产 CSS）——四套同名变量 + `services/theme.ts` 切换 + 设置页胶囊下拉；默认 `light`。
-- **存储**：`extensionSettings[api_usage_stat]` 热区最近 `MAX_HISTORY = 2000` 条 + IndexedDB `api_usage_stat_db` 冷库（单键 `cold_history` 存整份 JSON，读取时全量合并，**没有分页**；热区超出 2000 条自动回冷库）；钱包配置 / 忽略列表 / `overviewWalletId` / `overviewWalletManuallySet` 随热设置持久化；**钱包校准密钥**单独存 `extensionSettings.walletSecrets`（XOR 混淆，不参与导出 / WebDAV）；**匿名统计**的匿名标识与待发数据单独存 `extensionSettings.telemetry`（不进 `state.settings`，因而不参与导出、导入与同步）。
+- **存储**：历史记录主体在 IndexedDB `api_usage_stat_db_v2` 分片库——`records` 存完整记录、`stats` 存列表/统计用轻量投影、`meta` 记 schema 版本；主键 `id`，`records` 只保留 `timestamp` / `agentRunId` 两个索引，读写与分页在 `src/data/history-store.ts`，筛选/聚合在 `src/data/history-stats.ts`。`extensionSettings[api_usage_stat].history` 只保留最近 200 条完整记录（`HOT_MIRROR_KEEP`）作为旧版降级镜像，不再承载全量；旧 `api_usage_stat_db` / `cold_history` 只读保留，用于迁移与回退。钱包配置 / 忽略列表 / `overviewWalletId` / `overviewWalletManuallySet` 随热设置持久化；**钱包校准密钥**单独存 `extensionSettings.walletSecrets`（XOR 混淆，不参与导出 / WebDAV）；**匿名统计**的匿名标识与待发数据单独存 `extensionSettings.telemetry`（不进 `state.settings`，因而不参与导出、导入与同步）。
 - **最低版本**：`manifest.minimum_client_version 1.11.0`；hooks 机制要 1.17.0、`clean` 钩子要 1.18.0；API 密钥条目编号要 `>= 1.14.0`（更早版本归入「未识别密钥」）。
 
 ## 目录
@@ -64,7 +64,7 @@ Api-Usage/
 | `constants/` | `pricing.ts`（`PRICING`/`DEFAULT_PEAK_HOURS`/`MAX_HISTORY`/`DETAIL_KEEP`/`STORAGE_KEYS`/`PRICE_HISTORY`/`FLASH_PRICE_CUTOFF`）、`holidays.ts`、`changelog.ts`（用户手动维护）、`version.ts` |
 | `types/` | `save.ts`（`HistoryEntry`）、`settings.ts`、`wallet.ts`、`agent.ts` |
 | `data/` | ★ 唯一数据通路：`repository`（写）、`computed`（算）、`wallets`（钱包纯逻辑）、`fingerprint`、`sample-quality`（统计口径）、`token-rate`、`events`、`types` |
-| `store/` | `index.ts` + `persistence.ts`：单一历史聚合、热区最近 2000 条 + 冷库单键整份 JSON、`DB_NAME`、迁移备份 |
+| `store/` | `index.ts` + `persistence.ts`：单一历史聚合、旧热区/冷库兼容读写（迁移与降级）、`DB_NAME`、迁移备份；v2 分片库在 `data/history-store.ts` |
 | `services/` | 采集与业务：`interception`、`request-origin`、`think-timing`、`turn-outcome`、`token-estimate`、`connection-identity`、`pricing`/`pricing-sync`、`model-match`、`currency`、`balance`、`wallet-secrets`、`plan-quota`、`import-export`、`sync`、`update`/`update-policy`、`telemetry`、`storage-usage`、`wipe-data`/`wipe-hooks`、`theme`、`debug`、`logger`、`announcement`（公告：拉取 / 已读 / 版本与有效期过滤；公告文件在远端 `announce` 分支） |
 | `services/request-tap/` | 请求探针账本：`capture`/`match`/`classify`/`store`/`types`/`index` |
 | `services/message-cost/` | 聊天消息头元信息：`match`（消息↔记录配对）/`render`/`settings-row`（注入宿主设置页）/`index` |
@@ -107,7 +107,7 @@ npm run verify:ci   # 版本单源、清单路径、引用链、孤立产物
 5. **速率口径单一来源**：`src/data/token-rate.ts`；实测与估算同一公式「输出 Token（含思维链）÷（总耗时 − 首字延迟）」；`streamed === false` 或首字 ≥ 总耗时 98%（假流式）时首字归一为 0、界面显示「—」；测不出实测值时按同公式估算并标 `rateEstimated`；生成窗口 < 200ms 或结果 > 1000 t/s 归 0。
 6. **不写死版本 / 价格 / 颜色**：版本走 `__APP_VERSION__`、构建号走 `__BUILD_NO__`；价格走 `PRICE_HISTORY` + 钱包规则；Token 三段色只取 `TOKEN_SERIES_COLORS` 与 `--aus-token-hit/miss/output`。
 7. **不做全局开关**：价格同步没有开关，也没有「价格来源」可选——钱包页「同步价格」手动触发或按设置页的自动同步间隔跑，匹配范围是 `WALLET_CATALOG_PROVIDERS` 的全部厂商目录（一个已识别模型都没有时静默不联网）；显示币种由钱包 `balance.currency` 驱动，余额自动校准由钱包卡片逐项勾选——旧 `pricingSync.enabled` / 全局余额校准开关已删除，勿再新增。
-8. **删数据只走白名单**：禁止 `localStorage.clear()`、禁止无差别 `deleteDatabase`、禁止把在用数据（`cold_history`/`aus_cold*`）标为可清理；只删 `DB_NAME = 'api_usage_stat_db'` 一个库。
+8. **删数据只走白名单**：禁止 `localStorage.clear()`、禁止无差别 `deleteDatabase`、禁止把在用数据（`cold_history`/`aus_cold*`/`api_usage_stat_db_v2`）标为可清理；只删 `DB_NAME = 'api_usage_stat_db'`、`HISTORY_DB_NAME = 'api_usage_stat_db_v2'`、`DETAIL_DB_NAME = 'api_usage_detail_db'` 三个白名单库。
 9. **两套窄屏断点必须同步**：`@media (max-width:760px)` 与 `@container ausbody (max-width:760px)` 成对修改，否则部分机型不生效。
 10. **产物不手改**：`dist/` 由 `npm run build` 生成；`style.css` 是手写源，随源码一起提交。
 11. **提交不夹带**：不提交 `docs/images` 之外的随意素材、不提交本地草稿（`.gitignore` 已忽略 `deepseek-ui-reference.md`、`趋势预测初步计划.md` 等）。

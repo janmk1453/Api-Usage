@@ -973,7 +973,7 @@ export async function renderForecastView(): Promise<void> {
   const token = ++renderToken;
   let fullHist: any[] = [];
   try {
-    fullHist = await repository.getAllHistory();
+    fullHist = await repository.getAllHistoryLite();
   } catch {
     fullHist = (state as any).history || [];
   }

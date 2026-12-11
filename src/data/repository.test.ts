@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { backfillEntryDuration, dropDuplicateTurns, normalizeSettings, repository } from './repository';
+import { backfillEntryDuration, dropDuplicateTurns, normalizeSettings, repository, resetHistoryEngine } from './repository';
 import { state } from '../store/index';
 import { defaultSettings } from '../types/settings';
 import { MAX_HISTORY } from '../constants/pricing';
@@ -30,8 +30,21 @@ function entry(timestamp: number, tokens: number, cost: number): any {
 
 let context: any;
 
+/** v2 库是模块级单例，用例之间必须把库和引擎状态一起清掉，否则会互相污染 */
+async function dropV2HistoryDb(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const req = (globalThis as any).indexedDB?.deleteDatabase?.('api_usage_stat_db_v2');
+    if (!req) { resolve(); return; }
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
 describe('仓库全量处理', () => {
   beforeEach(async () => {
+    await resetHistoryEngine();
+    await dropV2HistoryDb();
     context = {
       extensionSettings: {},
       saveSettingsDebounced: vi.fn(),
@@ -55,6 +68,8 @@ describe('仓库全量处理', () => {
 
   afterEach(async () => {
     flushSaveHot();
+    await resetHistoryEngine();
+    await dropV2HistoryDb();
     await clearHistoryCold();
     delete (globalThis as any).SillyTavern;
   });

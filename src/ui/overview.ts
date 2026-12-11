@@ -365,7 +365,7 @@ export function renderOverview(fullHistory?: any[]) {
   try { renderChatSummaryOverview(fullHistory); } catch {}
   if (!fullHistory) {
     const token = ++overviewAsyncToken;
-    repository.getAllHistory().then((all) => {
+    repository.getAllHistoryLite().then((all) => {
       if (token === overviewAsyncToken && all?.length) renderOverview(all);
     }).catch(() => {});
   }
@@ -382,7 +382,7 @@ function renderChatSummaryOverview(fullHistory?: any[]) {
   // 若存在冷存储全量（IndexedDB），异步补全以确保按对话统计完整（hot 为最近 2000 条，可能仍不含更早的冷库记录）
   (async () => {
     try {
-      const all: any[] = await repository.getAllHistory();
+      const all: any[] = await repository.getAllHistoryLite();
       if (!all || all.length <= (state.history?.length || 0)) return;
       const fullRows = computeChatStats(all);
       // 避免无变化时重复渲染

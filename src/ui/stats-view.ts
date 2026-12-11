@@ -1041,7 +1041,7 @@ async function getHistoryForStats(): Promise<any[]> {
   if (allHistoryPromise) return allHistoryPromise;
   allHistoryPromise = (async () => {
     try {
-      const all = await repository.getAllHistory();
+      const all = await repository.getAllHistoryLite();
       const result = all || hot;
       cachedAllHistory = result;
       return result;

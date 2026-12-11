@@ -1297,7 +1297,7 @@ function renderHistory(doc: Document, s: any) {
   (async () => {
     try {
       // 走 repository 而非直接读 persistence：仓库层会在失败时记录原因并提示一次
-      const all: any[] = await repository.getAllHistory();
+      const all: any[] = await repository.getAllHistoryLite();
       if (!all || !all.length) return;
       let full = all;
       try {

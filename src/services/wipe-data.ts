@@ -20,6 +20,7 @@
  */
 import { DB_NAME, MODULE_NAME, blockPersistentWrites, closeDB, flushSaveHot } from '../store/persistence';
 import { DETAIL_DB_NAME, closeDetailDB } from '../data/detail-store';
+import { HISTORY_DB_NAME, closeHistoryDB } from '../data/history-store';
 
 /** localStorage 里需要精确匹配删除的旧版键（aus_ 前缀另外统一扫描） */
 export const WIPE_LOCAL_KEYS: readonly string[] = [
@@ -44,6 +45,8 @@ export interface WipeReport {
   settingsCleared: boolean;
   databaseDeleted: boolean;
   databaseBlocked: boolean;
+  historyDatabaseDeleted: boolean;
+  historyDatabaseBlocked: boolean;
   detailDatabaseDeleted: boolean;
   detailDatabaseBlocked: boolean;
   localKeysRemoved: string[];
@@ -108,6 +111,8 @@ export async function wipeAllExtensionData(options: { timeoutMs?: number } = {})
     settingsCleared: false,
     databaseDeleted: false,
     databaseBlocked: false,
+    historyDatabaseDeleted: false,
+    historyDatabaseBlocked: false,
     detailDatabaseDeleted: false,
     detailDatabaseBlocked: false,
     localKeysRemoved: [],
@@ -119,8 +124,8 @@ export async function wipeAllExtensionData(options: { timeoutMs?: number } = {})
   blockPersistentWrites();
 
   // 2) IndexedDB：冷历史、迁移备份、降级副本
-  // 两个库各占一半预算：酒馆给钩子的超时只有 5s，串行删两个库不能各等满 2.5s
-  const budget = Math.max(50, Math.floor((Number(options.timeoutMs) || 2500) / 2));
+  // 三个库平分预算：酒馆给钩子的超时只有 5s，串行删库不能各等满 2.5s
+  const budget = Math.max(50, Math.floor((Number(options.timeoutMs) || 2500) / 3));
   try { await closeDB(); } catch (err) { report.errors.push('close: ' + errText(err)); }
   try {
     const res = await deleteDatabase(DB_NAME, budget);
@@ -129,6 +134,17 @@ export async function wipeAllExtensionData(options: { timeoutMs?: number } = {})
     if (!res.deleted) report.errors.push(res.blocked ? 'idb-blocked' : 'idb-failed');
   } catch (err) {
     report.errors.push('idb: ' + errText(err));
+  }
+
+  // 2a) IndexedDB api_usage_stat_db_v2：v2 分片历史库（records/stats/meta）
+  try { await closeHistoryDB(); } catch (err) { report.errors.push('close-history: ' + errText(err)); }
+  try {
+    const res = await deleteDatabase(HISTORY_DB_NAME, budget);
+    report.historyDatabaseDeleted = res.deleted;
+    report.historyDatabaseBlocked = res.blocked;
+    if (!res.deleted) report.errors.push(res.blocked ? 'idb-history-blocked' : 'idb-history-failed');
+  } catch (err) {
+    report.errors.push('idb-history: ' + errText(err));
   }
 
   // 2b) IndexedDB api_usage_detail_db：详情原文单独一个库（不能塞进 api_usage_stat_db，
