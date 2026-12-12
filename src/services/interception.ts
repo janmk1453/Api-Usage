@@ -491,9 +491,9 @@ function estimateThinkTokens(text: string, usage: any) {
  * 返回值供自愈守卫判断要不要退避——以前安装失败被一个空 catch 吞掉，
  * 真机上表现为「采集整段静默、没有任何线索」，只能靠用户发现「没记录了」。
  */
-function installFetchCapture(): boolean {
+function installFetchCapture(target?: any): boolean {
   try {
-    const p: any = (window as any).parent || window;
+    const p: any = target || mainCaptureWindow();
     if (!p || typeof p.fetch !== 'function') return false;
     // 在岗判定必须顺着链验证到 activeCapture 本人，不能只看顶层的标记布尔：
     // 探针层把 __aus_patched 定义成「读内层」的 getter，内层采集代退役后它照样是 true。
@@ -514,7 +514,7 @@ function installFetchCapture(): boolean {
       const args: any = arguments;
       // 旧代退役：只有当前在岗的那一代才解析响应。
       // 宿主重绑后我们会在外层再包一层，旧层仍留在链里；若旧层也解析，一次请求会被记 N 遍。
-      if (activeCapture !== patched) {
+      if (activeCaptureOf(p) !== patched) {
         return rawFetch.apply(p, args);
       }
       const url: string = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
@@ -859,8 +859,9 @@ function installFetchCapture(): boolean {
     // 还原目标是「链上的下一层本身」而不是它的 bind 产物：bind 会丢自定义属性，
     // 下一层若是探针，还原成 bind 产物等于把探针的在岗/内层记录全抹掉。
     // 只在确认这一代真的装上之后才记，放弃安装的分支不能污染还原目标。
-    restoreTarget = prevFetchFn;
-    activateCapture(patched);
+    restoreTargetByWin.set(p, prevFetchFn);
+    if (p === mainCaptureWindow()) restoreTarget = prevFetchFn;
+    activateCapture(patched, p);
     captureHealth.installed = true;
     captureHealth.generations += 1;
     captureHealth.depth = depth;
@@ -903,6 +904,7 @@ export function captureDiagnostics() {
     hasActive: !!activeCapture,
     guardMs: FETCH_GUARD_MS,
     fetchChain,
+    windows: (() => { try { return captureTargets().length; } catch { return 0; } })(),
   };
 }
 
@@ -910,7 +912,44 @@ let interceptionInstalled = false;
 let rawFetchRef: any = null;
 /** 卸载还原目标：被包住的下一层原函数（不带 bind），保住它自己的标记与身份 */
 let restoreTarget: any = null;
+/** 按窗口记还原目标：主窗与 iframe 各有一层要还原，共用一个变量会漏掉其中一个 */
+const restoreTargetByWin = new WeakMap<any, any>();
 let messageReceivedHandler: any = null;
+/** 请求前自愈的处理器：生成开始 / 消息发送两个事件各挂一次 */
+let ensureKickHandler: any = null;
+/** 发送意图监听的文档（主窗文档，挂一次就够） */
+let sendIntentDoc: any = null;
+
+/**
+ * 用户按下发送 / swipe 时立刻回门口站一次。
+ * 点击到真正发请求之间实测有 1.3 秒（真机日志 1797090818343 点 → 1797090819679 发），
+ * 这比 800ms 的定时守卫更贴近请求时刻，也比等 GENERATION_STARTED 更早。
+ */
+function onSendIntent(ev: any): void {
+  try {
+    const target: any = ev?.target;
+    const hit = target && typeof target.closest === 'function'
+      ? target.closest('#send_but, #send_form, .swipe, .swipe_left, .swipe_right, [data-swipe]')
+      : null;
+    if (!hit) return;
+    ensureFetchCapture();
+  } catch {}
+}
+
+function attachSendIntentWatcher(): void {
+  try {
+    const doc: any = mainCaptureWindow()?.document;
+    if (!doc || sendIntentDoc === doc) return;
+    detachSendIntentWatcher();
+    sendIntentDoc = doc;
+    doc.addEventListener('pointerdown', onSendIntent, true);
+  } catch {}
+}
+
+function detachSendIntentWatcher(): void {
+  try { sendIntentDoc?.removeEventListener?.('pointerdown', onSendIntent, true); } catch {}
+  sendIntentDoc = null;
+}
 
 /**
  * 当前「在岗」的那一代采集包装。
@@ -923,14 +962,38 @@ let messageReceivedHandler: any = null;
  */
 let activeCapture: any = null;
 
-/** 让某一代成为「在岗的那一代」；其余旧代自动降级为直通 */
-function activateCapture(fn: any): void {
-  if (!fn) return;
+/**
+ * 每个窗口各记一份在岗代。主窗与同源 iframe 共用一个全局变量时，给第二个窗口安装
+ * 会把第一个窗口的包装判成退役，于是那个窗口的请求全部静默——探针踩过同样的坑
+ * （activeTapByWin），采集这边必须同样按窗口分槽。
+ */
+const activeCaptureByWin = new WeakMap<any, any>();
+
+/** 采集要覆盖的「主窗」：扩展可能跑在 iframe 里，而宿主与酒馆的请求都在它的父窗 */
+function mainCaptureWindow(): any {
+  try { return (window as any).parent || window; } catch { return window; }
+}
+
+/** 某个窗口当前在岗的那一代（没有就返回 null） */
+function activeCaptureOf(p: any): any {
   try {
-    if (activeCapture && activeCapture !== fn) (activeCapture as any).__ausCaptureActive = false;
+    const hit = p && activeCaptureByWin.get(p);
+    if (hit) return hit;
+  } catch {}
+  return p && p === mainCaptureWindow() ? activeCapture : null;
+}
+
+/** 让某一代成为「在岗的那一代」；同一窗口内的旧代自动降级为直通 */
+function activateCapture(fn: any, p?: any): void {
+  if (!fn) return;
+  const win = p || mainCaptureWindow();
+  const prev = activeCaptureOf(win);
+  try {
+    if (prev && prev !== fn) (prev as any).__ausCaptureActive = false;
     (fn as any).__ausCaptureActive = true;
   } catch {}
-  activeCapture = fn;
+  try { activeCaptureByWin.set(win, fn); } catch {}
+  if (win === mainCaptureWindow()) activeCapture = fn;
   // 能真正上岗说明链路已经稳了，把重装退避立刻收回正常节奏
   resetGuardBackoff();
 }
@@ -941,7 +1004,13 @@ function activateCapture(fn: any): void {
  * /api/backends/chat-completions/generate 会被宿主自己的路由直接吃掉，我们就再也看不到响应。
  * 因此这里定期校验「最外层是不是我们」，不是就重新包一层。
  */
-const FETCH_GUARD_MS = 4000;
+/**
+ * 守卫周期：宿主在「后端就绪」之后还会再 patch 一次 fetch，而用户点发送到请求真正发出
+ * 只有 1~3 秒（swipe 实测 1.3s）。4s 的周期大概率整段错过，采集只能眼看着请求从宿主
+ * router 里走掉——真机日志里 3 轮对话 0 条 fetch-start 就是这么来的。压到 800ms 后
+ * 与探针的 300ms 补扫同一量级，代价只是一次属性读取加最多 8 跳链遍历。
+ */
+const FETCH_GUARD_MS = 800;
 /** 重装退避上限：反复被替换时把 4s 拉长到 60s，避免和宿主互相刷层 */
 const MAX_GUARD_BACKOFF_MS = 60_000;
 /** 包装链的硬上限：旧代直通不记账，但层数不能无限长（每层都是一次函数调用） */
@@ -961,6 +1030,11 @@ const captureHealth = {
   depth: 0,
   lastError: null as string | null,
   lastInstallAt: 0,
+  /** fetch 赋值陷阱是否装上：装上之后宿主每次重绑都会自动把我们包到最外层 */
+  trap: false,
+  /** 自愈守卫的心跳：这两个数字能直接回答「定时器到底跑没跑」 */
+  guardTicks: 0,
+  guardLastTickAt: 0,
 };
 
 /**
@@ -978,11 +1052,11 @@ function captureInPlace(p: any): boolean {
   if (typeof top !== 'function') return false;
   // 顶层就是我们的某一代采集层（宿主可能把旧代装回来了）：就地复用，不新增层
   if ((top as any).__ausCaptureLayer === true) {
-    activateCapture(top);
+    activateCapture(top, p);
     return true;
   }
   // 没有在岗代（卸载后 / 从未装上）一律判不在岗，守卫必须重装
-  return fetchChainHas(top, activeCapture);
+  return fetchChainHas(top, activeCaptureOf(p));
 }
 
 /** 假在岗留痕节流：守卫 4s 一轮，快照缓冲只有 CAPTURE_MAX 条，不能每轮都写 */
@@ -1013,18 +1087,97 @@ function growGuardBackoff(): void {
   try { log.debug('采集包装重装退避', { backoffMs: guardBackoff, failures: captureHealth.failures }); } catch {}
 }
 
+/**
+ * 采集要覆盖的窗口：主窗 + 扩展自身窗口 + 主窗里所有同源 iframe。
+ * 跨域 iframe 读 fetch 会抛错，直接跳过；探针（request-tap/capture.ts#scanFrames）
+ * 早就是这套口径，采集必须一致，否则 iframe 里脚本发的请求永远只有探针看得见。
+ */
+function captureTargets(): any[] {
+  const out: any[] = [];
+  const seen = new Set<any>();
+  const push = (w: any) => {
+    if (!w || seen.has(w)) return;
+    try { if (typeof w.fetch !== 'function') return; } catch { return; }
+    seen.add(w);
+    out.push(w);
+  };
+  const main = mainCaptureWindow();
+  push(main);
+  push(window);
+  try {
+    const doc: any = main?.document;
+    if (doc && typeof doc.querySelectorAll === 'function') {
+      const frames = doc.querySelectorAll('iframe');
+      for (let i = 0; i < frames.length; i += 1) {
+        try { push((frames[i] as any)?.contentWindow); } catch {}
+      }
+    }
+  } catch {}
+  return out;
+}
+
+function ensureFetchCaptureFor(p: any) {
+  if (!p || typeof p.fetch !== 'function') return;
+  // 在岗判定改为「顺着链摸到本窗口的在岗代」，标记布尔不再作数
+  if (captureInPlace(p)) return;
+  // 顶层还带着我们的标记却摸不到在岗代 = 假在岗：这是以前完全静默的那种故障，必须先留痕
+  if (fetchChainKind(p.fetch) !== 'other') noteStaleCapture(p.fetch);
+  if (Date.now() < nextInstallAllowedAt) return;
+  if (installFetchCapture(p)) resetGuardBackoff();
+  else growGuardBackoff();
+}
+
 function ensureFetchCapture() {
   try {
-    const p: any = (window as any).parent || window;
-    if (!p || typeof p.fetch !== 'function') return;
-    // 在岗判定改为「顺着链摸到 activeCapture」，标记布尔不再作数
-    if (captureInPlace(p)) return;
-    // 顶层还带着我们的标记却摸不到在岗代 = 假在岗：这是以前完全静默的那种故障，必须先留痕
-    if (fetchChainKind(p.fetch) !== 'other') noteStaleCapture(p.fetch);
-    if (Date.now() < nextInstallAllowedAt) return;
-    if (installFetchCapture()) resetGuardBackoff();
-    else growGuardBackoff();
+    captureHealth.guardTicks += 1;
+    captureHealth.guardLastTickAt = Date.now();
+    for (const p of captureTargets()) {
+      try { ensureFetchCaptureFor(p); } catch {}
+    }
   } catch {}
+}
+
+/**
+ * fetch 赋值陷阱：把 window.fetch 变成访问器，宿主 / 探针 / 任何扩展每次执行
+ * 「window.fetch = fn」都会被这里接住，并立刻把采集包到最外层。
+ *
+ * 为什么必须有它：现有自愈都建立在「定期回来看一眼、被挤走就重装」上，
+ * 而宿主重绑与请求发出之间的窗口只有 1~3 秒，守卫再快也是事后补救。
+ * 真机日志里 3 轮对话、跨 2 次页面重载、0 条 fetch-start，就是这套补救的极限。
+ * 改成赋值即接管后，宿主换几次、什么时候换都不再有窗口。
+ */
+const fetchTrapByWin = new WeakSet<any>();
+let trapBusy = false;
+
+function installFetchTrap(p: any): boolean {
+  if (!p || fetchTrapByWin.has(p)) return false;
+  try {
+    const desc = Object.getOwnPropertyDescriptor(p, 'fetch');
+    // 不可配置说明宿主已经把 fetch 定义死了，这时只能退回定时守卫
+    if (desc && desc.configurable === false) return false;
+    let current: any = p.fetch;
+    Object.defineProperty(p, 'fetch', {
+      configurable: true,
+      enumerable: desc ? desc.enumerable !== false : true,
+      get() { return current; },
+      set(next: any) {
+        if (next === current) return;
+        current = next;
+        if (typeof next !== 'function') return;
+        // 已卸载：还原动作会走到这里，不能再把采集装回去
+        if (!interceptionInstalled) return;
+        // 我们自己装的采集层：直接放行，否则安装动作会把自己再包一层（无限递归）
+        if ((next as any).__ausCaptureLayer === true) return;
+        if (trapBusy) return;
+        trapBusy = true;
+        // 顶层刚被换掉是明确信号，不该被重装退避挡住：先复位退避再立刻补挂
+        try { resetGuardBackoff(); ensureFetchCaptureFor(p); } catch {} finally { trapBusy = false; }
+      },
+    });
+    fetchTrapByWin.add(p);
+    captureHealth.trap = true;
+    return true;
+  } catch { return false; }
 }
 
 function startFetchGuard() {
@@ -1093,8 +1246,20 @@ export function installInterception() {
     (globalThis as any).ApiUsageStatInterceptor = (chat: any[], _ctxSize: number, _abort: any, _type: string) => {
       try { setLastRequest(chat?.slice(-10) || [], Date.now()); } catch {}
     };
+    // 先装赋值陷阱：之后宿主无论什么时候重绑 fetch，都会被它接住并立刻重新包上采集层
+    try { installFetchTrap(mainCaptureWindow()); } catch {}
     try { installFetchCapture(); } catch {}
     startFetchGuard();
+    // 请求前自愈：宿主在后端就绪后会再 patch 一次，而点击到发请求只有 1~3 秒，
+    // 只靠定时守卫必然有窗口，这里在生成开始 / 消息发送两个事件上各补一次
+    ensureKickHandler = () => { try { ensureFetchCapture(); } catch {} };
+    if (et.GENERATION_STARTED) {
+      try { es.on(et.GENERATION_STARTED, ensureKickHandler); } catch {}
+    }
+    if (et.MESSAGE_SENT) {
+      try { es.on(et.MESSAGE_SENT, ensureKickHandler); } catch {}
+    }
+    try { attachSendIntentWatcher(); } catch {}
     // 真机自检口子：__ausCapture.diagnostics() 一次看全「装没装上 / 层数 / 失败次数 / 退避」
     try { (globalThis as any).__ausCapture = { diagnostics: captureDiagnostics }; } catch {}
     interceptionInstalled = true;
@@ -1111,10 +1276,18 @@ export function uninstallInterception() {
       try { es.off?.(et.GENERATION_ENDED, onGenerationEnded); } catch {}
       try { es.off?.(et.GENERATION_STOPPED, onGenerationStopped); } catch {}
       try { es.off?.(et.MESSAGE_RECEIVED, messageReceivedHandler); } catch {}
+      if (ensureKickHandler) {
+        try { es.off?.(et.GENERATION_STARTED, ensureKickHandler); } catch {}
+        try { es.off?.(et.MESSAGE_SENT, ensureKickHandler); } catch {}
+        ensureKickHandler = null;
+      }
+      try { detachSendIntentWatcher(); } catch {}
       if (pendingStopTimer) { try { clearTimeout(pendingStopTimer); } catch {} pendingStopTimer = null; }
       pendingStopAt = 0;
       turnLedger.clear();
     }
+    // 先摘掉「已安装」标记：还原动作会触发 fetch 赋值陷阱，标记还在就会把采集又装回去
+    interceptionInstalled = false;
     try {
       const p: any = (window as any).parent || window;
       // 只在「顶层确实是我们这一代采集层」时还原顶层。
@@ -1122,6 +1295,14 @@ export function uninstallInterception() {
       // 里面采集已经没了」的假在岗现场——这正是 3.2.3 那次几小时静默的成因。
       if (p && (p.fetch as any)?.__ausCaptureLayer === true && restoreTarget) {
         p.fetch = restoreTarget;
+      }
+      // 其他窗口（同源 iframe）各自还原自己那一层，别把别人的包装一起摘掉
+      for (const w of captureTargets()) {
+        if (w === p) continue;
+        try {
+          const t = restoreTargetByWin.get(w);
+          if ((w.fetch as any)?.__ausCaptureLayer === true && t) w.fetch = t;
+        } catch {}
       }
     } catch {}
     // 卸载后不许任何残留层再记账
@@ -1374,6 +1555,38 @@ export function normalizeTiming(ttft: unknown, thinkTime: unknown): { ttft: numb
  * 依据只有两条硬证据——「实测到了输出」和「有没有中断线索」。
  * 静默的判定（无输出）不写历史、不产生健康信号，避免把空轮次灌进统计。
  */
+/**
+ * 聊天里最后一条助手消息的正文（兼容 swipe 分支与 swipes 里的非字符串脏数据）。
+ *
+ * 只在「账本里根本没有这一轮」（采集失聪）时用来兜底：这时我们没看到请求，
+ * 但酒馆聊天里一定躺着刚生成的那段正文，拿它估算总比直接丢一条记录强。
+ * 时间窗是硬约束：只认最近 10 分钟内生成的消息，避免把上一轮的旧正文记成这一轮。
+ */
+function latestAssistantText(maxAgeMs = 10 * 60 * 1000): string {
+  try {
+    const ctx: any = (globalThis as any).SillyTavern?.getContext?.();
+    const chat: any[] = ctx?.chat;
+    if (!Array.isArray(chat) || !chat.length) return '';
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+      const m: any = chat[i];
+      if (!m || m.is_user) continue;
+      const finished = Number(m.gen_finished) || Number(m.send_date ? Date.parse(m.send_date) : 0) || 0;
+      if (finished > 0 && Date.now() - finished > maxAgeMs) return '';
+      const sid = Number(m.swipe_id);
+      let text = '';
+      if (Array.isArray(m.swipes) && Number.isFinite(sid) && typeof m.swipes[sid] === 'string') text = m.swipes[sid];
+      if (!text && typeof m.mes === 'string') text = m.mes;
+      return String(text || '');
+    }
+  } catch {}
+  return '';
+}
+
+/** 无主轮次补记的防重窗口：同一轮生成可能连发两次结束事件，不能记成两条 */
+const ORPHAN_DEDUPE_MS = 120_000;
+let lastOrphanKey = '';
+let lastOrphanAt = 0;
+
 async function settleTurnWithoutUsage(source: 'generation-ended' | 'stop', opts: { model?: string; localTokenCount?: number | null } = {}): Promise<void> {
   // 只认「刚结束的那一轮」：账本里按模型名对号入座（取最新、未结算的那条）。
   // 并发时账本里还躺着别的在途请求，绝不能再拿 lastStart / lastMessages 这些
@@ -1401,9 +1614,19 @@ async function settleTurnWithoutUsage(source: 'generation-ended' | 'stop', opts:
   const startedAt = turn?.startTime || null;
   const requestId = turn?.requestId || null;
   // 响应原文只认本轮现场：lastFetchUsage 属于「最后发出」那一轮，借用会少算/串算输出
-  const rawResponse = turn?.fullResponse || '';
+  // 采集失聪时账本里没有任何现场，但聊天里躺着刚生成的那条正文：
+  // 拿它当输出原文走估算，至少把这一轮记下来，而不是直接丢成 event-drop。
+  const orphanOutput = orphan ? latestAssistantText() : '';
+  const rawResponse = turn?.fullResponse || orphanOutput || '';
   const outputText = collectOutputText(rawResponse);
   const hasOutput = !!outputText.trim() || !!turn && (turn.outputChars > 0 || turn.reasoningChars > 0);
+  if (orphan && hasOutput) {
+    // 同一轮生成可能连发两次结束事件：文本相同且在窗口内就只记一次
+    const key = model + '|' + outputText.length + '|' + outputText.slice(0, 120);
+    if (key === lastOrphanKey && Date.now() - lastOrphanAt < ORPHAN_DEDUPE_MS) return;
+    lastOrphanKey = key;
+    lastOrphanAt = Date.now();
+  }
   // 有输出也要先看「这输出是不是模型写的」：TT 把上游 500 包成 200，正文就是错误提示。
   // turn 上抓到的优先（fetch 解析时就判过），抓不到再按响应原文补判一次。
   const errorPayload = turn?.errorPayload || detectTurnErrorPayload(rawResponse, rawResponse);

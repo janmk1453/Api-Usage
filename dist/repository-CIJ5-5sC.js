@@ -1,8 +1,8 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { d as defaultSettings, f as mobileDeviceHint, l as getSelectedSave, o as getWalletExchangeRate, u as state } from "./currency-4qhla6bf.js";
-import { C as DEFAULT_PEAK_HOURS, D as MAX_HISTORY, O as PRICE_HISTORY, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, f as getExtensionSettings, h as loadHot, k as PRICING, m as loadHistoryCold, o as clearHistoryCold, r as appendHistoryCold, u as getAllHistory, v as saveHistoryCold, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-Bnhe42XK.js";
+import { d as defaultSettings, f as mobileDeviceHint, l as getSelectedSave, o as getWalletExchangeRate, u as state } from "./currency-DshRS2Oj.js";
+import { C as DEFAULT_PEAK_HOURS, D as MAX_HISTORY, O as PRICE_HISTORY, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, f as getExtensionSettings, h as loadHot, k as PRICING, m as loadHistoryCold, o as clearHistoryCold, r as appendHistoryCold, u as getAllHistory, v as saveHistoryCold, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { a as deleteDetail, r as clearDetailStore } from "./detail-store-whGOHIql.js";
+import { a as deleteDetail, r as clearDetailStore } from "./detail-store-BHnwe589.js";
 import { a as isUnsafeKey, c as localDay$1, i as isPeakHour$1, n as isChinaHoliday, o as isValidDayKey, r as isExtraOffDay, s as isWeekendDay } from "./date-Dsu8hrMO.js";
 import { n as emit, t as DataEvents } from "./events-BD2MbRMW.js";
 import { _ as readAllRecords, c as getAllStatsRows, d as getRecord, f as getRecordsByAgentRunId, g as putEntries, h as isHistoryStoreAvailable, i as clearAllRecords, l as getMeta, m as getRecordsByTimestamp, o as countRecords, p as getRecordsByIds, s as deleteByIds, u as getRecentRecords, v as setMeta } from "./history-store-BiDJ5qRP.js";
@@ -3671,7 +3671,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-DIlYG5_L.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;

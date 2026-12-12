@@ -1,4 +1,4 @@
-import "./persistence-Bnhe42XK.js";
+import "./persistence-kHMQTzyt.js";
 import { t as log } from "./logger-8RGXnvfI.js";
 //#region src/data/detail-store.ts
 /**

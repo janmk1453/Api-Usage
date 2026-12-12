@@ -1,6 +1,6 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { S as DEFAULT_EXCHANGE_RATE, w as EXCHANGE_RATE_FETCH_INTERVAL, y as saveHot } from "./persistence-Bnhe42XK.js";
-import "./detail-store-whGOHIql.js";
+import { S as DEFAULT_EXCHANGE_RATE, w as EXCHANGE_RATE_FETCH_INTERVAL, y as saveHot } from "./persistence-kHMQTzyt.js";
+import "./detail-store-BHnwe589.js";
 //#region src/utils/device.ts
 /**
 * 设备类型判定（只回答一个问题：这台设备是不是「手指优先」的移动端）。

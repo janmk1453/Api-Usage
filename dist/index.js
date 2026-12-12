@@ -1,19 +1,19 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHint, i as formatMoney, l as getSelectedSave, o as getWalletExchangeRate, s as getCurrentChatIdForStore, t as cnyToDisplay$1, u as state$2 } from "./currency-4qhla6bf.js";
-import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-Bnhe42XK.js";
+import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHint, i as formatMoney, l as getSelectedSave, o as getWalletExchangeRate, s as getCurrentChatIdForStore, t as cnyToDisplay$1, u as state$2 } from "./currency-DshRS2Oj.js";
+import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { s as getDetail } from "./detail-store-whGOHIql.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-C7GJQGEA.js";
+import { s as getDetail } from "./detail-store-BHnwe589.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-CIJ5-5sC.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-IDOZ8Ade.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DvSmFcgs.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
 import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BilvPTfx.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-BR_8uLt5.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-B0WBuXCr.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-BYwBSWlm.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DIlYG5_L.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-IXtyU0qN.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-tirVXRci.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BVgulOrW.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -10695,7 +10695,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-BR_8uLt5.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-B0WBuXCr.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -12661,6 +12661,14 @@ async function buildFeedbackPack(input) {
 	const diagnostics = sanitizeJson({
 		history: historyDigest(),
 		capture: captureDigest(),
+		captureHealth: (() => {
+			try {
+				const diag = globalThis.__ausCapture?.diagnostics;
+				return typeof diag === "function" ? diag() : null;
+			} catch {
+				return null;
+			}
+		})(),
 		tap: tapDigest(),
 		tapSummary: tapSummary(),
 		console: consoleDigest(),
@@ -18282,7 +18290,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
@@ -19019,7 +19027,7 @@ function onEscapeKey(e) {
 }
 function onPageHide() {
 	try {
-		import("./persistence-Bnhe42XK.js").then((n) => n.g).then((m) => m.flushSaveHot()).catch(() => {});
+		import("./persistence-kHMQTzyt.js").then((n) => n.g).then((m) => m.flushSaveHot()).catch(() => {});
 	} catch {}
 }
 function cleanupRuntimeBindings() {
@@ -19070,13 +19078,13 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-IDOZ8Ade.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-IXtyU0qN.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -19090,13 +19098,13 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-IDOZ8Ade.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-IXtyU0qN.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -19168,10 +19176,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-IDOZ8Ade.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -19187,20 +19195,20 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-BR_8uLt5.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-B0WBuXCr.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
-		(await import("./currency-4qhla6bf.js").then((n) => n.n)).stopRateTimer?.();
+		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DIlYG5_L.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-BVgulOrW.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
 async function onInstall() {
 	log.debug("installed");
 	try {
-		const { loadHot } = await import("./persistence-Bnhe42XK.js").then((n) => n.g);
+		const { loadHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		await loadHot();
 	} catch {}
 }
@@ -19210,7 +19218,7 @@ async function onUpdate() {
 async function onDelete() {
 	log.debug("deleted");
 	try {
-		const { flushSaveHot } = await import("./persistence-Bnhe42XK.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
@@ -19228,12 +19236,12 @@ async function onDelete() {
 async function onClean() {
 	log.debug("cleaning");
 	try {
-		const { flushSaveHot } = await import("./persistence-Bnhe42XK.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
 	try {
-		const { wipeAllExtensionData } = await import("./wipe-data-z97tpJnR.js");
+		const { wipeAllExtensionData } = await import("./wipe-data-BgBrpjdy.js");
 		const report = await wipeAllExtensionData();
 		log.debug("cleaned", report);
 	} catch (err) {
@@ -19246,25 +19254,25 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-IDOZ8Ade.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-BR_8uLt5.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-B0WBuXCr.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
-		import("./currency-4qhla6bf.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-DIlYG5_L.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
 	log.debug("disabled");
 	try {
-		const { flushSaveHot } = await import("./persistence-Bnhe42XK.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
@@ -19304,19 +19312,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-BR_8uLt5.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-B0WBuXCr.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
-		(await import("./currency-4qhla6bf.js").then((n) => n.n)).restartRateTimer?.();
+		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DIlYG5_L.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-BVgulOrW.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-CpDgPekc.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -19344,7 +19352,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-DIlYG5_L.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

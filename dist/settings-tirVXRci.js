@@ -1,16 +1,15 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./currency-4qhla6bf.js";
-import { C as DEFAULT_PEAK_HOURS, M as WEBDAV_SYNC_FILE, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-Bnhe42XK.js";
+import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./currency-DshRS2Oj.js";
+import { C as DEFAULT_PEAK_HOURS, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, j as WEBDAV_SYNC_FILE, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { o as detailStorageStats } from "./detail-store-whGOHIql.js";
-import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-C7GJQGEA.js";
+import { o as detailStorageStats } from "./detail-store-BHnwe589.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-CIJ5-5sC.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
-import { r as recalcAllCosts } from "./interception-IDOZ8Ade.js";
-import { i as saveApiKey } from "./balance-BR_8uLt5.js";
+import { r as recalcAllCosts } from "./interception-DvSmFcgs.js";
+import { i as saveApiKey } from "./balance-B0WBuXCr.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-DIlYG5_L.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-BVgulOrW.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -22,137 +21,6 @@ function switchHTML(id, opts = {}) {
 	const aria = opts.ariaLabel ? ` aria-label="${escAttr(opts.ariaLabel)}"` : "";
 	const data = opts.data ? Object.keys(opts.data).map((key) => ` ${escAttr(key)}="${escAttr(String(opts.data[key]))}"`).join("") : "";
 	return `<label class="${cls}"><input type="checkbox" id="${escAttr(id)}" role="switch"${checked}${disabled}${aria}${data} /><span class="aus-switch-track" aria-hidden="true"></span><span class="aus-switch-thumb" aria-hidden="true"></span></label>`;
-}
-//#endregion
-//#region src/services/host-proxy.ts
-/**
-* TauriTavern ≥ 2.5.0 的 `/proxy/<URL>` 同源反代（免 CORS 代理）。
-*
-* 事实基线（已对 TauriTavern v2.5.1 源码逐文件核实）：
-* - 路由在 `src/tauri/main/routes/cors-proxy-routes.js`：`router.all('/proxy/*', handler, { body: 'none' })`，
-*   目标 = `decodeURIComponent(wildcard) + url.search`，所以整段 `encodeURIComponent` 才安全（裸 URL 自带 query 会串味）。
-* - 宿主用「页面请求的 method / 请求头 / 正文字节」去请求目标，只剔除自己的 `X-CSRF-Token`；
-*   状态码、响应头、正文原样回传，正文边到达边读。请求由 Rust reqwest 发出，浏览器侧完全同源。
-* - 每个目标来源（scheme+host+port）首次使用弹一次宿主原生授权框，确认后持久化到
-*   `<app_root>/security/user-endpoint-grants.json`；取消时 Rust 返回 `CommandError::Cancelled`，
-*   因该变体不在宿主的 KINDS 表里，页面看到的是 HTTP 500 + 纯文本消息。
-* - 只接受 http/https、禁 userinfo、丢 fragment、重定向最多 5 跳且必须同源、只有 30s 连接超时没有总超时。
-*
-* 判定口径：**必须看 `/version` 的 `tauriVersion`**，不能用 `abiVersion`（2.4.0 一直用到 2.5.x 都是 2），
-* 也不能靠「试一次 /proxy 看是否 404」——上游 SillyTavern 打开 `enableCorsProxy` 时同样有 `/proxy`。
-* 探测失败时调用方回退直连，行为与没有本能力时完全一致。
-*/
-var PROXY_PATH = "/proxy";
-var MIN_TAURI_TAVERN_VERSION = "2.5.0";
-/** 宿主启动早期 `/version` 可能还没就绪，别让同步卡在这里 */
-var VERSION_PROBE_TIMEOUT_MS = 8e3;
-/** 探测异常（超时 / 未就绪）允许下次重试，但最多这么多次，避免每次同步都白跑一趟 */
-var MAX_PROBE_ATTEMPTS = 3;
-/** 已确定的前缀（`''` = 直连）；`null` 表示还没探测出结论 */
-var resolved = null;
-var probing = null;
-var attempts = 0;
-/** `a >= b` 的极简版本比较：只认开头的数字段，预发布后缀一律忽略。 */
-function versionAtLeast(a, b) {
-	const parts = (raw) => {
-		const out = [];
-		const segments = String(raw || "").trim().replace(/^v/i, "").split(/[.+-]/);
-		for (const seg of segments) {
-			const value = parseInt(seg, 10);
-			if (!Number.isFinite(value)) break;
-			out.push(value);
-		}
-		return out;
-	};
-	const pa = parts(a);
-	const pb = parts(b);
-	const len = Math.max(pa.length, pb.length);
-	for (let i = 0; i < len; i += 1) {
-		const x = pa[i] || 0;
-		const y = pb[i] || 0;
-		if (x !== y) return x > y;
-	}
-	return true;
-}
-/** 读宿主 `/version` 的 `tauriVersion`（TauriTavern 自身版本；上游 ST 没有该字段）。 */
-async function readTauriTavernVersion() {
-	const ctx = globalThis?.SillyTavern?.getContext?.();
-	const headers = typeof ctx?.getRequestHeaders === "function" ? ctx.getRequestHeaders() : void 0;
-	let timer = null;
-	let controller = null;
-	try {
-		controller = typeof AbortController === "function" ? new AbortController() : null;
-		if (controller) timer = setTimeout(() => {
-			try {
-				controller.abort();
-			} catch {}
-		}, VERSION_PROBE_TIMEOUT_MS);
-		const res = await fetch("/version", {
-			headers,
-			credentials: "same-origin",
-			...controller ? { signal: controller.signal } : {}
-		});
-		if (!res?.ok) return "";
-		const text = await res.text();
-		try {
-			const data = JSON.parse(text);
-			return typeof data?.tauriVersion === "string" ? data.tauriVersion.trim() : "";
-		} catch {
-			return "";
-		}
-	} catch {
-		return "";
-	} finally {
-		if (timer) clearTimeout(timer);
-	}
-}
-/**
-* 探测一次 TauriTavern 的内置代理前缀，返回 `'/proxy'` 或 `''`。
-* 并发调用共享同一次探测；结论一旦确定（非 TT / 版本不够 / 可用）就不再重复探测。
-*/
-function ensureHostProxy() {
-	if (resolved !== null) return Promise.resolve(resolved);
-	if (probing) return probing;
-	if (attempts >= MAX_PROBE_ATTEMPTS) return Promise.resolve("");
-	attempts += 1;
-	const task = (async () => {
-		try {
-			if (!isTauriTavern()) {
-				resolved = "";
-				return "";
-			}
-			const version = await readTauriTavernVersion();
-			if (!version) return "";
-			if (!versionAtLeast(version, MIN_TAURI_TAVERN_VERSION)) {
-				resolved = "";
-				return "";
-			}
-			resolved = PROXY_PATH;
-			return PROXY_PATH;
-		} catch {
-			return "";
-		}
-	})();
-	probing = task;
-	task.then(() => {
-		if (probing === task) probing = null;
-	});
-	return task;
-}
-/** 同步读已探测到的前缀；未探测或不可用时返回 `''`。 */
-function hostProxyPrefix() {
-	return resolved || "";
-}
-/**
-* 把目标 URL 包成代理形式。
-* - 前缀含 `?`（用户自建的 `http://host/proxy?url=` 形态）：直接追加编码后的目标；
-* - 否则按 `/proxy` + `/<encodeURIComponent(目标)>` 拼接，与 TauriTavern 的 `/proxy/*` 路由一致。
-*/
-function wrapWithProxy(proxy, target) {
-	const prefix = String(proxy || "").trim();
-	if (!prefix) return target;
-	if (prefix.indexOf("?") !== -1) return prefix + encodeURIComponent(target);
-	return prefix.replace(/\/+$/, "") + "/" + encodeURIComponent(target);
 }
 //#endregion
 //#region src/services/webdav-error.ts
@@ -213,7 +81,8 @@ function realUrl() {
 	return u;
 }
 function reqUrl(u) {
-	return wrapWithProxy((state.settings.webdav?.proxy || "").trim() || hostProxyPrefix(), u);
+	const proxy = (state.settings.webdav?.proxy || "").trim() || hostProxyPrefix();
+	return wrapWithProxy(proxy, u);
 }
 function dirs() {
 	const cfg = state.settings.webdav || {};
@@ -2632,7 +2501,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-BR_8uLt5.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-B0WBuXCr.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2678,7 +2547,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-C7GJQGEA.js").then((n) => n.n);
+				const { repository } = await import("./repository-CIJ5-5sC.js").then((n) => n.n);
 				const removed = await repository.deleteEntriesWhere((entry) => entry?._debug === true);
 				try {
 					globalThis.ApiUsageStat?.refreshUI?.();
@@ -2830,8 +2699,8 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-DIlYG5_L.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
-						import("./currency-4qhla6bf.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+						import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};
 			});
@@ -2860,7 +2729,7 @@ function renderSettings(doc) {
 			state.settings.pricingSync.useLiveRate = liveEl.checked;
 			saveHot({ settings: state.settings });
 			try {
-				import("./currency-4qhla6bf.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+				import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 			} catch {}
 		};
 		const fetchBtn = doc.getElementById("aus-fetch-rate");

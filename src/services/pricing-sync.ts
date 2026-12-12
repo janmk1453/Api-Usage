@@ -7,6 +7,7 @@ import { log, toast } from '../utils/logger';
 import { repository } from '../data/repository';
 import { cloneWallet } from '../data/wallets';
 import { matchModelName, normalizeModelName, type ModelMatchResult } from './model-match';
+import { ensureHostProxy, hostProxyPrefix, wrapWithProxy } from './host-proxy';
 import { WALLET_CATALOG_PROVIDERS, type WalletConfig, type WalletPriceTier } from '../types/wallet';
 
 export type SyncMode = 'add-missing' | 'overwrite-unlocked' | 'overwrite-all';
@@ -125,7 +126,10 @@ function normalizeCost(c: any): Tier | null {
   return { hit: h, miss, output: out };
 }
 
-async function fetchJson(url: string, timeoutMs = 12000): Promise<any> {
+/** 目录约 6.9MB：12s 在移动网络下必然超时（真机日志里主源失败就是这一档），放宽到 25s */
+const CATALOG_TIMEOUT_MS = 25000;
+
+async function fetchJson(url: string, timeoutMs = CATALOG_TIMEOUT_MS): Promise<any> {
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -133,22 +137,46 @@ async function fetchJson(url: string, timeoutMs = 12000): Promise<any> {
     const r = await fetch(url, { signal: ctrl.signal as any });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
+  } catch (e: any) {
+    // abort 抛的是 AbortError：翻译成人话，否则界面上只有一句 The user aborted a request
+    if (e?.name === 'AbortError') throw new Error('请求超时（' + Math.round(timeoutMs / 1000) + ' 秒）');
+    throw e;
   } finally { clearTimeout(to); }
 }
 
 /** 拉取 models.dev 目录（10 分钟内存缓存，force 可绕过） */
-export async function fetchModelsDevCatalog(opts: { force?: boolean } = {}): Promise<any> {
+export async function fetchModelsDevCatalog(opts: { force?: boolean; allowProxy?: boolean } = {}): Promise<any> {
   if (!opts.force && catalogCache && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.data;
-  const urls = [PRICING_SYNC_SOURCE, PRICING_SYNC_FALLBACK];
-  let lastErr: any = null;
-  for (const u of urls) {
-    try {
-      const data = await fetchJson(u);
-      catalogCache = { at: Date.now(), data };
-      return data;
-    } catch (e) { lastErr = e; }
+  /**
+   * 源清单按「先可靠、后兜底」排序，且逐个记下失败原因。
+   *
+   * 以前只有两个源、失败只留最后一个错误：备用源（opencode 的 models.json）早已 404，
+   * 于是用户看到的永远是「HTTP 404」，主源到底是超时、跨域还是断网完全查不到。
+   * TauriTavern 下优先走宿主 /proxy：跨域与长耗时都交给 Rust 侧，不受页面 CORS 限制。
+   */
+  const sources: Array<{ label: string; url: string; attempts: number }> = [];
+  try {
+    // 自动同步（silent）不主动探测：TauriTavern 首次真正走 /proxy 会弹端点授权，
+    // 后台定时任务弹窗会骚扰用户。此时只在 WebDAV 已经探明前缀时顺带使用。
+    const proxy = opts.allowProxy === false ? hostProxyPrefix() : await ensureHostProxy();
+    if (proxy) sources.push({ label: '宿主代理', url: wrapWithProxy(proxy, PRICING_SYNC_SOURCE), attempts: 1 });
+  } catch {}
+  sources.push({ label: 'models.dev', url: PRICING_SYNC_SOURCE, attempts: 2 });
+  if (PRICING_SYNC_FALLBACK) sources.push({ label: '备用源', url: PRICING_SYNC_FALLBACK, attempts: 1 });
+  const failures: string[] = [];
+  for (const src of sources) {
+    for (let attempt = 0; attempt < src.attempts; attempt += 1) {
+      try {
+        const data = await fetchJson(src.url);
+        catalogCache = { at: Date.now(), data };
+        return data;
+      } catch (e: any) {
+        // 只有最后一次尝试才记账：第一次失败可能只是抖动，重试就成功了
+        if (attempt === src.attempts - 1) failures.push(src.label + '：' + String(e?.message || e || 'fetch failed'));
+      }
+    }
   }
-  throw lastErr || new Error('fetch failed');
+  throw new Error('价格目录拉取失败（' + failures.join('；') + '）');
 }
 
 /** 目录 → 该供应商的价格表（USD/百万 → 内部计价单位） */
@@ -440,7 +468,7 @@ export async function syncPricingFromModelsDev(opts: {
   }
   if (silent) lastAutoSync = Date.now();
   try {
-    const catalog = await fetchModelsDevCatalog({ force: !!opts.force });
+    const catalog = await fetchModelsDevCatalog({ force: !!opts.force, allowProxy: !silent });
     const plan = buildSyncPlan(catalog, { walletIds: opts.walletIds, mode: opts.mode });
     if (!plan.rows.length) {
       if (!silent) toast('warning', '没有可用于比对的模型：等扩展识别到模型后再同步');

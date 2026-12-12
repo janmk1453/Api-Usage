@@ -1,8 +1,139 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { o as getWalletExchangeRate, u as state } from "./currency-4qhla6bf.js";
-import { A as PRICING_SYNC_FALLBACK, T as HIDDEN_PRICING_MODELS, j as PRICING_SYNC_SOURCE, k as PRICING, y as saveHot } from "./persistence-Bnhe42XK.js";
+import { o as getWalletExchangeRate, u as state } from "./currency-DshRS2Oj.js";
+import { A as PRICING_SYNC_SOURCE, T as HIDDEN_PRICING_MODELS, k as PRICING, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-C7GJQGEA.js";
+import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-CIJ5-5sC.js";
+import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
+//#region src/services/host-proxy.ts
+/**
+* TauriTavern ≥ 2.5.0 的 `/proxy/<URL>` 同源反代（免 CORS 代理）。
+*
+* 事实基线（已对 TauriTavern v2.5.1 源码逐文件核实）：
+* - 路由在 `src/tauri/main/routes/cors-proxy-routes.js`：`router.all('/proxy/*', handler, { body: 'none' })`，
+*   目标 = `decodeURIComponent(wildcard) + url.search`，所以整段 `encodeURIComponent` 才安全（裸 URL 自带 query 会串味）。
+* - 宿主用「页面请求的 method / 请求头 / 正文字节」去请求目标，只剔除自己的 `X-CSRF-Token`；
+*   状态码、响应头、正文原样回传，正文边到达边读。请求由 Rust reqwest 发出，浏览器侧完全同源。
+* - 每个目标来源（scheme+host+port）首次使用弹一次宿主原生授权框，确认后持久化到
+*   `<app_root>/security/user-endpoint-grants.json`；取消时 Rust 返回 `CommandError::Cancelled`，
+*   因该变体不在宿主的 KINDS 表里，页面看到的是 HTTP 500 + 纯文本消息。
+* - 只接受 http/https、禁 userinfo、丢 fragment、重定向最多 5 跳且必须同源、只有 30s 连接超时没有总超时。
+*
+* 判定口径：**必须看 `/version` 的 `tauriVersion`**，不能用 `abiVersion`（2.4.0 一直用到 2.5.x 都是 2），
+* 也不能靠「试一次 /proxy 看是否 404」——上游 SillyTavern 打开 `enableCorsProxy` 时同样有 `/proxy`。
+* 探测失败时调用方回退直连，行为与没有本能力时完全一致。
+*/
+var PROXY_PATH = "/proxy";
+var MIN_TAURI_TAVERN_VERSION = "2.5.0";
+/** 宿主启动早期 `/version` 可能还没就绪，别让同步卡在这里 */
+var VERSION_PROBE_TIMEOUT_MS = 8e3;
+/** 探测异常（超时 / 未就绪）允许下次重试，但最多这么多次，避免每次同步都白跑一趟 */
+var MAX_PROBE_ATTEMPTS = 3;
+/** 已确定的前缀（`''` = 直连）；`null` 表示还没探测出结论 */
+var resolved = null;
+var probing = null;
+var attempts = 0;
+/** `a >= b` 的极简版本比较：只认开头的数字段，预发布后缀一律忽略。 */
+function versionAtLeast(a, b) {
+	const parts = (raw) => {
+		const out = [];
+		const segments = String(raw || "").trim().replace(/^v/i, "").split(/[.+-]/);
+		for (const seg of segments) {
+			const value = parseInt(seg, 10);
+			if (!Number.isFinite(value)) break;
+			out.push(value);
+		}
+		return out;
+	};
+	const pa = parts(a);
+	const pb = parts(b);
+	const len = Math.max(pa.length, pb.length);
+	for (let i = 0; i < len; i += 1) {
+		const x = pa[i] || 0;
+		const y = pb[i] || 0;
+		if (x !== y) return x > y;
+	}
+	return true;
+}
+/** 读宿主 `/version` 的 `tauriVersion`（TauriTavern 自身版本；上游 ST 没有该字段）。 */
+async function readTauriTavernVersion() {
+	const ctx = globalThis?.SillyTavern?.getContext?.();
+	const headers = typeof ctx?.getRequestHeaders === "function" ? ctx.getRequestHeaders() : void 0;
+	let timer = null;
+	let controller = null;
+	try {
+		controller = typeof AbortController === "function" ? new AbortController() : null;
+		if (controller) timer = setTimeout(() => {
+			try {
+				controller.abort();
+			} catch {}
+		}, VERSION_PROBE_TIMEOUT_MS);
+		const res = await fetch("/version", {
+			headers,
+			credentials: "same-origin",
+			...controller ? { signal: controller.signal } : {}
+		});
+		if (!res?.ok) return "";
+		const text = await res.text();
+		try {
+			const data = JSON.parse(text);
+			return typeof data?.tauriVersion === "string" ? data.tauriVersion.trim() : "";
+		} catch {
+			return "";
+		}
+	} catch {
+		return "";
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
+}
+/**
+* 探测一次 TauriTavern 的内置代理前缀，返回 `'/proxy'` 或 `''`。
+* 并发调用共享同一次探测；结论一旦确定（非 TT / 版本不够 / 可用）就不再重复探测。
+*/
+function ensureHostProxy() {
+	if (resolved !== null) return Promise.resolve(resolved);
+	if (probing) return probing;
+	if (attempts >= MAX_PROBE_ATTEMPTS) return Promise.resolve("");
+	attempts += 1;
+	const task = (async () => {
+		try {
+			if (!isTauriTavern()) {
+				resolved = "";
+				return "";
+			}
+			const version = await readTauriTavernVersion();
+			if (!version) return "";
+			if (!versionAtLeast(version, MIN_TAURI_TAVERN_VERSION)) {
+				resolved = "";
+				return "";
+			}
+			resolved = PROXY_PATH;
+			return PROXY_PATH;
+		} catch {
+			return "";
+		}
+	})();
+	probing = task;
+	task.then(() => {
+		if (probing === task) probing = null;
+	});
+	return task;
+}
+/** 同步读已探测到的前缀；未探测或不可用时返回 `''`。 */
+function hostProxyPrefix() {
+	return resolved || "";
+}
+/**
+* 把目标 URL 包成代理形式。
+* - 前缀含 `?`（用户自建的 `http://host/proxy?url=` 形态）：直接追加编码后的目标；
+* - 否则按 `/proxy` + `/<encodeURIComponent(目标)>` 拼接，与 TauriTavern 的 `/proxy/*` 路由一致。
+*/
+function wrapWithProxy(proxy, target) {
+	const prefix = String(proxy || "").trim();
+	if (!prefix) return target;
+	if (prefix.indexOf("?") !== -1) return prefix + encodeURIComponent(target);
+	return prefix.replace(/\/+$/, "") + "/" + encodeURIComponent(target);
+}
 /** 已知同义模型名（仅做等价加分，不强绑）：归一化后仍不同但确为同一模型的写法 */
 var MODEL_ALIAS_HINTS = {
 	"qwen-max": ["qwen3-max", "qwen-max-latest"],
@@ -299,13 +430,18 @@ function normalizeCost(c) {
 		output: out
 	};
 }
-async function fetchJson(url, timeoutMs = 12e3) {
+/** 目录约 6.9MB：12s 在移动网络下必然超时（真机日志里主源失败就是这一档），放宽到 25s */
+var CATALOG_TIMEOUT_MS = 25e3;
+async function fetchJson(url, timeoutMs = CATALOG_TIMEOUT_MS) {
 	const ctrl = new AbortController();
 	const to = setTimeout(() => ctrl.abort(), timeoutMs);
 	try {
 		const r = await fetch(url, { signal: ctrl.signal });
 		if (!r.ok) throw new Error("HTTP " + r.status);
 		return await r.json();
+	} catch (e) {
+		if (e?.name === "AbortError") throw new Error("请求超时（" + Math.round(timeoutMs / 1e3) + " 秒）");
+		throw e;
 	} finally {
 		clearTimeout(to);
 	}
@@ -313,19 +449,39 @@ async function fetchJson(url, timeoutMs = 12e3) {
 /** 拉取 models.dev 目录（10 分钟内存缓存，force 可绕过） */
 async function fetchModelsDevCatalog(opts = {}) {
 	if (!opts.force && catalogCache && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.data;
-	const urls = [PRICING_SYNC_SOURCE, PRICING_SYNC_FALLBACK];
-	let lastErr = null;
-	for (const u of urls) try {
-		const data = await fetchJson(u);
+	/**
+	* 源清单按「先可靠、后兜底」排序，且逐个记下失败原因。
+	*
+	* 以前只有两个源、失败只留最后一个错误：备用源（opencode 的 models.json）早已 404，
+	* 于是用户看到的永远是「HTTP 404」，主源到底是超时、跨域还是断网完全查不到。
+	* TauriTavern 下优先走宿主 /proxy：跨域与长耗时都交给 Rust 侧，不受页面 CORS 限制。
+	*/
+	const sources = [];
+	try {
+		const proxy = opts.allowProxy === false ? hostProxyPrefix() : await ensureHostProxy();
+		if (proxy) sources.push({
+			label: "宿主代理",
+			url: wrapWithProxy(proxy, PRICING_SYNC_SOURCE),
+			attempts: 1
+		});
+	} catch {}
+	sources.push({
+		label: "models.dev",
+		url: PRICING_SYNC_SOURCE,
+		attempts: 2
+	});
+	const failures = [];
+	for (const src of sources) for (let attempt = 0; attempt < src.attempts; attempt += 1) try {
+		const data = await fetchJson(src.url);
 		catalogCache = {
 			at: Date.now(),
 			data
 		};
 		return data;
 	} catch (e) {
-		lastErr = e;
+		if (attempt === src.attempts - 1) failures.push(src.label + "：" + String(e?.message || e || "fetch failed"));
 	}
-	throw lastErr || /* @__PURE__ */ new Error("fetch failed");
+	throw new Error("价格目录拉取失败（" + failures.join("；") + "）");
 }
 /** 目录 → 该供应商的价格表（USD/百万 → 内部计价单位） */
 function buildProviderPrices(catalog, providerId, rate) {
@@ -617,7 +773,10 @@ async function syncPricingFromModelsDev(opts = {}) {
 	}
 	if (silent) lastAutoSync = Date.now();
 	try {
-		const plan = buildSyncPlan(await fetchModelsDevCatalog({ force: !!opts.force }), {
+		const plan = buildSyncPlan(await fetchModelsDevCatalog({
+			force: !!opts.force,
+			allowProxy: !silent
+		}), {
 			walletIds: opts.walletIds,
 			mode: opts.mode
 		});
@@ -752,7 +911,7 @@ async function markLegacySyncedModels(opts) {
 			globalThis.ApiUsageStat?.refreshUI?.();
 		} catch {}
 		if (!opts?.skipRerender) try {
-			const { renderSettings } = await import("./settings-BYwBSWlm.js").then((n) => n.n);
+			const { renderSettings } = await import("./settings-tirVXRci.js").then((n) => n.n);
 			const doc = window.parent?.document ?? document;
 			if (doc?.getElementById("aus-settings")) renderSettings(doc);
 		} catch {}
@@ -767,4 +926,4 @@ async function markLegacySyncedModels(opts) {
 	};
 }
 //#endregion
-export { isSyncedCustomModel as a, syncPricingFromModelsDev as c, fetchModelsDevCatalog as i, walletSyncStatus as l, buildSyncPlan as n, pricing_sync_exports as o, catalogProviderLabel as r, removeSyncedModels as s, applySyncPlan as t };
+export { isSyncedCustomModel as a, syncPricingFromModelsDev as c, hostProxyPrefix as d, wrapWithProxy as f, fetchModelsDevCatalog as i, walletSyncStatus as l, buildSyncPlan as n, pricing_sync_exports as o, catalogProviderLabel as r, removeSyncedModels as s, applySyncPlan as t, ensureHostProxy as u };

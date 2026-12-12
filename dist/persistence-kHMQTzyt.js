@@ -135,7 +135,6 @@ var STORAGE_KEYS = {
 };
 var WEBDAV_SYNC_FILE = "DeepSeekStatSync.json";
 var PRICING_SYNC_SOURCE = "https://models.dev/api.json";
-var PRICING_SYNC_FALLBACK = "https://raw.githubusercontent.com/anomalyco/opencode/main/models.json";
 var DEFAULT_EXCHANGE_RATE = 7.2;
 var EXCHANGE_RATE_FETCH_INTERVAL = 864e5;
 //#endregion
@@ -798,4 +797,4 @@ async function getAllHistory() {
 	return dedup;
 }
 //#endregion
-export { PRICING_SYNC_FALLBACK as A, DEFAULT_PEAK_HOURS as C, MAX_HISTORY as D, LEGACY_DEEPSEEK_CONTEXT_LIMIT as E, WEBDAV_SYNC_FILE as M, PRICE_HISTORY as O, DEFAULT_EXCHANGE_RATE as S, HIDDEN_PRICING_MODELS as T, saveExtensionSettings as _, clearColdReadFailure as a, historyRecordKey as b, deleteMigrationBackups as c, getColdReadFailure as d, getExtensionSettings as f, persistence_exports as g, loadHot as h, blockPersistentWrites as i, PRICING_SYNC_SOURCE as j, PRICING as k, flushSaveHot as l, loadHistoryCold as m, MODULE_NAME as n, clearHistoryCold as o, isMigrationBackupKey as p, appendHistoryCold as r, closeDB as s, DB_NAME as t, getAllHistory as u, saveHistoryCold as v, EXCHANGE_RATE_FETCH_INTERVAL as w, DEFAULT_CONTEXT_LIMIT as x, saveHot as y };
+export { PRICING_SYNC_SOURCE as A, DEFAULT_PEAK_HOURS as C, MAX_HISTORY as D, LEGACY_DEEPSEEK_CONTEXT_LIMIT as E, PRICE_HISTORY as O, DEFAULT_EXCHANGE_RATE as S, HIDDEN_PRICING_MODELS as T, saveExtensionSettings as _, clearColdReadFailure as a, historyRecordKey as b, deleteMigrationBackups as c, getColdReadFailure as d, getExtensionSettings as f, persistence_exports as g, loadHot as h, blockPersistentWrites as i, WEBDAV_SYNC_FILE as j, PRICING as k, flushSaveHot as l, loadHistoryCold as m, MODULE_NAME as n, clearHistoryCold as o, isMigrationBackupKey as p, appendHistoryCold as r, closeDB as s, DB_NAME as t, getAllHistory as u, saveHistoryCold as v, EXCHANGE_RATE_FETCH_INTERVAL as w, DEFAULT_CONTEXT_LIMIT as x, saveHot as y };

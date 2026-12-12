@@ -658,6 +658,17 @@ export async function buildFeedbackPack(input: {
   const diagnostics = sanitizeJson({
     history: historyDigest(),
     capture: captureDigest(),
+    // 采集包装自检：装没装上、顶层是不是我们、层深、守卫心跳、有没有装赋值陷阱。
+    // 真机「有请求没记录」时，光看 capture 快照分不清「没抓到请求」还是「抓到了没落库」，
+    // 这一块能直接回答；取运行时挂在 globalThis 上的口子，避免与 interception 产生模块耦合。
+    captureHealth: (() => {
+      try {
+        const diag = (globalThis as any).__ausCapture?.diagnostics;
+        return typeof diag === 'function' ? diag() : null;
+      } catch {
+        return null;
+      }
+    })(),
     tap: tapDigest(),
     tapSummary: tapSummary(),
     console: consoleDigest(),

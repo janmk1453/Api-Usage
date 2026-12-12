@@ -1,7 +1,7 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { t as log } from "./logger-8RGXnvfI.js";
-import { c as putDetailRequest, l as putDetailResponse, n as DETAIL_MAX_CHARS } from "./detail-store-whGOHIql.js";
-import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-C7GJQGEA.js";
+import { c as putDetailRequest, l as putDetailResponse, n as DETAIL_MAX_CHARS } from "./detail-store-BHnwe589.js";
+import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-CIJ5-5sC.js";
 import { t as detectRequestOrigin } from "./request-origin-C9kLQ_0W.js";
 //#region src/services/include-usage.ts
 /**
@@ -1228,6 +1228,7 @@ function noteCaptureStage(stage, data = {}) {
 			finishReason: data.finishReason === void 0 ? void 0 : data.finishReason,
 			reason: data.reason ? clipText(data.reason, 300) : void 0
 		};
+		if (!buffer.length) buffer = readPersisted();
 		buffer.push(rec);
 		if (buffer.length > 24) buffer = buffer.slice(-24);
 		persist();
@@ -1837,9 +1838,9 @@ function estimateThinkTokens(text, usage) {
 * 返回值供自愈守卫判断要不要退避——以前安装失败被一个空 catch 吞掉，
 * 真机上表现为「采集整段静默、没有任何线索」，只能靠用户发现「没记录了」。
 */
-function installFetchCapture() {
+function installFetchCapture(target) {
 	try {
-		const p = window.parent || window;
+		const p = target || mainCaptureWindow();
 		if (!p || typeof p.fetch !== "function") return false;
 		if (captureInPlace(p)) return true;
 		const prevFetchFn = p.fetch;
@@ -1852,7 +1853,7 @@ function installFetchCapture() {
 		rawFetchRef = rawFetch;
 		const patched = function() {
 			const args = arguments;
-			if (activeCapture !== patched) return rawFetch.apply(p, args);
+			if (activeCaptureOf(p) !== patched) return rawFetch.apply(p, args);
 			const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
 			if (typeof url === "string" && url.indexOf(TARGET_API) !== -1) {
 				let reqBody = null;
@@ -2247,8 +2248,9 @@ function installFetchCapture() {
 		patched.__ausCaptureDepth = depth;
 		patched.__ausCaptureLayer = true;
 		patched.__ausCaptureInner = prevFetchFn;
-		restoreTarget = prevFetchFn;
-		activateCapture(patched);
+		restoreTargetByWin.set(p, prevFetchFn);
+		if (p === mainCaptureWindow()) restoreTarget = prevFetchFn;
+		activateCapture(patched, p);
 		captureHealth.installed = true;
 		captureHealth.generations += 1;
 		captureHealth.depth = depth;
@@ -2299,14 +2301,54 @@ function captureDiagnostics() {
 		backoffMs: guardBackoff,
 		hasActive: !!activeCapture,
 		guardMs: FETCH_GUARD_MS,
-		fetchChain
+		fetchChain,
+		windows: (() => {
+			try {
+				return captureTargets().length;
+			} catch {
+				return 0;
+			}
+		})()
 	};
 }
 var interceptionInstalled = false;
 var rawFetchRef = null;
 /** 卸载还原目标：被包住的下一层原函数（不带 bind），保住它自己的标记与身份 */
 var restoreTarget = null;
+/** 按窗口记还原目标：主窗与 iframe 各有一层要还原，共用一个变量会漏掉其中一个 */
+var restoreTargetByWin = /* @__PURE__ */ new WeakMap();
 var messageReceivedHandler = null;
+/** 请求前自愈的处理器：生成开始 / 消息发送两个事件各挂一次 */
+var ensureKickHandler = null;
+/** 发送意图监听的文档（主窗文档，挂一次就够） */
+var sendIntentDoc = null;
+/**
+* 用户按下发送 / swipe 时立刻回门口站一次。
+* 点击到真正发请求之间实测有 1.3 秒（真机日志 1797090818343 点 → 1797090819679 发），
+* 这比 800ms 的定时守卫更贴近请求时刻，也比等 GENERATION_STARTED 更早。
+*/
+function onSendIntent(ev) {
+	try {
+		const target = ev?.target;
+		if (!(target && typeof target.closest === "function" ? target.closest("#send_but, #send_form, .swipe, .swipe_left, .swipe_right, [data-swipe]") : null)) return;
+		ensureFetchCapture();
+	} catch {}
+}
+function attachSendIntentWatcher() {
+	try {
+		const doc = mainCaptureWindow()?.document;
+		if (!doc || sendIntentDoc === doc) return;
+		detachSendIntentWatcher();
+		sendIntentDoc = doc;
+		doc.addEventListener("pointerdown", onSendIntent, true);
+	} catch {}
+}
+function detachSendIntentWatcher() {
+	try {
+		sendIntentDoc?.removeEventListener?.("pointerdown", onSendIntent, true);
+	} catch {}
+	sendIntentDoc = null;
+}
 /**
 * 当前「在岗」的那一代采集包装。
 *
@@ -2317,14 +2359,41 @@ var messageReceivedHandler = null;
 * 所以只认「最新一代」干活，旧代一律纯直通。
 */
 var activeCapture = null;
-/** 让某一代成为「在岗的那一代」；其余旧代自动降级为直通 */
-function activateCapture(fn) {
-	if (!fn) return;
+/**
+* 每个窗口各记一份在岗代。主窗与同源 iframe 共用一个全局变量时，给第二个窗口安装
+* 会把第一个窗口的包装判成退役，于是那个窗口的请求全部静默——探针踩过同样的坑
+* （activeTapByWin），采集这边必须同样按窗口分槽。
+*/
+var activeCaptureByWin = /* @__PURE__ */ new WeakMap();
+/** 采集要覆盖的「主窗」：扩展可能跑在 iframe 里，而宿主与酒馆的请求都在它的父窗 */
+function mainCaptureWindow() {
 	try {
-		if (activeCapture && activeCapture !== fn) activeCapture.__ausCaptureActive = false;
+		return window.parent || window;
+	} catch {
+		return window;
+	}
+}
+/** 某个窗口当前在岗的那一代（没有就返回 null） */
+function activeCaptureOf(p) {
+	try {
+		const hit = p && activeCaptureByWin.get(p);
+		if (hit) return hit;
+	} catch {}
+	return p && p === mainCaptureWindow() ? activeCapture : null;
+}
+/** 让某一代成为「在岗的那一代」；同一窗口内的旧代自动降级为直通 */
+function activateCapture(fn, p) {
+	if (!fn) return;
+	const win = p || mainCaptureWindow();
+	const prev = activeCaptureOf(win);
+	try {
+		if (prev && prev !== fn) prev.__ausCaptureActive = false;
 		fn.__ausCaptureActive = true;
 	} catch {}
-	activeCapture = fn;
+	try {
+		activeCaptureByWin.set(win, fn);
+	} catch {}
+	if (win === mainCaptureWindow()) activeCapture = fn;
 	resetGuardBackoff();
 }
 /**
@@ -2333,7 +2402,13 @@ function activateCapture(fn) {
 * /api/backends/chat-completions/generate 会被宿主自己的路由直接吃掉，我们就再也看不到响应。
 * 因此这里定期校验「最外层是不是我们」，不是就重新包一层。
 */
-var FETCH_GUARD_MS = 4e3;
+/**
+* 守卫周期：宿主在「后端就绪」之后还会再 patch 一次 fetch，而用户点发送到请求真正发出
+* 只有 1~3 秒（swipe 实测 1.3s）。4s 的周期大概率整段错过，采集只能眼看着请求从宿主
+* router 里走掉——真机日志里 3 轮对话 0 条 fetch-start 就是这么来的。压到 800ms 后
+* 与探针的 300ms 补扫同一量级，代价只是一次属性读取加最多 8 跳链遍历。
+*/
+var FETCH_GUARD_MS = 800;
 /** 重装退避上限：反复被替换时把 4s 拉长到 60s，避免和宿主互相刷层 */
 var MAX_GUARD_BACKOFF_MS = 6e4;
 /** 包装链的硬上限：旧代直通不记账，但层数不能无限长（每层都是一次函数调用） */
@@ -2351,7 +2426,12 @@ var captureHealth = {
 	staleFlags: 0,
 	depth: 0,
 	lastError: null,
-	lastInstallAt: 0
+	lastInstallAt: 0,
+	/** fetch 赋值陷阱是否装上：装上之后宿主每次重绑都会自动把我们包到最外层 */
+	trap: false,
+	/** 自愈守卫的心跳：这两个数字能直接回答「定时器到底跑没跑」 */
+	guardTicks: 0,
+	guardLastTickAt: 0
 };
 /**
 * 采集包装「在岗」判定：顺着链验证，不认任何标记布尔。
@@ -2367,10 +2447,10 @@ function captureInPlace(p) {
 	const top = p?.fetch;
 	if (typeof top !== "function") return false;
 	if (top.__ausCaptureLayer === true) {
-		activateCapture(top);
+		activateCapture(top, p);
 		return true;
 	}
-	return fetchChainHas(top, activeCapture);
+	return fetchChainHas(top, activeCaptureOf(p));
 }
 /** 假在岗留痕节流：守卫 4s 一轮，快照缓冲只有 CAPTURE_MAX 条，不能每轮都写 */
 var STALE_REPORT_MS = 6e4;
@@ -2407,16 +2487,100 @@ function growGuardBackoff() {
 		});
 	} catch {}
 }
+/**
+* 采集要覆盖的窗口：主窗 + 扩展自身窗口 + 主窗里所有同源 iframe。
+* 跨域 iframe 读 fetch 会抛错，直接跳过；探针（request-tap/capture.ts#scanFrames）
+* 早就是这套口径，采集必须一致，否则 iframe 里脚本发的请求永远只有探针看得见。
+*/
+function captureTargets() {
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	const push = (w) => {
+		if (!w || seen.has(w)) return;
+		try {
+			if (typeof w.fetch !== "function") return;
+		} catch {
+			return;
+		}
+		seen.add(w);
+		out.push(w);
+	};
+	const main = mainCaptureWindow();
+	push(main);
+	push(window);
+	try {
+		const doc = main?.document;
+		if (doc && typeof doc.querySelectorAll === "function") {
+			const frames = doc.querySelectorAll("iframe");
+			for (let i = 0; i < frames.length; i += 1) try {
+				push(frames[i]?.contentWindow);
+			} catch {}
+		}
+	} catch {}
+	return out;
+}
+function ensureFetchCaptureFor(p) {
+	if (!p || typeof p.fetch !== "function") return;
+	if (captureInPlace(p)) return;
+	if (fetchChainKind(p.fetch) !== "other") noteStaleCapture(p.fetch);
+	if (Date.now() < nextInstallAllowedAt) return;
+	if (installFetchCapture(p)) resetGuardBackoff();
+	else growGuardBackoff();
+}
 function ensureFetchCapture() {
 	try {
-		const p = window.parent || window;
-		if (!p || typeof p.fetch !== "function") return;
-		if (captureInPlace(p)) return;
-		if (fetchChainKind(p.fetch) !== "other") noteStaleCapture(p.fetch);
-		if (Date.now() < nextInstallAllowedAt) return;
-		if (installFetchCapture()) resetGuardBackoff();
-		else growGuardBackoff();
+		captureHealth.guardTicks += 1;
+		captureHealth.guardLastTickAt = Date.now();
+		for (const p of captureTargets()) try {
+			ensureFetchCaptureFor(p);
+		} catch {}
 	} catch {}
+}
+/**
+* fetch 赋值陷阱：把 window.fetch 变成访问器，宿主 / 探针 / 任何扩展每次执行
+* 「window.fetch = fn」都会被这里接住，并立刻把采集包到最外层。
+*
+* 为什么必须有它：现有自愈都建立在「定期回来看一眼、被挤走就重装」上，
+* 而宿主重绑与请求发出之间的窗口只有 1~3 秒，守卫再快也是事后补救。
+* 真机日志里 3 轮对话、跨 2 次页面重载、0 条 fetch-start，就是这套补救的极限。
+* 改成赋值即接管后，宿主换几次、什么时候换都不再有窗口。
+*/
+var fetchTrapByWin = /* @__PURE__ */ new WeakSet();
+var trapBusy = false;
+function installFetchTrap(p) {
+	if (!p || fetchTrapByWin.has(p)) return false;
+	try {
+		const desc = Object.getOwnPropertyDescriptor(p, "fetch");
+		if (desc && desc.configurable === false) return false;
+		let current = p.fetch;
+		Object.defineProperty(p, "fetch", {
+			configurable: true,
+			enumerable: desc ? desc.enumerable !== false : true,
+			get() {
+				return current;
+			},
+			set(next) {
+				if (next === current) return;
+				current = next;
+				if (typeof next !== "function") return;
+				if (!interceptionInstalled) return;
+				if (next.__ausCaptureLayer === true) return;
+				if (trapBusy) return;
+				trapBusy = true;
+				try {
+					resetGuardBackoff();
+					ensureFetchCaptureFor(p);
+				} catch {} finally {
+					trapBusy = false;
+				}
+			}
+		});
+		fetchTrapByWin.add(p);
+		captureHealth.trap = true;
+		return true;
+	} catch {
+		return false;
+	}
 }
 function startFetchGuard() {
 	if (fetchGuardTimer) return;
@@ -2484,9 +2648,26 @@ function installInterception() {
 			} catch {}
 		};
 		try {
+			installFetchTrap(mainCaptureWindow());
+		} catch {}
+		try {
 			installFetchCapture();
 		} catch {}
 		startFetchGuard();
+		ensureKickHandler = () => {
+			try {
+				ensureFetchCapture();
+			} catch {}
+		};
+		if (et.GENERATION_STARTED) try {
+			es.on(et.GENERATION_STARTED, ensureKickHandler);
+		} catch {}
+		if (et.MESSAGE_SENT) try {
+			es.on(et.MESSAGE_SENT, ensureKickHandler);
+		} catch {}
+		try {
+			attachSendIntentWatcher();
+		} catch {}
 		try {
 			globalThis.__ausCapture = { diagnostics: captureDiagnostics };
 		} catch {}
@@ -2511,6 +2692,18 @@ function uninstallInterception() {
 			try {
 				es.off?.(et.MESSAGE_RECEIVED, messageReceivedHandler);
 			} catch {}
+			if (ensureKickHandler) {
+				try {
+					es.off?.(et.GENERATION_STARTED, ensureKickHandler);
+				} catch {}
+				try {
+					es.off?.(et.MESSAGE_SENT, ensureKickHandler);
+				} catch {}
+				ensureKickHandler = null;
+			}
+			try {
+				detachSendIntentWatcher();
+			} catch {}
 			if (pendingStopTimer) {
 				try {
 					clearTimeout(pendingStopTimer);
@@ -2520,9 +2713,17 @@ function uninstallInterception() {
 			pendingStopAt = 0;
 			turnLedger.clear();
 		}
+		interceptionInstalled = false;
 		try {
 			const p = window.parent || window;
 			if (p && p.fetch?.__ausCaptureLayer === true && restoreTarget) p.fetch = restoreTarget;
+			for (const w of captureTargets()) {
+				if (w === p) continue;
+				try {
+					const t = restoreTargetByWin.get(w);
+					if (w.fetch?.__ausCaptureLayer === true && t) w.fetch = t;
+				} catch {}
+			}
 		} catch {}
 		activeCapture = null;
 		captureHealth.installed = false;
@@ -2744,6 +2945,35 @@ function normalizeTiming(ttft, thinkTime) {
 * 依据只有两条硬证据——「实测到了输出」和「有没有中断线索」。
 * 静默的判定（无输出）不写历史、不产生健康信号，避免把空轮次灌进统计。
 */
+/**
+* 聊天里最后一条助手消息的正文（兼容 swipe 分支与 swipes 里的非字符串脏数据）。
+*
+* 只在「账本里根本没有这一轮」（采集失聪）时用来兜底：这时我们没看到请求，
+* 但酒馆聊天里一定躺着刚生成的那段正文，拿它估算总比直接丢一条记录强。
+* 时间窗是硬约束：只认最近 10 分钟内生成的消息，避免把上一轮的旧正文记成这一轮。
+*/
+function latestAssistantText(maxAgeMs = 6e5) {
+	try {
+		const chat = (globalThis.SillyTavern?.getContext?.())?.chat;
+		if (!Array.isArray(chat) || !chat.length) return "";
+		for (let i = chat.length - 1; i >= 0; i -= 1) {
+			const m = chat[i];
+			if (!m || m.is_user) continue;
+			const finished = Number(m.gen_finished) || Number(m.send_date ? Date.parse(m.send_date) : 0) || 0;
+			if (finished > 0 && Date.now() - finished > maxAgeMs) return "";
+			const sid = Number(m.swipe_id);
+			let text = "";
+			if (Array.isArray(m.swipes) && Number.isFinite(sid) && typeof m.swipes[sid] === "string") text = m.swipes[sid];
+			if (!text && typeof m.mes === "string") text = m.mes;
+			return String(text || "");
+		}
+	} catch {}
+	return "";
+}
+/** 无主轮次补记的防重窗口：同一轮生成可能连发两次结束事件，不能记成两条 */
+var ORPHAN_DEDUPE_MS = 12e4;
+var lastOrphanKey = "";
+var lastOrphanAt = 0;
 async function settleTurnWithoutUsage(source, opts = {}) {
 	const turn = pickEndedTurn(opts.model ?? null, false);
 	if (turn?.settled) return;
@@ -2776,9 +3006,16 @@ async function settleTurnWithoutUsage(source, opts = {}) {
 	const estimateMessages = pickPromptMessages(turn?.promptMessages, storeMessages);
 	const startedAt = turn?.startTime || null;
 	const requestId = turn?.requestId || null;
-	const rawResponse = turn?.fullResponse || "";
+	const orphanOutput = orphan ? latestAssistantText() : "";
+	const rawResponse = turn?.fullResponse || orphanOutput || "";
 	const outputText = collectOutputText(rawResponse);
 	const hasOutput = !!outputText.trim() || !!turn && (turn.outputChars > 0 || turn.reasoningChars > 0);
+	if (orphan && hasOutput) {
+		const key = model + "|" + outputText.length + "|" + outputText.slice(0, 120);
+		if (key === lastOrphanKey && Date.now() - lastOrphanAt < ORPHAN_DEDUPE_MS) return;
+		lastOrphanKey = key;
+		lastOrphanAt = Date.now();
+	}
 	const errorPayload = turn?.errorPayload || detectTurnErrorPayload(rawResponse, rawResponse);
 	const outcome = decideTurnOutcome({
 		hasUsage: false,

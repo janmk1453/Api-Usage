@@ -1,5 +1,5 @@
-import { i as blockPersistentWrites, l as flushSaveHot, n as MODULE_NAME, s as closeDB, t as DB_NAME } from "./persistence-Bnhe42XK.js";
-import { i as closeDetailDB, t as DETAIL_DB_NAME } from "./detail-store-whGOHIql.js";
+import { i as blockPersistentWrites, l as flushSaveHot, n as MODULE_NAME, s as closeDB, t as DB_NAME } from "./persistence-kHMQTzyt.js";
+import { i as closeDetailDB, t as DETAIL_DB_NAME } from "./detail-store-BHnwe589.js";
 import { a as closeHistoryDB, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
 //#region src/services/wipe-data.ts
 /**
