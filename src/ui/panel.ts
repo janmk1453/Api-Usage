@@ -634,15 +634,19 @@ function activateDetailTab(doc: Document, root: HTMLElement, tab: string, ts: st
 }
 
 /**
- * 从历史卡「对比」直接落进对比 Tab 时，把抽屉滚到 Tab 栏那一行。
- * 滚动容器是 #aus-history-detail-body，上半屏全是 16 个字段的卡片；不滚的话
- * 用户看到的是「基础信息」，还得自己往下找对比区。
+ * 按入口定位抽屉的滚动位置，每次打开都重新算，不继承上一次的滚动位置。
+ * 滚动容器是 #aus-history-detail-body，上半屏全是 16 个字段的卡片：
+ * 「详情」落在顶部（四块基础信息），其余 Tab（历史卡的「对比」）把 Tab 栏贴到容器顶部。
  */
-function scrollDetailToTabs(doc: Document, panel: HTMLElement, tab: string): void {
-  if (!tab || tab === 'req') return;
+function positionDetailScroll(doc: Document, panel: HTMLElement, tab: string): void {
   const body = doc.getElementById('aus-history-detail-body') as HTMLElement | null;
+  if (!body) return;
+  if (!tab || tab === 'req') {
+    try { body.scrollTop = 0; } catch {}
+    return;
+  }
   const tabs = panel.querySelector('.aus-dt-tabs') as HTMLElement | null;
-  if (!body || !tabs) return;
+  if (!tabs) return;
   const apply = () => {
     if (!tabs.isConnected) return;
     const delta = tabs.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -661,6 +665,14 @@ function scrollDetailToTabs(doc: Document, panel: HTMLElement, tab: string): voi
     }
   } catch {}
   try { setTimeout(apply, 260); } catch {}
+  // 对比内容按需读库，读回来后高度还会再变一次；短命观察器跟上，1.2s 后自动断开
+  try {
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => apply());
+      ro.observe(panel);
+      setTimeout(() => { try { ro.disconnect(); } catch {} }, 1200);
+    }
+  } catch {}
 }
 
 function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement, tab = 'req') {
@@ -706,7 +718,7 @@ function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement, 
   if (content) content.classList.add('has-history-detail');
   // 打开时落到指定 Tab（历史卡的「对比」直接进对比页）；其余 Tab 等切过去再读
   activateDetailTab(doc, panel, tab, ts);
-  scrollDetailToTabs(doc, panel, tab);
+  positionDetailScroll(doc, panel, tab);
   syncHistoryDetailInteraction(doc);
 }
 

@@ -73,12 +73,19 @@ describe('历史记录详情：Tab 栏', () => {
   });
 
   it('进对比页时抽屉滚到 Tab 栏，入口按钮样式按原样还回去', () => {
-    expect(panelCode).toContain('scrollDetailToTabs(doc, panel, tab);');
+    expect(panelCode).toContain('positionDetailScroll(doc, panel, tab);');
     expect(panelCode).toContain('const detailEntryStyle = new WeakMap<HTMLElement,');
     expect(panelCode).toContain('const saved = detailEntryStyle.get(btn);');
     expect(panelCode).toContain('btn.style.background = saved.background;');
     // 收起时不能无条件刷黑底：那会把白底描边的「对比」按钮染黑，且再也回不来
     expect(panelCode).toContain('if (saved) {');
+  });
+
+  it('每次打开都按入口重新定位滚动位置，不继承上一次', () => {
+    // 点「详情」必须回到顶部：不重置的话，从对比页退出再点详情会停在对比区
+    expect(panelCode).toContain("if (!tab || tab === 'req') {");
+    expect(panelCode).toContain('try { body.scrollTop = 0; } catch {}');
+    expect(panelCode).toContain('ro.observe(panel);');
   });
 });
 
