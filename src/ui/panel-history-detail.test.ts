@@ -55,14 +55,21 @@ describe('历史记录详情：Tab 栏', () => {
     expect(panelCode).toContain('data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>');
     expect(panelCode).toContain('data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>');
     expect(panelCode).toContain('data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>');
+    expect(panelCode).toContain('data-tab="diff" data-ts="${h.timestamp}" role="tab">对比</button>');
     expect(panelCode).not.toContain('请求参数（Request）');
   });
 
   it('选中态交给 CSS 属性，不再逐颗写 inline 颜色', () => {
     expect(panelCode).toContain("root.querySelectorAll('.aus-tab-btn').forEach((b: any) => b.removeAttribute('data-active'));");
-    expect(panelCode).toContain("(btn as HTMLElement).setAttribute('data-active', '1');");
+    expect(panelCode).toContain("if (active) active.setAttribute('data-active', '1');");
     expect(panelCode).not.toContain("b.style.background = 'var(--ds-card-inner)'");
     expect(panelCode).not.toContain("b.style.borderColor = 'var(--ds-orange)'");
+  });
+
+  it('历史卡的「对比」按钮直接落到对比 Tab，与「详情」共用同一个抽屉', () => {
+    expect(panelCode).toContain('data-open-tab="diff"');
+    expect(panelCode).toContain('data-open-tab="req"');
+    expect(panelCode).toContain('activateDetailTab(doc, panel, tab, ts);');
   });
 });
 

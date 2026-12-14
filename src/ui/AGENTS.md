@@ -89,7 +89,8 @@
 - 桌面从右侧滑入 `clamp(320px,26%,460px)` 抽屉（`border-left` 一条分隔线），手机从底部上滑约 3/4 高、抬在底栏之上并带 `36×4` 拖动把手。
 - 16 字段按「基础 / 性能 / Token / 费用」四块白卡竖直排布（基础块含「请求来源」，文案走 `ui/source-badge.ts#originTextOf`：扩展 · 名字 / 脚本 · iframe 脚本 / 酒馆主界面 / 未识别；`HistoryEntry.requestOrigin` 缺省即旧记录，显示「未识别」且不回填）（`.aus-dt-*` 骨架：`section.aus-dt-block` + `.aus-dt-head` + `.aus-dt-grid` 两列 `.aus-dt-item`；块内不画描边，靠抽屉 `--ds-card` 与白块 `--ds-card-inner` 分层）；Token 块顶部有 6px 迷你三段占比条（与列表卡、图表同源）。
 - 性能块与 Token 块曾各显示一次「思维链占比」，已收敛为仅性能块保留、Token 块改为单列占满的「思维链 Token」——不要再两边都放。
-- 头部两行（模型名省略 + 记录时间）；4 个 Tab：请求参数 / 完整响应 / Raw 用量 / 消息内容（短名不带英文括号），`pre` 滚动；Tab 选中态由 `data-active="1"` 交 CSS（`--ds-black` 底 + `--ds-black-text` 字），JS 只切属性。
+- 头部两行（模型名省略 + 记录时间）；5 个 Tab：请求参数 / 完整响应 / Raw 用量 / 消息内容 / 对比（短名不带英文括号），`pre` 滚动；Tab 选中态由 `data-active="1"` 交 CSS（`--ds-black` 底 + `--ds-black-text` 字），JS 只切属性。切换统一走 `panel.ts#activateDetailTab(doc, root, tab, ts)`，`DETAIL_TAB_RENDERERS` 按 `tab` 惰性填充 `[data-content="<tab>-<ts>"]` 槽。
+- **对比 Tab（`ui/compare.ts`）**：历史卡「对比」按钮带 `data-open-tab="diff"` 直接落这一页，`openHistoryDetail` 收尾调 `activateDetailTab`；`bindHistoryCompare()` 是文档级 click 委托（幂等 `bound`），不要改成逐节点绑定，否则抽屉重开后会丢监听。基准默认取时间上紧邻的上一轮（没有更早就取之后最近一条），上限 `MAX_BASE_OPTIONS = 30`。数据来源优先级：当前记录直接用 `state.entry` + 热区 blob，其它记录 `repository.getHistoryEntry` → `detailKey` 命中再 `getDetail`；最近 5 条 `blob.fullRequest` 是归档请求体可逐段比，更早只有 `messages` 摘要，`sourceNotes` 必须标注「差异可能不完整」。比较与渲染全在 `data/request-compare.ts`（纯函数，有单测），UI 只负责 DOM。
 
 ### 历史页问题提示与反馈上传
 

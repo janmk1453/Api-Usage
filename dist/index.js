@@ -286,145 +286,814 @@ function triggerImport() {
 	inputEl.click();
 }
 //#endregion
-//#region src/ui/rate-text.ts
-/** 有效速率（>0 的整数），没有则 0 */
-function rateValueOf(entry) {
-	const value = Number(entry?.tokenRate);
-	if (!Number.isFinite(value) || value <= 0) return 0;
-	return Math.round(value);
+//#region src/data/request-compare.ts
+/** 参数表里不当作参数展示的字段（消息本体；条数单列成 messages_length 由调用方决定） */
+var MESSAGE_KEYS = /* @__PURE__ */ new Set(["messages"]);
+/** LCS 单元格预算：超过就退化成顺序对齐，宁可粗一点也不能卡住主线程 */
+var MAX_LCS_CELLS = 4e5;
+/** 行级 LCS 的额外上限：单条消息动辄上百行，超过就整段删 / 加 */
+var MAX_LINE_CELLS = 2e5;
+/** 最长公共子序列对齐：相同项保留，其余按「先删后加」输出；超预算返回 null */
+function alignByLcs(before, after, sameOf, maxCells) {
+	const n = before.length;
+	const m = after.length;
+	if (n === 0) return after.map((item) => ({
+		op: "added",
+		after: item
+	}));
+	if (m === 0) return before.map((item) => ({
+		op: "removed",
+		before: item
+	}));
+	if (n * m > maxCells) return null;
+	const width = m + 1;
+	const table = new Uint32Array((n + 1) * width);
+	for (let i = n - 1; i >= 0; i -= 1) {
+		const row = i * width;
+		const next = row + width;
+		for (let j = m - 1; j >= 0; j -= 1) table[row + j] = sameOf(before[i], after[j]) ? table[next + j + 1] + 1 : Math.max(table[next + j], table[row + j + 1]);
+	}
+	const steps = [];
+	let i = 0;
+	let j = 0;
+	while (i < n && j < m) if (sameOf(before[i], after[j]) && table[i * width + j] === table[(i + 1) * width + j + 1] + 1) {
+		steps.push({
+			op: "same",
+			before: before[i],
+			after: after[j]
+		});
+		i += 1;
+		j += 1;
+	} else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) {
+		steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		i += 1;
+	} else {
+		steps.push({
+			op: "added",
+			after: after[j]
+		});
+		j += 1;
+	}
+	while (i < n) {
+		steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		i += 1;
+	}
+	while (j < m) {
+		steps.push({
+			op: "added",
+			after: after[j]
+		});
+		j += 1;
+	}
+	return steps;
 }
-/** 这个速率是不是估算出来的 */
-function isEstimatedRate(entry) {
-	if (!rateValueOf(entry)) return false;
-	return entry?.rateEstimated === "prefill" || entry?.rateEstimated === "duration";
+/** content 可能是字符串，也可能是 [{type:'text'}, {type:'image_url'}] 这类分段数组 */
+function messageTextOf(content) {
+	if (typeof content === "string") return content;
+	if (content === null || content === void 0) return "";
+	if (Array.isArray(content)) return content.map((part) => {
+		if (typeof part === "string") return part;
+		if (!part || typeof part !== "object") return String(part ?? "");
+		const item = part;
+		if (typeof item.text === "string") return item.text;
+		if (typeof item.content === "string") return item.content;
+		if (typeof item.type === "string") {
+			if (item.type === "image_url" || item.type === "image") return "[图片]";
+			return "[" + item.type + "]";
+		}
+		return safeStringify(item);
+	}).filter(Boolean).join("\n");
+	if (typeof content === "object") return safeStringify(content);
+	return String(content);
+}
+function safeStringify(value) {
+	try {
+		return JSON.stringify(value);
+	} catch {
+		return String(value);
+	}
+}
+function toCompareMessage(message) {
+	return {
+		role: typeof message?.role === "string" ? message.role : "",
+		text: messageTextOf(message?.content)
+	};
+}
+function paramsOf(payload) {
+	const params = [];
+	for (const key of Object.keys(payload)) {
+		if (MESSAGE_KEYS.has(key)) continue;
+		params.push({
+			key,
+			value: payload[key]
+		});
+	}
+	return params;
+}
+/** 解析一段请求体 JSON（归档原文 / fullRequest 都走这里）；不是对象就返回 null */
+function parseRequestPayload(text) {
+	const raw = typeof text === "string" ? text.trim() : "";
+	if (!raw) return null;
+	let parsed = null;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+	const list = Array.isArray(parsed.messages) ? parsed.messages : [];
+	const count = list.length;
+	return {
+		params: paramsOf(parsed),
+		messages: list.map(toCompareMessage),
+		messageCount: count,
+		source: "body",
+		clipped: false
+	};
 }
 /**
-* 速率的展示文本。
-* @param fallback 没有速率时显示什么（列表用「未测速」，详情非流式用「非流式」）
+* 从一条历史记录取出可用于对比的请求数据：归档请求体 > 热区 fullRequest > messages 摘要。
+* body 是调用方已经读到的归档原文（没有就传 null / undefined）。
 */
-function rateText(entry, fallback = "未测速") {
-	const value = rateValueOf(entry);
-	if (!value) return fallback;
-	return isEstimatedRate(entry) ? "≈" + value + " t/s" : value + " t/s";
-}
-/** 速率的悬浮说明：空字符串表示不需要 title */
-function rateTitle(entry) {
-	if (!rateValueOf(entry)) {
-		if (entry?.streamed === false) return "非流式请求没有可测的首字时间，若连耗时都缺失就无法估算";
-		return "本轮没有测到输出速率";
+function payloadFromEntry(entry, body) {
+	const fromBody = parseRequestPayload(body);
+	if (fromBody) return fromBody;
+	const full = entry?.fullRequest;
+	if (full && typeof full === "object" && !Array.isArray(full)) {
+		const params = [];
+		for (const key of Object.keys(full)) {
+			if (MESSAGE_KEYS.has(key)) continue;
+			params.push({
+				key,
+				value: full[key]
+			});
+		}
+		const list = Array.isArray(full.messages) ? full.messages : [];
+		const declared = Number(full.messages_length ?? full.messages);
+		const count = Number.isFinite(declared) && declared > 0 ? Math.max(declared, list.length) : list.length;
+		return {
+			params,
+			messages: list.map(toCompareMessage),
+			messageCount: count,
+			source: "summary",
+			clipped: true
+		};
 	}
-	if (!isEstimatedRate(entry)) return "实测速率：输出 Token ÷ 生成窗口（总耗时 − 首字延迟）";
-	if (entry?.rateEstimated === "prefill") return "估算速率（旧版本口径）：已按同模型典型首字延迟扣除输入处理时间后计算";
-	return "估算速率：输出 Token（含思维链）÷（总耗时 − 首字延迟）；拿不到可信首字时按总耗时计算，分母含排队与输入处理，只能当下限";
+	const messages = Array.isArray(entry?.messages) ? entry.messages : [];
+	if (messages.length) return {
+		params: [],
+		messages: messages.map(toCompareMessage),
+		messageCount: messages.length,
+		source: "summary",
+		clipped: true
+	};
+	return null;
 }
-/** 历史详情里的小标签文本（估算时返回「估算」，否则空串） */
-function rateBadgeText(entry) {
-	return isEstimatedRate(entry) ? "估算" : "";
+/** 两条消息是不是「同一段被改过」：同角色 + 共享足够多的行或首尾 */
+function messagesRelated(before, after) {
+	if (before.role !== after.role) return false;
+	if (before.text === after.text) return true;
+	const a = before.text;
+	const b = after.text;
+	if (!a || !b) return false;
+	const known = new Set(b.split("\n"));
+	let kept = 0;
+	for (const line of a.split("\n")) if (known.has(line)) kept += line.length;
+	if (kept * 2 >= Math.min(a.length, b.length)) return true;
+	const shortest = Math.min(a.length, b.length);
+	let head = 0;
+	while (head < shortest && a.charCodeAt(head) === b.charCodeAt(head)) head += 1;
+	let tail = 0;
+	while (tail < shortest - head && a.charCodeAt(a.length - 1 - tail) === b.charCodeAt(b.length - 1 - tail)) tail += 1;
+	return (head + tail) * 2 >= Math.min(a.length, b.length);
 }
-var STEPS = [
-	{
-		base: 1e3,
-		suffix: "K"
-	},
-	{
-		base: 1e6,
-		suffix: "M"
-	},
-	{
-		base: 1e9,
-		suffix: "B"
+function firstContentLine(text, limit = 140) {
+	const lines = String(text || "").split("\n");
+	for (const line of lines) {
+		const trimmed = line.trim();
+		if (trimmed) return trimmed.length > limit ? trimmed.slice(0, limit) + "…" : trimmed;
 	}
-];
-function toNumber(value) {
-	const n = Number(value);
-	return Number.isFinite(n) ? n : 0;
+	return "";
 }
-/** 完整千分位：999 → 999，1234567 → 1,234,567 */
-function formatTokenFull(value) {
-	return Math.round(toNumber(value)).toLocaleString("zh-CN");
-}
-function roundCompact(scaled) {
-	return scaled >= 100 ? Math.round(scaled) : Number(scaled.toFixed(1));
-}
-/** 强制缩写：一万以下原样千分位，一万起 K / M / B */
-function formatTokenCompact(value) {
-	const n = toNumber(value);
-	const abs = Math.abs(n);
-	if (abs < 1e4) return formatTokenFull(n);
-	const sign = n < 0 ? "-" : "";
-	let index = 0;
-	for (let i = 0; i < STEPS.length; i += 1) if (abs >= STEPS[i].base) index = i;
-	let rounded = roundCompact(abs / STEPS[index].base);
-	while (index < STEPS.length - 1 && rounded >= 1e3) {
-		index += 1;
-		rounded = roundCompact(abs / STEPS[index].base);
+/** 逐行差异：先剥掉公共首尾，剩下的再做 LCS；超预算就整段删 / 加 */
+function diffLines(before, after) {
+	const a = before === "" ? [] : before.split("\n");
+	const b = after === "" ? [] : after.split("\n");
+	let head = 0;
+	while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
+	let tail = 0;
+	while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1;
+	const midA = a.slice(head, a.length - tail);
+	const midB = b.slice(head, b.length - tail);
+	const aligned = alignByLcs(midA, midB, (x, y) => x === y, MAX_LINE_CELLS);
+	const steps = [];
+	for (const line of a.slice(0, head)) steps.push({
+		op: "same",
+		text: line
+	});
+	if (aligned) for (const step of aligned) if (step.op === "same") steps.push({
+		op: "same",
+		text: step.after
+	});
+	else if (step.op === "removed") steps.push({
+		op: "removed",
+		text: step.before
+	});
+	else steps.push({
+		op: "added",
+		text: step.after
+	});
+	else {
+		for (const line of midA) steps.push({
+			op: "removed",
+			text: line
+		});
+		for (const line of midB) steps.push({
+			op: "added",
+			text: line
+		});
 	}
-	return sign + String(rounded) + STEPS[index].suffix;
+	for (const line of a.slice(a.length - tail)) steps.push({
+		op: "same",
+		text: line
+	});
+	return steps;
 }
-/** 开关感知：unit 为 compact 时缩写，否则完整千分位 */
-function formatToken(value, unit = "full") {
-	return unit === "compact" ? formatTokenCompact(value) : formatTokenFull(value);
+function countLines(lines, op) {
+	let total = 0;
+	for (const line of lines) if (line.op === op) total += 1;
+	return total;
 }
-/** 从设置里取当前口径；字段缺失 / 非布尔一律按完整数字（老用户升级后行为不变） */
-function tokenUnitOf(settings) {
-	return settings && settings.tokenUnitCompact === true ? "compact" : "full";
+function sameValue(before, after) {
+	if (before === after) return true;
+	return safeStringify(before) === safeStringify(after);
+}
+/** 参数差异：当前请求有的一律列出，基准独有且已消失的追加在后面 */
+function compareParams(before, after) {
+	const was = new Map(before.map((item) => [item.key, item.value]));
+	const now = new Set(after.map((item) => item.key));
+	const diffs = after.map(({ key, value }) => {
+		if (!was.has(key)) return {
+			key,
+			after: value,
+			status: "added"
+		};
+		const old = was.get(key);
+		return sameValue(old, value) ? {
+			key,
+			before: old,
+			after: value,
+			status: "same"
+		} : {
+			key,
+			before: old,
+			after: value,
+			status: "changed"
+		};
+	});
+	for (const { key, value } of before) if (!now.has(key)) diffs.push({
+		key,
+		before: value,
+		status: "removed"
+	});
+	return diffs;
+}
+function segmentOf(status, before, after, index, lines = []) {
+	const latest = after ?? before;
+	return {
+		id: "seg-" + index + "-" + status,
+		role: latest?.role || "",
+		status,
+		lead: firstContentLine(lines.length ? changedLead(lines) : latest?.text || ""),
+		before,
+		after,
+		lines,
+		addedLines: countLines(lines, "added"),
+		removedLines: countLines(lines, "removed"),
+		beforeChars: before?.text.length ?? 0,
+		afterChars: after?.text.length ?? 0
+	};
+}
+/** 改动段的摘要取第一处新增行的文字，没有新增就取第一条删除行 */
+function changedLead(lines) {
+	for (let start = 0; start < lines.length; start += 1) {
+		if (lines[start].op === "same") continue;
+		let end = start;
+		while (end < lines.length && lines[end].op !== "same") end += 1;
+		for (const line of lines.slice(start, end)) if (line.op === "added" && line.text.trim()) return line.text;
+		for (const line of lines.slice(start, end)) if (line.op === "removed" && line.text.trim()) return line.text;
+		start = end;
+	}
+	return lines.find((line) => line.op !== "same")?.text || "";
 }
 /**
-* title 属性用的完整值：缩写态下让鼠标悬停仍能看到精确数字（缩写不可用于对账）。
-* 完整态不需要 title 时返回空串，调用方据此决定是否写属性。
+* 消息段对齐：整段相同直接保留；同一角色且内容相关的一删一加合并为「改动」，
+* 其余按新增 / 删除列出。顺序沿用「先列出被删掉的，再按当前顺序列出改动与新增」。
 */
-function tokenTitle(value, unit) {
-	return unit === "compact" ? formatTokenFull(value) : "";
+function alignMessages(before, after) {
+	const sameOf = (a, b) => a.role === b.role && a.text === b.text;
+	let steps = alignByLcs(before, after, sameOf, MAX_LCS_CELLS);
+	if (!steps) {
+		steps = [];
+		const shared = Math.min(before.length, after.length);
+		for (let i = 0; i < shared; i += 1) if (sameOf(before[i], after[i])) steps.push({
+			op: "same",
+			before: before[i],
+			after: after[i]
+		});
+		else if (before[i].role === after[i].role) steps.push({
+			op: "removed",
+			before: before[i]
+		}, {
+			op: "added",
+			after: after[i]
+		});
+		else steps.push({
+			op: "removed",
+			before: before[i]
+		}, {
+			op: "added",
+			after: after[i]
+		});
+		for (let i = shared; i < before.length; i += 1) steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		for (let i = shared; i < after.length; i += 1) steps.push({
+			op: "added",
+			after: after[i]
+		});
+	}
+	const segments = [];
+	let removed = [];
+	let added = [];
+	const flush = () => {
+		if (!removed.length && !added.length) return;
+		const pairs = /* @__PURE__ */ new Map();
+		const usedRemoved = /* @__PURE__ */ new Set();
+		added.forEach((message, index) => {
+			const at = removed.findIndex((candidate, i) => !usedRemoved.has(i) && messagesRelated(candidate, message));
+			if (at < 0) return;
+			usedRemoved.add(at);
+			pairs.set(index, at);
+		});
+		removed.forEach((message, index) => {
+			if (!usedRemoved.has(index)) segments.push(segmentOf("removed", message, null, segments.length));
+		});
+		added.forEach((message, index) => {
+			const at = pairs.get(index);
+			if (at === void 0) {
+				segments.push(segmentOf("added", null, message, segments.length));
+				return;
+			}
+			const paired = removed[at];
+			const lines = diffLines(paired.text, message.text);
+			segments.push(segmentOf("changed", paired, message, segments.length, lines));
+		});
+		removed = [];
+		added = [];
+	};
+	for (const step of steps) if (step.op === "same") {
+		flush();
+		segments.push(segmentOf("same", step.before, step.after, segments.length));
+	} else if (step.op === "removed") removed.push(step.before);
+	else added.push(step.after);
+	flush();
+	return segments;
+}
+/** 缓存断点：从头开始连续相同的消息条数与字符数，以及第一条不一致的消息 */
+function cacheBreakOf(segments) {
+	let sameMessages = 0;
+	let sameChars = 0;
+	for (const segment of segments) {
+		if (segment.status !== "same") break;
+		sameMessages += 1;
+		sameChars += segment.afterChars;
+	}
+	const diverge = segments[sameMessages];
+	return {
+		sameMessages,
+		sameChars,
+		divergeAt: sameMessages + (diverge ? 1 : 0),
+		divergeRole: diverge?.role || ""
+	};
+}
+function compareRequests(before, after) {
+	const segments = alignMessages(before.messages, after.messages);
+	const counts = {
+		added: 0,
+		removed: 0,
+		changed: 0,
+		same: 0
+	};
+	for (const segment of segments) counts[segment.status] += 1;
+	return {
+		params: compareParams(before.params, after.params),
+		segments,
+		counts,
+		cache: cacheBreakOf(segments),
+		beforeSource: before.source,
+		afterSource: after.source,
+		beforeClipped: before.clipped,
+		afterClipped: after.clipped,
+		beforeCount: before.messageCount,
+		afterCount: after.messageCount
+	};
 }
 //#endregion
 //#region src/ui/compare.ts
-var selOld = null;
-var selNew = null;
+/**
+* 历史详情「对比」Tab：把当前请求与选定的基准请求逐段比一遍。
+*
+* 旧实现是历史页顶部一张「缓存断点」卡片 + 每张记录卡两枚「旧 / 新」按钮：选完两条才在
+* 卡片里比，页面一滚就看不见基准选的是谁。现在改成详情抽屉的第五个 Tab，基准就在 Tab 里
+* 选，结果紧贴记录本身，交互与 TauriTavern 的请求查看器一致。
+*
+* 数据来源：归档请求体（最近 5 条）> 热区 fullRequest 摘要 > 热区 messages 截断摘要。
+* 摘要一定不是全量，界面上必须如实标注，不能让用户把它当成原文差异。
+*/
+/** 基准候选上限：再多也没人往下翻，读全量投影反而拖慢打开详情 */
+var MAX_BASE_OPTIONS = 30;
+var slotStates = /* @__PURE__ */ new WeakMap();
+var bound$1 = false;
 function getDoc$14() {
-	return window.parent?.document ?? document;
+	try {
+		return window.parent?.document ?? document;
+	} catch {
+		return document;
+	}
 }
-function diffMessages(oldMsgs, newMsgs) {
-	const toText = (m) => `${m.role || ""}: ${typeof m.content === "string" ? m.content : JSON.stringify(m.content)}`;
-	const a = (oldMsgs || []).map(toText).join("\n");
-	const b = (newMsgs || []).map(toText).join("\n");
+/** 带秒的时钟文案：对比要看的是「上一轮」而不是「今天哪一小时」 */
+function clockText(ts) {
+	const d = new Date(ts);
+	if (!isFinite(d.getTime())) return "—";
+	const p = (n) => n < 10 ? "0" + n : String(n);
+	return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+function noteEl(doc, text, cls) {
+	const el = doc.createElement("div");
+	el.className = "aus-cmp-note " + cls;
+	el.textContent = text;
+	return el;
+}
+/** 参数值的一行摘要：对象 / 数组压平，过长的截断 */
+function shortValue(value) {
+	if (value === null) return "null";
+	if (value === void 0) return "—";
+	let text = "";
+	if (typeof value === "string") text = value;
+	else try {
+		text = JSON.stringify(value) ?? String(value);
+	} catch {
+		text = String(value);
+	}
+	const flat = text.replace(/\s+/g, " ").trim();
+	return flat.length > 80 ? flat.slice(0, 80) + "…" : flat;
+}
+async function loadOptions(ts) {
+	const out = [];
+	try {
+		const rows = await repository.getAllHistoryLite();
+		for (const row of rows) {
+			const rowTs = Number(row?.timestamp || 0);
+			if (!rowTs || String(rowTs) === ts) continue;
+			out.push({
+				ts: String(rowTs),
+				time: clockText(rowTs),
+				model: String(row?.model || "")
+			});
+		}
+	} catch {}
+	out.sort((a, b) => Number(b.ts) - Number(a.ts));
+	return out.slice(0, MAX_BASE_OPTIONS);
+}
+/** 默认基准：时间上紧邻的上一轮；当前是最早一条时退而取之后最近的一轮 */
+function defaultBaseTs(options, curTs) {
+	const earlier = options.filter((o) => Number(o.ts) < curTs);
+	if (earlier.length) return earlier[0].ts;
+	const later = options.filter((o) => Number(o.ts) > curTs);
+	if (later.length) return later[later.length - 1].ts;
+	return options.length ? options[0].ts : "";
+}
+/** 读一条记录的请求内容：优先归档原文，其次摘要；结果按 ts 缓存在槽状态里 */
+async function loadPayload(state, ts) {
+	if (state.payloads.has(ts)) return state.payloads.get(ts) ?? null;
+	let payload = null;
+	try {
+		const entry = ts === state.ts ? state.entry : await repository.getHistoryEntry(ts);
+		if (entry) {
+			let body = null;
+			const key = entry.detailKey ? String(entry.detailKey) : "";
+			if (key) try {
+				body = (await getDetail(key))?.request?.body ?? null;
+			} catch {}
+			payload = payloadFromEntry(entry, body);
+		}
+	} catch {}
+	state.payloads.set(ts, payload);
+	return payload;
+}
+function chipsHTML(result) {
+	const counts = result.counts;
+	const items = [];
+	if (counts.added) items.push("<span class=\"aus-cmp-chip is-added\">+" + counts.added + " 新增</span>");
+	if (counts.removed) items.push("<span class=\"aus-cmp-chip is-removed\">−" + counts.removed + " 删除</span>");
+	if (counts.changed) items.push("<span class=\"aus-cmp-chip is-changed\">~" + counts.changed + " 改动</span>");
+	items.push("<span class=\"aus-cmp-chip is-same\">" + counts.same + " 段相同</span>");
+	return items.join("");
+}
+function breakInfo(result) {
+	const cache = result.cache;
+	const total = result.afterCount;
+	if (!total) return {
+		text: "当前请求没有消息内容，算不出缓存断点。",
+		tone: "warn"
+	};
+	if (cache.sameMessages >= total) return {
+		text: "与基准完全一致：" + total + " 段、" + cache.sameChars.toLocaleString() + " 字可全部复用缓存。",
+		tone: "ok"
+	};
+	if (cache.sameMessages === 0) return {
+		text: "第一段就不相同，这次请求用不上基准的缓存。",
+		tone: "warn"
+	};
+	const role = cache.divergeRole || "消息";
+	return {
+		text: "前 " + cache.sameMessages + " 段（" + cache.sameChars.toLocaleString() + " 字）命中缓存，第 " + cache.divergeAt + " 段（" + role + "）开始发散。",
+		tone: "warn"
+	};
+}
+function sourceNotes(before, after) {
+	const out = [];
+	if (after.source === "summary") out.push("当前记录没有归档请求体，消息取自热区摘要（最近 10 条、每条最多 600 字），差异可能不完整。");
+	if (before.source === "summary") out.push("基准记录没有归档请求体，消息取自热区摘要。");
+	if (after.messageCount > after.messages.length) out.push("当前请求声明 " + after.messageCount + " 条消息，摘要只留下 " + after.messages.length + " 条。");
+	if (!out.length) return "";
+	return "<div class=\"aus-cmp-note is-source\">" + out.map((t) => "<div>" + esc$3(t) + "</div>").join("") + "</div>";
+}
+function barHTML$1(state, options) {
+	const base = options.find((o) => o.ts === state.baseTs) || null;
+	const opts = options.map((o) => [
+		"<button type=\"button\" class=\"aus-cmp-opt" + (o.ts === state.baseTs ? " is-active" : "") + "\" data-cmp-base=\"" + esc$3(o.ts) + "\" role=\"option\">",
+		"<span class=\"aus-cmp-opt-mark\">" + (o.ts === state.baseTs ? "✓" : "") + "</span>",
+		"<span class=\"aus-cmp-opt-time\">" + esc$3(o.time) + "</span>",
+		"<span class=\"aus-cmp-opt-model\">" + esc$3(o.model || "未记录模型") + "</span>",
+		"</button>"
+	].join("")).join("");
+	return [
+		"<div class=\"aus-cmp-bar\">",
+		"<span class=\"aus-cmp-bar-label\">对比基准</span>",
+		"<div class=\"aus-cmp-base\">",
+		"<button type=\"button\" class=\"aus-cmp-base-btn\" data-cmp-base-btn=\"1\" aria-haspopup=\"listbox\" aria-expanded=\"false\">",
+		"<span class=\"aus-cmp-base-time\">" + esc$3(base ? base.time : "选择基准") + "</span>",
+		"<span class=\"aus-cmp-base-model\">" + esc$3(base?.model || "") + "</span>",
+		icon("chevron-down", 14),
+		"</button>",
+		"<div class=\"aus-cmp-base-drop\" data-cmp-base-drop=\"1\" role=\"listbox\" style=\"display:none;\">" + opts + "</div>",
+		"</div>",
+		"</div>"
+	].join("");
+}
+function paramTableHTML(diffs) {
+	if (!diffs.length) return "<div class=\"aus-cmp-empty\">两次请求都没有可比参数。</div>";
+	return [
+		"<div class=\"aus-cmp-table-wrap\">",
+		"<table class=\"aus-cmp-table\">",
+		"<thead><tr><th>参数</th><th>基准</th><th>当前</th></tr></thead>",
+		"<tbody>" + diffs.map((p) => [
+			"<tr class=\"aus-cmp-param is-" + p.status + "\">",
+			"<td class=\"aus-cmp-param-key\">" + esc$3(p.key) + "</td>",
+			"<td class=\"aus-cmp-param-old\">" + esc$3(p.status === "added" ? "—" : shortValue(p.before)) + "</td>",
+			"<td class=\"aus-cmp-param-new\">" + esc$3(p.status === "removed" ? "—" : shortValue(p.after)) + "</td>",
+			"</tr>"
+		].join("")).join("") + "</tbody>",
+		"</table>",
+		"</div>"
+	].join("");
+}
+function sameRowHTML(seg, hit) {
+	return [
+		"<div class=\"aus-cmp-seg is-same" + (hit ? " is-hit" : "") + "\">",
+		"<span class=\"aus-cmp-mark\">·</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-chars\">" + seg.afterChars.toLocaleString() + " 字</span>",
+		"</div>"
+	].join("");
+}
+function sameFoldHTML(group, chars, hit) {
+	const body = group.map((seg) => sameRowHTML(seg, hit)).join("");
+	return [
+		"<details class=\"aus-cmp-fold" + (hit ? " is-hit" : "") + "\">",
+		"<summary class=\"aus-cmp-fold-sum\">",
+		"<span class=\"aus-cmp-fold-title\">" + group.length + " 段相同</span>",
+		"<span class=\"aus-cmp-fold-note\">" + chars.toLocaleString() + " 字" + (hit ? " · 命中缓存" : "") + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-fold-body\">" + body + "</div>",
+		"</details>"
+	].join("");
+}
+function diffLinesHTML(seg) {
+	return "<div class=\"aus-cmp-lines\">" + seg.lines.map((line) => {
+		const mark = line.op === "added" ? "+" : line.op === "removed" ? "−" : "";
+		const text = line.text === "" ? "&nbsp;" : esc$3(line.text);
+		return [
+			"<div class=\"aus-cmp-line is-" + line.op + "\">",
+			"<span class=\"aus-cmp-mark\">" + mark + "</span>",
+			"<span class=\"aus-cmp-code\">" + text + "</span>",
+			"</div>"
+		].join("");
+	}).join("") + "</div>";
+}
+function changedSegHTML(seg) {
+	const delta = (seg.addedLines ? "+" + seg.addedLines : "") + (seg.removedLines ? " −" + seg.removedLines : "");
+	return [
+		"<details class=\"aus-cmp-seg is-changed\">",
+		"<summary class=\"aus-cmp-seg-sum\">",
+		"<span class=\"aus-cmp-mark\">~</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-delta\">" + delta.trim() + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-seg-body\">" + diffLinesHTML(seg) + "</div>",
+		"</details>"
+	].join("");
+}
+function wholeSegHTML(seg, status) {
+	const text = status === "added" ? seg.after?.text || "" : seg.before?.text || "";
+	const shown = text.length > 2e4 ? text.slice(0, 2e4) + "\n…（超出 2 万字已省略，\"消息内容\" Tab 里有全文）" : text;
+	return [
+		"<details class=\"aus-cmp-seg is-" + status + "\">",
+		"<summary class=\"aus-cmp-seg-sum\">",
+		"<span class=\"aus-cmp-mark\">" + (status === "added" ? "+" : "−") + "</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-chars\">" + text.length.toLocaleString() + " 字</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-seg-body\"><pre class=\"aus-cmp-pre\">" + esc$3(shown) + "</pre></div>",
+		"</details>"
+	].join("");
+}
+function segmentsHTML(result) {
+	const out = [];
+	const segs = result.segments;
 	let i = 0;
-	while (i < a.length && i < b.length && a[i] === b[i]) i++;
-	if (i === a.length && i === b.length) return "<span style=\"color:var(--ds-text-2);\">两条请求完全一致（缓存命中段完整）</span>";
-	const ctx = 80;
-	return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">旧：${esc$3(a.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-red-bg);color:var(--ds-red);padding:0 2px;border-radius:3px;\">" + esc$3(a.slice(i, i + 200)) + "</span>" + esc$3(a.slice(i + 200, i + 280))}</div><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">新：${esc$3(b.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-green-bg);color:var(--ds-green);padding:0 2px;border-radius:3px;\">" + esc$3(b.slice(i, i + 200)) + "</span>" + esc$3(b.slice(i + 200, i + 280))}</div></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:8px;">差异起点即缓存发散位置，前 ${i} 字符一致为命中段</div>`;
+	while (i < segs.length) {
+		const seg = segs[i];
+		if (seg.status === "same") {
+			let j = i;
+			let chars = 0;
+			while (j < segs.length && segs[j].status === "same") {
+				chars += segs[j].afterChars;
+				j += 1;
+			}
+			const group = segs.slice(i, j);
+			const hit = i + group.length <= result.cache.sameMessages;
+			out.push(group.length === 1 ? sameRowHTML(group[0], hit) : sameFoldHTML(group, chars, hit));
+			i = j;
+			continue;
+		}
+		if (seg.status === "changed") out.push(changedSegHTML(seg));
+		else if (seg.status === "added") out.push(wholeSegHTML(seg, "added"));
+		else out.push(wholeSegHTML(seg, "removed"));
+		i += 1;
+	}
+	if (!out.length) return "<div class=\"aus-cmp-empty\">两次请求都没有消息内容。</div>";
+	return "<div class=\"aus-cmp-rows\">" + out.join("") + "</div>";
 }
-function bindHistoryCompare() {
-	const doc = getDoc$14();
-	doc.addEventListener("click", (e) => {
-		const t = e.target;
-		if (!t) return;
-		if (t.classList.contains("aus-compare-old") || t.classList.contains("aus-compare-new")) {
-			const ts = parseInt(t.getAttribute("data-ts") || "0");
-			if (t.classList.contains("aus-compare-old")) selOld = ts;
-			else selNew = ts;
-			renderDiff();
-		}
-		if (t.id === "aus-diff-fullscreen") {
-			const m = doc.getElementById("aus-diff");
-			if (m) m.classList.toggle("aus-diff-full");
-		}
+function buildView(doc, state, options, before, after, result) {
+	const root = doc.createElement("div");
+	root.className = "aus-cmp";
+	const brk = breakInfo(result);
+	const changed = result.params.filter((p) => p.status !== "same").length;
+	const paramLead = result.params.filter((p) => p.status !== "removed").slice(0, 4).map((p) => "<span class=\"aus-cmp-param-pair\">" + esc$3(p.key) + "<b>" + esc$3(shortValue(p.after)) + "</b></span>").join("<span class=\"aus-cmp-sep\">·</span>");
+	root.innerHTML = [
+		barHTML$1(state, options),
+		"<div class=\"aus-cmp-chips\">",
+		chipsHTML(result),
+		"<span class=\"aus-cmp-chips-gap\"></span>",
+		"<span class=\"aus-cmp-now\">当前 " + esc$3(clockText(Number(state.ts))) + "</span>",
+		"</div>",
+		"<div class=\"aus-cmp-break is-" + brk.tone + "\"><span class=\"aus-cmp-break-dot\"></span>" + esc$3(brk.text) + "</div>",
+		sourceNotes(before, after),
+		"<details class=\"aus-cmp-params\">",
+		"<summary class=\"aus-cmp-params-sum\">",
+		"<span class=\"aus-cmp-params-title\">参数</span>",
+		"<span class=\"aus-cmp-params-lead\">" + (paramLead || "（没有可比参数）") + "</span>",
+		"<span class=\"aus-cmp-params-count\">" + (changed ? changed + " 项变化" : "无变化") + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-params-body\">" + paramTableHTML(result.params) + "</div>",
+		"</details>",
+		segmentsHTML(result)
+	].join("");
+	return root;
+}
+async function paint$1(doc, slot, state) {
+	const seq = state.seq += 1;
+	slot.textContent = "";
+	slot.appendChild(noteEl(doc, "正在比对请求…", "is-loading"));
+	const current = await loadPayload(state, state.ts);
+	if (seq !== state.seq) return;
+	if (!current) {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "这条记录没有可对比的请求内容（原文已清理，也没有留下摘要）。", "is-empty"));
+		return;
+	}
+	if (!state.options) {
+		const options = await loadOptions(state.ts);
+		if (seq !== state.seq) return;
+		state.options = options;
+		if (!state.baseTs) state.baseTs = defaultBaseTs(options, Number(state.ts));
+	}
+	const options = state.options || [];
+	if (!options.length) {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "历史里只有这一条记录，没有可以对比的基准。", "is-empty"));
+		return;
+	}
+	if (!state.baseTs) state.baseTs = options[0].ts;
+	const before = await loadPayload(state, state.baseTs);
+	if (seq !== state.seq) return;
+	if (!before) {
+		slot.innerHTML = barHTML$1(state, options) + "<div class=\"aus-cmp-note is-empty\">这条基准记录没有可对比的请求内容，换一条基准试试。</div>";
+		return;
+	}
+	const result = compareRequests(before, current);
+	slot.textContent = "";
+	slot.appendChild(buildView(doc, state, options, before, current, result));
+}
+/** 由详情 Tab 渲染器调用：先画骨架，再异步读库补全 */
+function renderCompareTab(doc, slot, entry, blob) {
+	const state = {
+		ts: String(entry?.timestamp || ""),
+		baseTs: "",
+		entry,
+		blob,
+		options: null,
+		payloads: /* @__PURE__ */ new Map(),
+		seq: 0
+	};
+	slotStates.set(slot, state);
+	paint$1(doc, slot, state).catch((error) => {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "对比失败：" + String(error?.message || error), "is-error"));
 	});
 }
-function renderDiff() {
-	const host = getDoc$14().getElementById("aus-diff");
-	if (!host) return;
-	if (selOld == null || selNew == null) {
-		host.innerHTML = "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">已选 " + (selOld != null ? "旧 " : "") + (selNew != null ? "新 " : "") + "，请在历史中各选一条 旧/新 进行对比</div>";
+function closeAllDrops(doc) {
+	try {
+		doc.querySelectorAll(".aus-cmp-base-drop").forEach((el) => {
+			const drop = el;
+			if (drop.style.display === "none") return;
+			drop.style.display = "none";
+			const bar = drop.closest(".aus-cmp");
+			const btn = bar ? bar.querySelector("[data-cmp-base-btn]") : null;
+			if (btn) btn.setAttribute("aria-expanded", "false");
+		});
+	} catch {}
+}
+function onDocumentClick(e) {
+	const target = e.target;
+	if (!target || typeof target.closest !== "function") return;
+	const btn = target.closest("[data-cmp-base-btn]");
+	if (btn) {
+		const root = btn.closest(".aus-cmp");
+		const drop = root ? root.querySelector("[data-cmp-base-drop]") : null;
+		if (drop) {
+			const open = drop.style.display !== "none";
+			drop.style.display = open ? "none" : "block";
+			btn.setAttribute("aria-expanded", open ? "false" : "true");
+		}
 		return;
 	}
-	const s = getSelectedSave();
-	const oldEntry = (s?.history || []).find((h) => h.timestamp === selOld);
-	const newEntry = (s?.history || []).find((h) => h.timestamp === selNew);
-	if (!oldEntry || !newEntry) {
-		host.innerHTML = "<div style=\"color:var(--ds-red);font-size:var(--aus-fs-base);\">未找到对应记录</div>";
+	const opt = target.closest("[data-cmp-base]");
+	if (opt) {
+		const ts = opt.getAttribute("data-cmp-base") || "";
+		const slotEl = opt.closest(".aus-tab-content");
+		const state = slotEl ? slotStates.get(slotEl) : null;
+		if (slotEl && state && ts && ts !== state.baseTs) {
+			state.baseTs = ts;
+			paint$1(opt.ownerDocument, slotEl, state).catch(() => {});
+		}
 		return;
 	}
-	host.innerHTML = diffMessages(oldEntry.messages || [], newEntry.messages || []);
+	closeAllDrops(getDoc$14());
+}
+/**
+* 文档级委托：对比 Tab 的内容是 innerHTML 反复重建的，逐个元素绑事件会随重建失效。
+* 依赖宿主 document（与详情抽屉在同一个文档里），因此由面板初始化时调用一次即可。
+*/
+function bindHistoryCompare() {
+	if (bound$1) return;
+	bound$1 = true;
+	try {
+		getDoc$14().addEventListener("click", onDocumentClick);
+	} catch {}
 }
 function clamp01$1(value) {
 	if (!Number.isFinite(value)) return 0;
@@ -1989,6 +2658,61 @@ function filterVisibleRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRou
 */
 function filterPickerRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
 	return filterByVisibility("picker", rows, keyOf, roundsOf);
+}
+var STEPS = [
+	{
+		base: 1e3,
+		suffix: "K"
+	},
+	{
+		base: 1e6,
+		suffix: "M"
+	},
+	{
+		base: 1e9,
+		suffix: "B"
+	}
+];
+function toNumber(value) {
+	const n = Number(value);
+	return Number.isFinite(n) ? n : 0;
+}
+/** 完整千分位：999 → 999，1234567 → 1,234,567 */
+function formatTokenFull(value) {
+	return Math.round(toNumber(value)).toLocaleString("zh-CN");
+}
+function roundCompact(scaled) {
+	return scaled >= 100 ? Math.round(scaled) : Number(scaled.toFixed(1));
+}
+/** 强制缩写：一万以下原样千分位，一万起 K / M / B */
+function formatTokenCompact(value) {
+	const n = toNumber(value);
+	const abs = Math.abs(n);
+	if (abs < 1e4) return formatTokenFull(n);
+	const sign = n < 0 ? "-" : "";
+	let index = 0;
+	for (let i = 0; i < STEPS.length; i += 1) if (abs >= STEPS[i].base) index = i;
+	let rounded = roundCompact(abs / STEPS[index].base);
+	while (index < STEPS.length - 1 && rounded >= 1e3) {
+		index += 1;
+		rounded = roundCompact(abs / STEPS[index].base);
+	}
+	return sign + String(rounded) + STEPS[index].suffix;
+}
+/** 开关感知：unit 为 compact 时缩写，否则完整千分位 */
+function formatToken(value, unit = "full") {
+	return unit === "compact" ? formatTokenCompact(value) : formatTokenFull(value);
+}
+/** 从设置里取当前口径；字段缺失 / 非布尔一律按完整数字（老用户升级后行为不变） */
+function tokenUnitOf(settings) {
+	return settings && settings.tokenUnitCompact === true ? "compact" : "full";
+}
+/**
+* title 属性用的完整值：缩写态下让鼠标悬停仍能看到精确数字（缩写不可用于对账）。
+* 完整态不需要 title 时返回空串，调用方据此决定是否写属性。
+*/
+function tokenTitle(value, unit) {
+	return unit === "compact" ? formatTokenFull(value) : "";
 }
 //#endregion
 //#region src/ui/chat-summary-table.ts
@@ -14233,6 +14957,42 @@ function originTextOf(entry) {
 	return "未识别";
 }
 //#endregion
+//#region src/ui/rate-text.ts
+/** 有效速率（>0 的整数），没有则 0 */
+function rateValueOf(entry) {
+	const value = Number(entry?.tokenRate);
+	if (!Number.isFinite(value) || value <= 0) return 0;
+	return Math.round(value);
+}
+/** 这个速率是不是估算出来的 */
+function isEstimatedRate(entry) {
+	if (!rateValueOf(entry)) return false;
+	return entry?.rateEstimated === "prefill" || entry?.rateEstimated === "duration";
+}
+/**
+* 速率的展示文本。
+* @param fallback 没有速率时显示什么（列表用「未测速」，详情非流式用「非流式」）
+*/
+function rateText(entry, fallback = "未测速") {
+	const value = rateValueOf(entry);
+	if (!value) return fallback;
+	return isEstimatedRate(entry) ? "≈" + value + " t/s" : value + " t/s";
+}
+/** 速率的悬浮说明：空字符串表示不需要 title */
+function rateTitle(entry) {
+	if (!rateValueOf(entry)) {
+		if (entry?.streamed === false) return "非流式请求没有可测的首字时间，若连耗时都缺失就无法估算";
+		return "本轮没有测到输出速率";
+	}
+	if (!isEstimatedRate(entry)) return "实测速率：输出 Token ÷ 生成窗口（总耗时 − 首字延迟）";
+	if (entry?.rateEstimated === "prefill") return "估算速率（旧版本口径）：已按同模型典型首字延迟扣除输入处理时间后计算";
+	return "估算速率：输出 Token（含思维链）÷（总耗时 − 首字延迟）；拿不到可信首字时按总耗时计算，分母含排队与输入处理，只能当下限";
+}
+/** 历史详情里的小标签文本（估算时返回「估算」，否则空串） */
+function rateBadgeText(entry) {
+	return isEstimatedRate(entry) ? "估算" : "";
+}
+//#endregion
 //#region src/ui/help-view.ts
 /** 完整使用文档（线上文档站）与隐私条款锚点，全站单一定义。 */
 var HELP_DOC_URL = "https://janmk1453.github.io/Api-Usage/";
@@ -15887,7 +16647,7 @@ function finishHistoryDetailClose(doc) {
 	}
 	const btn = activeHistoryDetailBtn;
 	if (btn && btn.isConnected) {
-		btn.textContent = "详情";
+		btn.textContent = btn.getAttribute("data-label") || "详情";
 		btn.style.background = "var(--ds-black)";
 		btn.style.color = "var(--ds-black-text)";
 		btn.style.borderColor = "var(--ds-black)";
@@ -15931,7 +16691,23 @@ function closeHistoryDetail(doc, immediate = false) {
 		settle();
 	}
 }
-function openHistoryDetail(doc, panel, btn) {
+/**
+* 切换详情 Tab：选中态、内容显隐、惰性填充三件事的唯一实现。
+* 打开抽屉时也要能直接落到「对比」，所以不能只写在 Tab 的点击回调里。
+*/
+function activateDetailTab(doc, root, tab, ts) {
+	const name = tab || "req";
+	root.querySelectorAll(".aus-tab-btn").forEach((b) => b.removeAttribute("data-active"));
+	const active = root.querySelector(".aus-tab-btn[data-tab=\"" + name + "\"]");
+	if (active) active.setAttribute("data-active", "1");
+	root.querySelectorAll(".aus-tab-content").forEach((c) => {
+		c.style.display = "none";
+	});
+	const target = root.querySelector("[data-content=\"" + name + "-" + ts + "\"]");
+	if (target) target.style.display = "block";
+	fillDetailTab(doc, root, name, ts);
+}
+function openHistoryDetail(doc, panel, btn, tab = "req") {
 	const ts = btn.getAttribute("data-ts") || "";
 	if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) {
 		closeHistoryDetail(doc, true);
@@ -15972,7 +16748,7 @@ function openHistoryDetail(doc, panel, btn) {
 	drawer.style.display = "flex";
 	const content = doc.getElementById("aus-content-body");
 	if (content) content.classList.add("has-history-detail");
-	fillDetailTab(doc, panel, "req", ts);
+	activateDetailTab(doc, panel, tab, ts);
 	syncHistoryDetailInteraction(doc);
 }
 /**
@@ -16264,7 +17040,8 @@ var DETAIL_TAB_RENDERERS = {
 	req: renderRequestTab,
 	res: renderResponseTab,
 	raw: renderUsageTab,
-	msg: renderMessagesTab
+	msg: renderMessagesTab,
+	diff: renderCompareTab
 };
 /** 按 Tab 惰性填充内容：同一个槽只填一次，重复切 Tab 直接复用已有 DOM */
 async function fillDetailTab(doc, root, tab, ts) {
@@ -16410,9 +17187,8 @@ function renderHistoryInner(doc, fullHist) {
             <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
-            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
           </div>
         </div>
       </div>
@@ -16490,12 +17266,14 @@ function renderHistoryInner(doc, fullHist) {
                 <button class="aus-tab-btn" data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>
                 <button class="aus-tab-btn" data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>
                 <button class="aus-tab-btn" data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>
+                <button class="aus-tab-btn" data-tab="diff" data-ts="${h.timestamp}" role="tab">对比</button>
                 <button class="aus-dt-wide-btn" type="button" data-ts="${h.timestamp}" title="把详情抽屉加宽，方便看长 JSON">加宽</button>
               </div>
               <div class="aus-tab-content aus-dt-docs" data-content="req-${h.timestamp}" style="display:block;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="res-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="raw-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="diff-${h.timestamp}" style="display:none;"></div>
       </div>
     </div>
   `;
@@ -16515,32 +17293,27 @@ function renderHistoryInner(doc, fullHist) {
 	bindPager("aus-history-next");
 	bindPager("aus-history-prev-b");
 	bindPager("aus-history-next-b");
-	host.querySelectorAll(".aus-detail-toggle").forEach((btn) => {
+	host.querySelectorAll(".aus-detail-toggle, .aus-compare-open").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			const ts = btn.getAttribute("data-ts");
-			if (activeHistoryDetailBtn === btn && activeHistoryDetailPanel) {
+			const el = btn;
+			const ts = el.getAttribute("data-ts");
+			if (activeHistoryDetailBtn === el && activeHistoryDetailPanel) {
 				closeHistoryDetail(doc);
 				return;
 			}
-			const panel = host.querySelector(`[data-detail="${ts}"]`);
+			const panel = host.querySelector("[data-detail=\"" + ts + "\"]");
 			if (!panel) return;
-			openHistoryDetail(doc, panel, btn);
+			openHistoryDetail(doc, panel, el, el.getAttribute("data-open-tab") || "req");
 		});
 	});
 	host.querySelectorAll(".aus-tab-btn").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			const ts = btn.getAttribute("data-ts");
-			const tab = btn.getAttribute("data-tab");
-			const root = btn.closest(".aus-detail-panel");
+			const el = btn;
+			const ts = el.getAttribute("data-ts") || "";
+			const tab = el.getAttribute("data-tab") || "req";
+			const root = el.closest(".aus-detail-panel");
 			if (!root) return;
-			root.querySelectorAll(".aus-tab-btn").forEach((b) => b.removeAttribute("data-active"));
-			btn.setAttribute("data-active", "1");
-			root.querySelectorAll(".aus-tab-content").forEach((c) => {
-				c.style.display = "none";
-			});
-			const target = root.querySelector(`[data-content="${tab}-${ts}"]`);
-			if (target) target.style.display = "block";
-			fillDetailTab(doc, root, String(tab || "req"), String(ts || ""));
+			activateDetailTab(doc, root, tab, ts);
 		});
 	});
 	host.querySelectorAll(".aus-dt-wide-btn").forEach((btn) => {
@@ -17762,7 +18535,6 @@ function createPanel() {
               <div id="aus-history-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon("refresh", 14)}<span>重置筛选</span></div>
               <button id="aus-history-log-btn" type="button" class="aus-pill" title="问题反馈：查看最近一轮请求的标头、正文与响应元数据（与设置页「问题反馈」是同一页）">反馈</button>
             </div>
-            <div id="aus-diff" class="ds-card" style="margin-bottom:var(--aus-block-gap, 12px);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
             <div id="aus-history"></div>
           </div>
           <div data-view="settings" style="display:none;">

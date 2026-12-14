@@ -7,7 +7,7 @@ import { saveHot, getColdReadFailure, clearColdReadFailure } from '../store/pers
 import { queryBalance } from '../services/balance';
 import { bindImportExport } from '../services/import-export';
 import { renderSettings } from './settings';
-import { bindHistoryCompare, renderUsageDetail } from './compare';
+import { bindHistoryCompare, renderCompareTab } from './compare';
 import { renderOverview } from './overview';
 import { icon } from './icons';
 import {
@@ -566,7 +566,7 @@ function finishHistoryDetailClose(doc: Document) {
   }
   const btn = activeHistoryDetailBtn;
   if (btn && btn.isConnected) {
-    btn.textContent = '详情';
+    btn.textContent = btn.getAttribute('data-label') || '详情';
     btn.style.background = 'var(--ds-black)';
     btn.style.color = 'var(--ds-black-text)';
     btn.style.borderColor = 'var(--ds-black)';
@@ -603,7 +603,23 @@ function closeHistoryDetail(doc: Document, immediate = false) {
   } catch { settle(); }
 }
 
-function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) {
+/**
+ * 切换详情 Tab：选中态、内容显隐、惰性填充三件事的唯一实现。
+ * 打开抽屉时也要能直接落到「对比」，所以不能只写在 Tab 的点击回调里。
+ */
+function activateDetailTab(doc: Document, root: HTMLElement, tab: string, ts: string): void {
+  const name = tab || 'req';
+  root.querySelectorAll('.aus-tab-btn').forEach((b: any) => b.removeAttribute('data-active'));
+  const active = root.querySelector('.aus-tab-btn[data-tab="' + name + '"]') as HTMLElement | null;
+  if (active) active.setAttribute('data-active', '1');
+  root.querySelectorAll('.aus-tab-content').forEach((c: any) => { c.style.display = 'none'; });
+  const target = root.querySelector('[data-content="' + name + '-' + ts + '"]') as HTMLElement | null;
+  if (target) target.style.display = 'block';
+  // 原文按需读库：第一次切到某个 Tab 时才去详情库取，取到后挂在槽里复用
+  void fillDetailTab(doc, root, name, ts);
+}
+
+function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement, tab = 'req') {
   const ts = btn.getAttribute('data-ts') || '';
   if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) { closeHistoryDetail(doc, true); return; }
   if (activeHistoryDetailPanel && activeHistoryDetailPanel !== panel) closeHistoryDetail(doc, true);
@@ -641,8 +657,8 @@ function openHistoryDetail(doc: Document, panel: HTMLElement, btn: HTMLElement) 
   drawer.style.display = 'flex';
   const content = doc.getElementById('aus-content-body') as HTMLElement | null;
   if (content) content.classList.add('has-history-detail');
-  // 打开时先填默认激活的「请求参数」；其余 Tab 等切过去再读
-  void fillDetailTab(doc, panel, 'req', ts);
+  // 打开时落到指定 Tab（历史卡的「对比」直接进对比页）；其余 Tab 等切过去再读
+  activateDetailTab(doc, panel, tab, ts);
   syncHistoryDetailInteraction(doc);
 }
 
@@ -932,6 +948,7 @@ const DETAIL_TAB_RENDERERS: Record<string, (doc: Document, slot: HTMLElement, en
   res: renderResponseTab,
   raw: renderUsageTab,
   msg: renderMessagesTab,
+  diff: renderCompareTab,
 };
 
 /** 按 Tab 惰性填充内容：同一个槽只填一次，重复切 Tab 直接复用已有 DOM */
@@ -1076,9 +1093,8 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
             <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
-            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
           </div>
         </div>
       </div>
@@ -1152,12 +1168,14 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
                 <button class="aus-tab-btn" data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>
                 <button class="aus-tab-btn" data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>
                 <button class="aus-tab-btn" data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>
+                <button class="aus-tab-btn" data-tab="diff" data-ts="${h.timestamp}" role="tab">对比</button>
                 <button class="aus-dt-wide-btn" type="button" data-ts="${h.timestamp}" title="把详情抽屉加宽，方便看长 JSON">加宽</button>
               </div>
               <div class="aus-tab-content aus-dt-docs" data-content="req-${h.timestamp}" style="display:block;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="res-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="raw-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="diff-${h.timestamp}" style="display:none;"></div>
       </div>
     </div>
   `;
@@ -1175,29 +1193,26 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
     };
   };
   bindPager('aus-history-prev'); bindPager('aus-history-next'); bindPager('aus-history-prev-b'); bindPager('aus-history-next-b');
-  host.querySelectorAll('.aus-detail-toggle').forEach((btn) => {
+  // 历史卡上两枚入口：详情（请求参数 Tab）与对比（对比 Tab），共用同一个抽屉
+  host.querySelectorAll('.aus-detail-toggle, .aus-compare-open').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const ts = (btn as HTMLElement).getAttribute('data-ts');
-      if (activeHistoryDetailBtn === btn && activeHistoryDetailPanel) { closeHistoryDetail(doc); return; }
-      const panel = host.querySelector(`[data-detail="${ts}"]`) as HTMLElement | null;
+      const el = btn as HTMLElement;
+      const ts = el.getAttribute('data-ts');
+      if (activeHistoryDetailBtn === el && activeHistoryDetailPanel) { closeHistoryDetail(doc); return; }
+      const panel = host.querySelector('[data-detail="' + ts + '"]') as HTMLElement | null;
       if (!panel) return;
-      openHistoryDetail(doc, panel, btn as HTMLElement);
+      openHistoryDetail(doc, panel, el, el.getAttribute('data-open-tab') || 'req');
     });
   });
   host.querySelectorAll('.aus-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const ts = (btn as HTMLElement).getAttribute('data-ts');
-      const tab = (btn as HTMLElement).getAttribute('data-tab');
-      const root = (btn as HTMLElement).closest('.aus-detail-panel') as HTMLElement | null;
+      const el = btn as HTMLElement;
+      const ts = el.getAttribute('data-ts') || '';
+      const tab = el.getAttribute('data-tab') || 'req';
+      const root = el.closest('.aus-detail-panel') as HTMLElement | null;
       if (!root) return;
-      // 选中态交给 CSS（[data-active="1"]），颜色过渡与内容淡入都由样式表负责
-      root.querySelectorAll('.aus-tab-btn').forEach((b: any) => b.removeAttribute('data-active'));
-      (btn as HTMLElement).setAttribute('data-active', '1');
-      root.querySelectorAll('.aus-tab-content').forEach((c: any) => { c.style.display = 'none'; });
-      const target = root.querySelector(`[data-content="${tab}-${ts}"]`) as HTMLElement | null;
-      if (target) target.style.display = 'block';
-      // 原文按需读库：第一次切到某个 Tab 时才去详情库取，取到后挂在槽里复用
-      void fillDetailTab(doc, root, String(tab || 'req'), String(ts || ''));
+      // 选中态、显隐与惰性填充都在 activateDetailTab 里，打开抽屉时走的也是它
+      activateDetailTab(doc, root, tab, ts);
     });
   });
   // 加宽：只是给抽屉挂个 data-wide，宽度全在 style.css 里定，窄屏不加宽
@@ -2310,7 +2325,6 @@ export function createPanel() {
               <div id="aus-history-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon('refresh', 14)}<span>重置筛选</span></div>
               <button id="aus-history-log-btn" type="button" class="aus-pill" title="问题反馈：查看最近一轮请求的标头、正文与响应元数据（与设置页「问题反馈」是同一页）">反馈</button>
             </div>
-            <div id="aus-diff" class="ds-card" style="margin-bottom:var(--aus-block-gap, 12px);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
             <div id="aus-history"></div>
           </div>
           <div data-view="settings" style="display:none;">
