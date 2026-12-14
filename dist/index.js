@@ -16627,6 +16627,12 @@ function cancelHistoryDetailClose(doc) {
 		doc.getElementById("aus-content-body")?.classList.remove("is-closing");
 	} catch {}
 }
+/**
+* 入口按钮原本的三项内联样式。历史卡上有两枚入口——「详情」是黑底白字、
+* 「对比」是白底描边，收起时按原样还回去，不能统一刷成黑底（否则点过一次
+* 对比，那枚按钮就永远黑着）。列表重绘会换掉节点，WeakMap 随旧节点一起回收。
+*/
+var detailEntryStyle = /* @__PURE__ */ new WeakMap();
 /** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
 function finishHistoryDetailClose(doc) {
 	cancelHistoryDetailClose(doc);
@@ -16648,9 +16654,16 @@ function finishHistoryDetailClose(doc) {
 	const btn = activeHistoryDetailBtn;
 	if (btn && btn.isConnected) {
 		btn.textContent = btn.getAttribute("data-label") || "详情";
-		btn.style.background = "var(--ds-black)";
-		btn.style.color = "var(--ds-black-text)";
-		btn.style.borderColor = "var(--ds-black)";
+		const saved = detailEntryStyle.get(btn);
+		if (saved) {
+			btn.style.background = saved.background;
+			btn.style.color = saved.color;
+			btn.style.borderColor = saved.borderColor;
+		} else {
+			btn.style.background = "var(--ds-black)";
+			btn.style.color = "var(--ds-black-text)";
+			btn.style.borderColor = "var(--ds-black)";
+		}
 	}
 	resetHistoryDetailState(doc);
 }
@@ -16707,6 +16720,35 @@ function activateDetailTab(doc, root, tab, ts) {
 	if (target) target.style.display = "block";
 	fillDetailTab(doc, root, name, ts);
 }
+/**
+* 从历史卡「对比」直接落进对比 Tab 时，把抽屉滚到 Tab 栏那一行。
+* 滚动容器是 #aus-history-detail-body，上半屏全是 16 个字段的卡片；不滚的话
+* 用户看到的是「基础信息」，还得自己往下找对比区。
+*/
+function scrollDetailToTabs(doc, panel, tab) {
+	if (!tab || tab === "req") return;
+	const body = doc.getElementById("aus-history-detail-body");
+	const tabs = panel.querySelector(".aus-dt-tabs");
+	if (!body || !tabs) return;
+	const apply = () => {
+		if (!tabs.isConnected) return;
+		const delta = tabs.getBoundingClientRect().top - body.getBoundingClientRect().top;
+		if (!Number.isFinite(delta)) return;
+		const next = Math.max(0, body.scrollTop + delta - 2);
+		if (Math.abs(next - body.scrollTop) > 1) body.scrollTop = next;
+	};
+	try {
+		body.scrollTop = 0;
+	} catch {}
+	apply();
+	try {
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(apply));
+		else setTimeout(apply, 16);
+	} catch {}
+	try {
+		setTimeout(apply, 260);
+	} catch {}
+}
 function openHistoryDetail(doc, panel, btn, tab = "req") {
 	const ts = btn.getAttribute("data-ts") || "";
 	if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) {
@@ -16742,6 +16784,11 @@ function openHistoryDetail(doc, panel, btn, tab = "req") {
 		sub.style.display = recordTime ? "" : "none";
 	}
 	btn.textContent = "收起";
+	if (!detailEntryStyle.has(btn)) detailEntryStyle.set(btn, {
+		background: btn.style.background,
+		color: btn.style.color,
+		borderColor: btn.style.borderColor
+	});
 	btn.style.background = "var(--ds-card-inner)";
 	btn.style.color = "var(--ds-text)";
 	btn.style.borderColor = "var(--ds-black)";
@@ -16749,6 +16796,7 @@ function openHistoryDetail(doc, panel, btn, tab = "req") {
 	const content = doc.getElementById("aus-content-body");
 	if (content) content.classList.add("has-history-detail");
 	activateDetailTab(doc, panel, tab, ts);
+	scrollDetailToTabs(doc, panel, tab);
 	syncHistoryDetailInteraction(doc);
 }
 /**

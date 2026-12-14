@@ -71,6 +71,15 @@ describe('历史记录详情：Tab 栏', () => {
     expect(panelCode).toContain('data-open-tab="req"');
     expect(panelCode).toContain('activateDetailTab(doc, panel, tab, ts);');
   });
+
+  it('进对比页时抽屉滚到 Tab 栏，入口按钮样式按原样还回去', () => {
+    expect(panelCode).toContain('scrollDetailToTabs(doc, panel, tab);');
+    expect(panelCode).toContain('const detailEntryStyle = new WeakMap<HTMLElement,');
+    expect(panelCode).toContain('const saved = detailEntryStyle.get(btn);');
+    expect(panelCode).toContain('btn.style.background = saved.background;');
+    // 收起时不能无条件刷黑底：那会把白底描边的「对比」按钮染黑，且再也回不来
+    expect(panelCode).toContain('if (saved) {');
+  });
 });
 
 describe('历史记录详情：样式与动效', () => {
