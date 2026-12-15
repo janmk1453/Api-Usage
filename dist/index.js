@@ -15396,6 +15396,228 @@ function installBackDebug(target) {
 	backDebug("init", { href: String(w.location?.href || "") });
 }
 //#endregion
+//#region src/ui/middle-ellipsis.ts
+/** 按用户可见字形切分：优先 Intl.Segmenter（组合 emoji 不拆），否则退到码点。 */
+function splitGraphemes(text) {
+	try {
+		const SegmenterCtor = Intl.Segmenter;
+		if (typeof SegmenterCtor === "function") {
+			const parts = [];
+			const iter = new SegmenterCtor(void 0, { granularity: "grapheme" }).segment(text);
+			for (const part of iter) parts.push(part.segment);
+			if (parts.length && parts.join("") === text) return parts;
+		}
+	} catch {}
+	return Array.from(text);
+}
+function middleEllipsis(text, maxWidth, measure, ellipsis = "…") {
+	if (!text) return "";
+	if (!Number.isFinite(maxWidth) || maxWidth <= 0) return "";
+	if (measure(text) <= maxWidth) return text;
+	const glyphs = splitGraphemes(text);
+	const dotsWidth = measure(ellipsis);
+	if (dotsWidth > maxWidth) return "";
+	if (glyphs.length < 2) return ellipsis;
+	const budget = maxWidth - dotsWidth;
+	if (!(budget > 0)) return ellipsis;
+	const headStr = (n) => glyphs.slice(0, n).join("");
+	const tailStr = (n) => glyphs.slice(glyphs.length - n).join("");
+	const maxCount = (fits) => {
+		let lo = 0;
+		let hi = glyphs.length;
+		while (lo < hi) {
+			const mid = Math.ceil((lo + hi) / 2);
+			if (fits(mid)) lo = mid;
+			else hi = mid - 1;
+		}
+		return lo;
+	};
+	let head = Math.min(maxCount((n) => measure(headStr(n)) <= budget / 2), glyphs.length - 1);
+	let headWidth = measure(headStr(head));
+	let tail = Math.min(maxCount((n) => headWidth + measure(tailStr(n)) <= budget), glyphs.length - head - 1);
+	if ((head === 0 || tail === 0) && glyphs.length >= 2 && measure(headStr(1)) + measure(tailStr(1)) <= budget) {
+		head = 1;
+		headWidth = measure(headStr(1));
+		tail = Math.min(maxCount((n) => headWidth + measure(tailStr(n)) <= budget), glyphs.length - head - 1);
+	}
+	let grew = true;
+	while (grew) {
+		grew = false;
+		if (head + tail < glyphs.length - 1 && measure(headStr(head + 1)) + measure(tailStr(tail)) <= budget) {
+			head++;
+			headWidth = measure(headStr(head));
+			grew = true;
+		}
+		if (head + tail < glyphs.length - 1 && headWidth + measure(tailStr(tail + 1)) <= budget) {
+			tail++;
+			grew = true;
+		}
+	}
+	let shown = headStr(head) + ellipsis + tailStr(tail);
+	let guard = 0;
+	while (measure(shown) > maxWidth && (head > 0 || tail > 0) && guard < glyphs.length) {
+		if (head >= tail) head--;
+		else tail--;
+		shown = headStr(head) + ellipsis + tailStr(tail);
+		guard++;
+	}
+	return measure(shown) <= maxWidth ? shown : ellipsis;
+}
+//#endregion
+//#region src/ui/history-card-model-fit.ts
+/**
+* 历史卡模型名的单行中间省略：
+* - 模型名与时间是两个独立 flex 子项，时间 flex-shrink:0，始终占着自己的位置；
+* - 模型名宽度不够时不再换行，而是按真实可用宽度截成「前段…后段」，保留名称首尾；
+* - title 仍是完整模型名，悬停能看全。
+*
+* CSS 的 text-overflow 只能省略尾部，所以截断必须在这里按实际字宽计算。
+*/
+var observedHost = null;
+var hostObserver = null;
+var pendingDoc = null;
+var fitWindow = null;
+var fitFrame = null;
+var fitTimer = null;
+/** 标题行里扣掉角标与时间后，模型名实际能用的宽度。 */
+function availableModelWidth(row, model, win) {
+	if (row.clientWidth <= 0) return 0;
+	const rowStyle = win.getComputedStyle(row);
+	if (rowStyle.display === "none" || rowStyle.visibility === "hidden") return 0;
+	const padLeft = parseFloat(rowStyle.paddingLeft) || 0;
+	const padRight = parseFloat(rowStyle.paddingRight) || 0;
+	const gap = parseFloat(rowStyle.columnGap) || parseFloat(rowStyle.gap) || 0;
+	let used = 0;
+	let sideItems = 0;
+	for (const child of Array.from(row.children)) {
+		if (child === model) continue;
+		const side = child;
+		const style = win.getComputedStyle(side);
+		if (style.display === "none" || style.visibility === "hidden") continue;
+		const width = side.getBoundingClientRect().width;
+		if (!(width > 0)) continue;
+		used += width;
+		sideItems++;
+	}
+	return row.clientWidth - padLeft - padRight - used - gap * sideItems;
+}
+function fitOneModel(doc, model, win) {
+	const row = model.parentElement;
+	if (!row || !model.isConnected) return;
+	const full = model.getAttribute("title") || "";
+	if (!full) {
+		if (model.textContent) model.textContent = "";
+		return;
+	}
+	const available = availableModelWidth(row, model, win);
+	if (!(available > 0)) return;
+	const probe = doc.createElement("span");
+	probe.setAttribute("aria-hidden", "true");
+	probe.style.cssText = "position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
+	row.appendChild(probe);
+	try {
+		const measure = (text) => {
+			probe.textContent = text;
+			return probe.getBoundingClientRect().width;
+		};
+		let budget = Math.max(0, available - 1);
+		let shown = middleEllipsis(full, budget, measure);
+		model.textContent = shown;
+		for (let guard = 0; guard < 4 && model.scrollWidth > model.clientWidth; guard++) {
+			budget = Math.max(0, budget - Math.max(1, model.scrollWidth - model.clientWidth));
+			shown = middleEllipsis(full, budget, measure);
+			model.textContent = shown;
+		}
+	} finally {
+		try {
+			probe.remove();
+		} catch {
+			try {
+				row.removeChild(probe);
+			} catch {}
+		}
+	}
+}
+/** 重绘后、尺寸变化时调用：把所有历史卡的模型名按当前宽度重新拟合一次。 */
+function fitHistoryCardModelNames(doc) {
+	const win = doc.defaultView;
+	if (!win) return;
+	let models;
+	try {
+		models = doc.querySelectorAll(".aus-history-card-model");
+	} catch {
+		return;
+	}
+	for (const node of Array.from(models)) try {
+		fitOneModel(doc, node, win);
+	} catch {}
+}
+function scheduleHistoryCardModelFit(doc) {
+	pendingDoc = doc;
+	if (fitFrame != null || fitTimer != null) return;
+	const win = doc.defaultView;
+	fitWindow = win;
+	const raf = win && typeof win.requestAnimationFrame === "function" ? win.requestAnimationFrame.bind(win) : null;
+	if (raf) fitFrame = raf(() => {
+		fitFrame = null;
+		const target = pendingDoc;
+		pendingDoc = null;
+		if (target) try {
+			fitHistoryCardModelNames(target);
+		} catch {}
+	});
+	else fitTimer = setTimeout(() => {
+		fitTimer = null;
+		const target = pendingDoc;
+		pendingDoc = null;
+		if (target) try {
+			fitHistoryCardModelNames(target);
+		} catch {}
+	}, 16);
+}
+/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠）并立即拟合一次。 */
+function bindHistoryCardModelFit(doc) {
+	const host = doc.getElementById("aus-history");
+	if (!host) return;
+	if (hostObserver && observedHost !== host) {
+		try {
+			hostObserver.disconnect();
+		} catch {}
+		hostObserver = null;
+		observedHost = null;
+	}
+	if (!hostObserver) {
+		const RO = typeof ResizeObserver === "function" ? ResizeObserver : doc.defaultView?.ResizeObserver;
+		if (typeof RO === "function") try {
+			hostObserver = new RO(() => scheduleHistoryCardModelFit(doc));
+			observedHost = host;
+			hostObserver.observe(host);
+		} catch {
+			hostObserver = null;
+			observedHost = null;
+		}
+	}
+	fitHistoryCardModelNames(doc);
+}
+/** 扩展卸载/重载时解除观察与待执行帧，避免旧面板宿主被观察器留着。 */
+function disposeHistoryCardModelFit() {
+	try {
+		hostObserver?.disconnect();
+	} catch {}
+	hostObserver = null;
+	observedHost = null;
+	if (fitFrame != null) try {
+		fitWindow?.cancelAnimationFrame(fitFrame);
+	} catch {}
+	if (fitTimer != null) try {
+		clearTimeout(fitTimer);
+	} catch {}
+	fitFrame = null;
+	fitTimer = null;
+	fitWindow = null;
+	pendingDoc = null;
+}
+//#endregion
 //#region src/ui/back-guard.ts
 /**
 * 安卓返回键接管用到的纯逻辑 —— 只做状态换算，不碰 DOM 与 history，
@@ -17343,6 +17565,9 @@ function renderHistoryInner(doc, fullHist) {
     </div>
   `;
 	}).join("") + pagerBottom;
+	try {
+		bindHistoryCardModelFit(doc);
+	} catch {}
 	const bindPager = (id) => {
 		const b = doc.getElementById(id);
 		if (!b) return;
@@ -19077,6 +19302,9 @@ function releaseBackGuard(stepBack = true) {
 function resetPanelState() {
 	try {
 		disposeChartFullscreen();
+	} catch {}
+	try {
+		disposeHistoryCardModelFit();
 	} catch {}
 	panelCreated = false;
 	panelOpen = false;

@@ -46,6 +46,7 @@ import { filterPickerRows } from './chat-visibility';
 import { filterModelPickerRows } from './model-visibility';
 import { backDebug } from './back-debug';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
+import { bindHistoryCardModelFit, disposeHistoryCardModelFit } from './history-card-model-fit';
 import { BACK_GUARD_DEPTH, nextGuardState, readGuardDepth, stripGuardState } from './back-guard';
 import { mobileDeviceHint } from '../utils/device';
 import { bindChangelog, renderChangelogCard } from './changelog';
@@ -1240,6 +1241,8 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
     </div>
   `;
   }).join('') + pagerBottom;
+  // 模型名固定单行；超宽时按当前可用宽度做中间省略，保留首尾并让时间始终可见
+  try { bindHistoryCardModelFit(doc); } catch {}
   // 分页按钮：翻页只替换列表内容，不允许移动页面滚动位置
   const bindPager = (id: string) => {
     const b = doc.getElementById(id) as HTMLButtonElement | null;
@@ -2869,6 +2872,7 @@ function releaseBackGuard(stepBack = true): void {
 export function resetPanelState() {
   // 扩展被禁用 / 重载：先摘掉挂在宿主文档上的全屏监听（否则旧监听器会留在宿主页面）
   try { disposeChartFullscreen(); } catch {}
+  try { disposeHistoryCardModelFit(); } catch {}
   panelCreated = false;
   panelOpen = false;
   // 扩展被禁用/重载时面板 DOM 已被移除，等于关闭面板：把压入的历史记录一并弹掉

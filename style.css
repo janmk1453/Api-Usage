@@ -1181,7 +1181,8 @@
 #aus-overlay input::placeholder,
 [data-extension="api-usage-stat"]#aus-panel input::placeholder { color: var(--ds-text-3); }
 
-/* 历史卡标题：模型名单独承担收缩与省略，时间是不收缩的兄弟项——模型名再长也挤不掉时间 */
+/* 历史卡标题：模型名固定单行，宽度不够时由 history-card-model-fit.ts 按实测宽度做中间省略（保留首尾）；
+   时间是不收缩的兄弟项——模型名再长也挤不掉时间 */
 .aus-history-card-model { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aus-history-card-time { flex-shrink: 0; white-space: nowrap; }
 
@@ -1301,8 +1302,6 @@
   .aus-history-card-head { flex-wrap: wrap !important; gap: 8px !important; align-items: flex-start !important; }
   .aus-history-card-main { flex: 1 1 100% !important; width: 100% !important; }
   .aus-history-card-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
-  /* 窄屏标题独占一行后模型名可换行显示全名；时间仍是不收缩的独立项，始终留在标题行里 */
-  .aus-history-card-model { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
   .aus-history-card-actions { flex: 1 1 100% !important; width: 100% !important; margin-left: 0 !important; justify-content: space-between !important; }
   .aus-history-card-cost { min-width: 0 !important; text-align: left !important; }
   /* 卡片内子容器不撑开卡片 */
@@ -1339,12 +1338,11 @@
   /* 减少标题字号防溢出（流体 clamp 已处理，此处仅保底换行） */
   [data-extension="api-usage-stat"] .ds-card-val { word-break: break-all !important; }
 }
-/* 历史卡窄屏排版与上面的视口媒体查询保持同步：容器宽度命中时同样让模型名换行、时间独立占位 */
+/* 历史卡窄屏排版与上面的视口媒体查询保持同步；模型名仍由公共规则保持单行，时间独立占位 */
 @container ausbody (max-width: 760px) {
   .aus-history-card-head { flex-wrap: wrap !important; gap: 8px !important; align-items: flex-start !important; }
   .aus-history-card-main { flex: 1 1 100% !important; width: 100% !important; }
   .aus-history-card-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
-  .aus-history-card-model { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
   .aus-history-card-actions { flex: 1 1 100% !important; width: 100% !important; margin-left: 0 !important; justify-content: space-between !important; }
   .aus-history-card-cost { min-width: 0 !important; text-align: left !important; }
 }
@@ -2174,12 +2172,6 @@
   width: 100%;
 }
 #aus-content-body.has-history-detail .aus-history-card-title {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
-}
-#aus-content-body.has-history-detail .aus-history-card-model {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
