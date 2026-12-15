@@ -22,10 +22,20 @@ var CHANGELOG = [
 		version: "r3.2.6",
 		buildNo: 8,
 		date: "2026-12-11",
-		sections: [{
-			kind: "feature",
-			items: ["重构数据库相关逻辑，大幅优化大量历史记录时的性能，当前测试目标为10万条内无严重卡顿"]
-		}]
+		sections: [
+			{
+				kind: "feature",
+				items: ["重构数据库逻辑，大幅优化历史记录数量巨大时的整体性能，当前测试目标为10万条内无严重卡顿", "重构上古时期用mimo2.5f写的稀烂的请求对比功能"]
+			},
+			{
+				kind: "improve",
+				items: ["改进UI细节和功能体验"]
+			},
+			{
+				kind: "fix",
+				items: ["与 TT 酒馆的竞态导致漏采记录被丢弃", "已知问题"]
+			}
+		]
 	},
 	{
 		version: "r3.2.5",

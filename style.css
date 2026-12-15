@@ -1181,6 +1181,10 @@
 #aus-overlay input::placeholder,
 [data-extension="api-usage-stat"]#aus-panel input::placeholder { color: var(--ds-text-3); }
 
+/* 历史卡标题：模型名单独承担收缩与省略，时间是不收缩的兄弟项——模型名再长也挤不掉时间 */
+.aus-history-card-model { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aus-history-card-time { flex-shrink: 0; white-space: nowrap; }
+
 /* 移动端自适应 — 760 为分界：侧栏整块隐藏，导航改由底部 tab 栏（见文件末尾「窄屏底栏导航」）承担 */
 @media (max-width: 760px) {
   #aus-panel { flex-direction: column !important; width:100% !important; max-width:100% !important; left:0 !important; right:0 !important; box-sizing:border-box !important; }
@@ -1297,6 +1301,8 @@
   .aus-history-card-head { flex-wrap: wrap !important; gap: 8px !important; align-items: flex-start !important; }
   .aus-history-card-main { flex: 1 1 100% !important; width: 100% !important; }
   .aus-history-card-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  /* 窄屏标题独占一行后模型名可换行显示全名；时间仍是不收缩的独立项，始终留在标题行里 */
+  .aus-history-card-model { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
   .aus-history-card-actions { flex: 1 1 100% !important; width: 100% !important; margin-left: 0 !important; justify-content: space-between !important; }
   .aus-history-card-cost { min-width: 0 !important; text-align: left !important; }
   /* 卡片内子容器不撑开卡片 */
@@ -1332,6 +1338,15 @@
   #aus-forecast-sensitivity input { max-width: 100% !important; box-sizing: border-box !important; min-width:0 !important; }
   /* 减少标题字号防溢出（流体 clamp 已处理，此处仅保底换行） */
   [data-extension="api-usage-stat"] .ds-card-val { word-break: break-all !important; }
+}
+/* 历史卡窄屏排版与上面的视口媒体查询保持同步：容器宽度命中时同样让模型名换行、时间独立占位 */
+@container ausbody (max-width: 760px) {
+  .aus-history-card-head { flex-wrap: wrap !important; gap: 8px !important; align-items: flex-start !important; }
+  .aus-history-card-main { flex: 1 1 100% !important; width: 100% !important; }
+  .aus-history-card-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  .aus-history-card-model { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+  .aus-history-card-actions { flex: 1 1 100% !important; width: 100% !important; margin-left: 0 !important; justify-content: space-between !important; }
+  .aus-history-card-cost { min-width: 0 !important; text-align: left !important; }
 }
 @media (max-width: 480px) {
   #aus-panel { --aus-block-gap: 8px; }
@@ -2159,6 +2174,12 @@
   width: 100%;
 }
 #aus-content-body.has-history-detail .aus-history-card-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+#aus-content-body.has-history-detail .aus-history-card-model {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
