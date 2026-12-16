@@ -48,6 +48,19 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: 'r3.2.6',
+    buildNo: 9,
+    date: '2026-12-16',
+    sections: [
+      {
+        kind: 'fix',
+        items: [
+          '修复错误的筛选限制，现在选择“全部”时，图表最多只展示最近1000条',
+        ],
+      },
+    ],
+  },
+  {
+    version: 'r3.2.6',
     buildNo: 8,
     date: '2026-12-11',
     sections: [

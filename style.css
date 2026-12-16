@@ -489,6 +489,71 @@
 #aus-panel { position: fixed; } /* 使 absolute 侧栏以面板为 containing block，覆盖含 mobile-header 的全高度 */
 #aus-panel-body { display:flex; flex-direction:row; flex:1; min-height:0; overflow:hidden; container-type: inline-size; container-name: ausbody; /* 去 relative：让移动端抽屉覆盖 header，避免顶部缺口 */ }
 .aus-stats-filter { position: relative; min-width: 0; }
+/* 时间维度浮层：菜单固定宽，自定义日期列占剩余空间且允许收缩；
+   自定义日期面板内的网格轨道与原生 date 输入都须 min-width:0，否则移动端右侧被裁剪 */
+#aus-range-dropdown.aus-range-custom {
+  width: min(372px, calc(100vw - 24px));
+  max-width: min(372px, calc(100vw - 24px));
+  box-sizing: border-box;
+}
+#aus-range-dropdown .aus-range-menu {
+  flex: 0 0 112px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px;
+  border-right: 1px solid var(--ds-card);
+  display: grid;
+  gap: 2px;
+}
+#aus-date-calendar {
+  display: none;
+  flex: 1 1 260px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px;
+  overflow: hidden;
+}
+#aus-date-calendar .aus-range-calendar-body {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#aus-date-calendar .aus-range-caption {
+  font-size: var(--aus-fs-sm);
+  color: var(--ds-text-2);
+  margin-bottom: 4px;
+}
+#aus-date-calendar .aus-range-date {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: 8px;
+  background: var(--ds-card-inner);
+  color: var(--ds-text);
+  font-size: var(--aus-fs-base);
+}
+#aus-date-calendar .aus-range-apply {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--ds-black);
+  color: var(--ds-black-text);
+  border: none;
+  font-size: var(--aus-fs-base);
+  cursor: pointer;
+}
+#aus-date-calendar .aus-range-hint { font-size: var(--aus-fs-xs); color: var(--ds-text-2); }
 
 /* 层 A：容器查询 — 以面板实际宽度做断点（分屏/平板半屏/桌面小窗口准确），@media 保留作 fallback */
 @container ausbody (max-width: 760px) {

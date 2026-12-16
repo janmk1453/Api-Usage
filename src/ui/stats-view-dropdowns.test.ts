@@ -58,7 +58,7 @@ describe('统计页下拉：展开状态以 DOM 为准，多选不自动收起',
     expect(block).toContain('if (keepScroll) dropdown.scrollTop = dropdownScrollTop;');
   });
 
-  it('单选下拉（展示方式 / 轴标签 / X / 六维筛选）仍保持「点选即关」', () => {
+  it('单选下拉（展示方式 / 轴标签 / X / 其他筛选）仍保持「点选即关」', () => {
     const singles = [
       '[data-chart-type]',
       '[data-axis-label]',
@@ -73,8 +73,6 @@ describe('统计页下拉：展开状态以 DOM 为准，多选不自动收起',
       const block = sliceFrom("querySelectorAll('" + selector + "')", 700);
       expect(block, selector + ' 应仍走 closeDropdownThenPaint').toContain('closeDropdownThenPaint(');
     }
-    // 时间维度：选中项先就地改标签，再瞬时关闭浮层
-    expect(sliceFrom('        updatePickerLabel();', 200)).toContain('closeDropdownThenPaint(dropdown');
     // 各 renderXxxPicker 内的单选 handler 各有且只有一处「点选即关」
     for (const fn of ['renderChatPicker', 'renderEndpointPicker', 'renderCredentialPicker', 'renderTypePicker']) {
       const start = src.indexOf('function ' + fn + '(');

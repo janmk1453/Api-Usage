@@ -3,16 +3,16 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-bETRTRse.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-CpFjrYhS.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-0r4x_iH0.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CqHoaslT.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-NicYaFz3.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DW2am1OM.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BdzNRuQs.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-C7pw5dgF.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DbmVNgtS.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BquwnXD5.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-C7C2Sqqh.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-5qUKDm3Q.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -6904,9 +6904,10 @@ function requestTypeTitle(id) {
 /**
 * 统计页时间维度的记录数上限（单一来源）。
 *
-* 「全部」一次要把整份历史塞进 17 项 Y × 5 维度的图表与汇总表，记录一多就会在主线程上
-* 长时间占住；自定义范围同理。预设范围（今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月）
-* 天然有界，不设限制。
+* 「全部」始终可选：历史超过上限时只取最近 STATS_RANGE_ALL_LIMIT 条去画图表，
+* 避免把整份历史一次性塞进 17 项 Y × 5 维度；顶部汇总、四小块和模型汇总表
+* 仍使用筛选后的全量记录。自定义范围超过上限仍拒绝应用并提示；
+* 预设范围（今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月）天然有界，不设限制。
 */
 var STATS_RANGE_ALL_LIMIT = 1e3;
 var STATS_RANGE_CUSTOM_LIMIT = 3e3;
@@ -6924,9 +6925,40 @@ function countEntriesInDayRange(entries, start, end) {
 	}
 	return count;
 }
-/** 「全部」是否被禁用：总数超过上限（等于上限仍允许） */
-function allRangeBlocked(total) {
-	return Number(total) > STATS_RANGE_ALL_LIMIT;
+/**
+* 「全部」实际参与统计的数据集：按 timestamp 取最近 limit 条（默认 1000）。
+* 输入通常已经由仓库按时间倒序维护，先做一次 O(n) 有序检查，避免每次排序；
+* 乱序输入也保证选中真正最近的记录，且不修改调用方数组。
+*/
+function latestEntriesForAllRange(entries, limit = STATS_RANGE_ALL_LIMIT) {
+	const max = Math.max(0, Math.floor(Number(limit) || 0));
+	if (!max) return [];
+	const list = [];
+	let ordered = true;
+	let previous = null;
+	for (const entry of Array.isArray(entries) ? entries : []) {
+		if (!entry) continue;
+		const timestamp = Number(entry.timestamp) || 0;
+		if (previous !== null && timestamp > previous) ordered = false;
+		previous = timestamp;
+		list.push(entry);
+	}
+	if (list.length <= max) return list;
+	if (ordered) return list.slice(0, max);
+	list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+	return list.slice(0, max);
+}
+/**
+* 按用途拆分统计页所需数据：1000 条上限只约束图表，其余统计与表格保留全量。
+* 非「全部」范围不截断，summary 与 chart 共用同一份筛选结果。
+*/
+function buildStatsRangeDatasets(history, allRange, filter, limit = STATS_RANGE_ALL_LIMIT) {
+	const entries = Array.isArray(history) ? history : [];
+	const summary = filter(entries);
+	return {
+		summary,
+		chart: allRange ? filter(latestEntriesForAllRange(entries, limit)) : summary
+	};
 }
 /** 自定义范围是否被拒绝：范围内条数超过上限 */
 function customRangeBlocked(count) {
@@ -7138,21 +7170,15 @@ function updateRangeHighlight() {
 	});
 	const calWrap = doc.getElementById("aus-date-calendar");
 	if (calWrap) calWrap.style.display = currentRange === "custom" ? "block" : "none";
+	const rangeDrop = doc.getElementById("aus-range-dropdown");
+	if (rangeDrop) rangeDrop.classList.toggle("aus-range-custom", currentRange === "custom");
 }
-/**
-* 「全部」的记录数超过上限时禁用：灰字 + 禁止点击 + title 说明原因。
-* 只禁这一个选项，今天 / 昨天 / 近 7 天等预设始终可选。
-*/
+/** 「全部」始终可选；记录超过上限时只用 title 说明图表最多展示最近多少条。 */
 function paintRangeOptions(history) {
 	const el = getDoc$8().querySelector("#aus-range-dropdown [data-range=\"all\"]");
 	if (!el) return;
 	const total = (history || lastStatsHistory || []).length;
-	const blocked = allRangeBlocked(total);
-	el.setAttribute("data-range-disabled", blocked ? "1" : "0");
-	el.style.color = blocked ? "var(--ds-text-3)" : "var(--ds-text)";
-	el.style.cursor = blocked ? "not-allowed" : "pointer";
-	el.style.opacity = blocked ? "0.55" : "";
-	el.title = blocked ? `共 ${total} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限；请改用近 30 天等预设范围` : "";
+	el.title = total > 1e3 ? `共 ${total} 条记录，图表最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条` : "";
 }
 function renderCalendar() {
 	const doc = getDoc$8();
@@ -7164,11 +7190,11 @@ function renderCalendar() {
 	if (!customStart) customStart = todayStr;
 	if (!customEnd) customEnd = todayStr;
 	const initialCount = lastStatsHistory.length ? countEntriesInDayRange(lastStatsHistory, customStart, customEnd) : 0;
-	cal.innerHTML = `<div style="padding:12px;min-width:260px;display:grid;gap:10px;">
-    <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">开始日期</div><input type="date" id="aus-custom-start" value="${customStart}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
-    <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">结束日期</div><input type="date" id="aus-custom-end" value="${customEnd}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
-    <button id="aus-custom-apply" style="padding:8px 12px;border-radius:999px;background:var(--ds-black);color:var(--ds-black-text);border:none;font-size:var(--aus-fs-base);cursor:pointer;">应用</button>
-    <div id="aus-custom-hint" style="font-size:var(--aus-fs-xs);color:var(--ds-text-2);">范围内 ${initialCount} 条记录</div>
+	cal.innerHTML = `<div class="aus-range-calendar-body">
+    <div><div class="aus-range-caption">开始日期</div><input type="date" id="aus-custom-start" class="aus-range-date" value="${customStart}" max="${todayStr}"></div>
+    <div><div class="aus-range-caption">结束日期</div><input type="date" id="aus-custom-end" class="aus-range-date" value="${customEnd}" max="${todayStr}"></div>
+    <button id="aus-custom-apply" class="aus-range-apply">应用</button>
+    <div id="aus-custom-hint" class="aus-range-hint">范围内 ${initialCount} 条记录</div>
   </div>`;
 	const startEl = doc.getElementById("aus-custom-start");
 	const endEl = doc.getElementById("aus-custom-end");
@@ -7442,18 +7468,20 @@ function bindPicker() {
 		doc.querySelectorAll("[data-range]").forEach((el) => {
 			el.onclick = () => {
 				const r = el.getAttribute("data-range");
-				if (r === "all" && lastStatsHistory.length && allRangeBlocked(lastStatsHistory.length)) {
-					paintRangeOptions(lastStatsHistory);
-					toast("warning", `共 ${lastStatsHistory.length} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限，不能选择「全部」`);
-					return;
-				}
 				currentRange = r;
 				if (r !== "custom") {
 					customStart = "";
 					customEnd = "";
+					updatePickerLabel();
+					closeDropdownThenPaint(dropdown, () => renderStatsView());
+					return;
 				}
+				renderCalendar();
 				updatePickerLabel();
-				closeDropdownThenPaint(dropdown, () => renderStatsView());
+				positionFilterDropdown(btn, dropdown);
+				afterNextPaint(() => {
+					renderStatsView();
+				});
 			};
 		});
 	}
@@ -8209,11 +8237,7 @@ async function renderStatsView() {
 	if (!getSelectedSave()) return;
 	const allHistory = await getHistoryForStats();
 	lastStatsHistory = allHistory;
-	if (currentRange === "all" && allRangeBlocked(allHistory.length)) {
-		currentRange = DEFAULT_RANGE;
-		toast("warning", `记录已超过 ${STATS_RANGE_ALL_LIMIT} 条，统计页「全部」已停用，已切换为近 30 天`);
-		updatePickerLabel();
-	} else if (currentRange === "custom" && customStart && customEnd) {
+	if (currentRange === "custom" && customStart && customEnd) {
 		const { start, end } = getRangeDates();
 		const customCount = countEntriesInDayRange(allHistory, start, end);
 		if (customRangeBlocked(customCount)) {
@@ -8236,8 +8260,9 @@ async function renderStatsView() {
 	}
 	const credentialOptions = getCredentialFilterOptions(allHistory, selectedEndpoint);
 	if (!(/* @__PURE__ */ new Set(["__all__", ...credentialOptions.map((option) => option.id)])).has(selectedCredential)) selectedCredential = STATS_FILTER_ALL;
-	const summaryFiltered = filterStatsHistory(allHistory, currentStatsFilter());
-	const chartFiltered = summaryFiltered;
+	const datasets = buildStatsRangeDatasets(allHistory, currentRange === "all", (entries) => filterStatsHistory(entries, currentStatsFilter()));
+	const summaryFiltered = datasets.summary;
+	const chartFiltered = datasets.chart;
 	let totalCost = 0, totalReq = summaryFiltered.length, totalTok = 0;
 	for (const e of summaryFiltered) {
 		totalCost += e.cost || 0;
@@ -8374,7 +8399,8 @@ function initStatsView() {
 	} catch {}
 	try {
 		registerChartFullscreenPainter("aus-stats-chart", () => {
-			return renderChart(filterStatsHistory(lastStatsHistory, currentStatsFilter()));
+			const { chart } = buildStatsRangeDatasets(lastStatsHistory, currentRange === "all", (entries) => filterStatsHistory(entries, currentStatsFilter()));
+			return renderChart(chart);
 		});
 	} catch {}
 	updatePickerLabel();
@@ -11486,7 +11512,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-DW2am1OM.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-C7pw5dgF.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -18869,7 +18895,7 @@ function createPanel() {
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon("chevron-down", 14)}</div>
                 <div id="aus-range-dropdown" style="display:none;position:absolute;top:40px;left:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);overflow:hidden;flex-direction:row;">
-                  <div style="min-width:120px;border-right:1px solid var(--ds-card);padding:8px;display:grid;gap:2px;">
+                  <div class="aus-range-menu">
                     <div data-range="all" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);color:var(--ds-text);">全部</div>
                     <div data-range="today" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);color:var(--ds-text);">今天</div>
                     <div data-range="yesterday" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);color:var(--ds-text);">昨天</div>
@@ -18879,7 +18905,7 @@ function createPanel() {
                     <div data-range="lastMonth" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);color:var(--ds-text);">上月</div>
                     <div data-range="custom" style="padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);color:var(--ds-text);">自定义</div>
                   </div>
-                  <div id="aus-date-calendar" style="padding:12px;display:none;"></div>
+                  <div id="aus-date-calendar"></div>
                 </div>
               </div>
               <div class="aus-stats-filter">
@@ -19654,7 +19680,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-Cvg_OPn2.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-FbBJ-Efv.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -19694,7 +19720,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
@@ -20482,10 +20508,10 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20502,10 +20528,10 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20580,10 +20606,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20599,13 +20625,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-DW2am1OM.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-C7pw5dgF.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20658,19 +20684,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-DW2am1OM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-C7pw5dgF.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20716,19 +20742,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-DW2am1OM.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-C7pw5dgF.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20756,7 +20782,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();
