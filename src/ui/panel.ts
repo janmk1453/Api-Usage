@@ -1472,9 +1472,21 @@ function renderHistory(doc: Document, s: any) {
     historyPage = 1; historyCacheScope = scopeKey; historyFullCache = null; historyFilterIndexCache = null; historyFilterMenuState = null;
     historyLoadSeq += 1; historyLoading = false;
   }
-  // 同步先渲染：若已有全量缓存就直接按 30 条/页切缓存，否则先用热区（最近 2000 条）顶上，避免一次渲染上万条
+  // 同步先渲染：若已有全量缓存就直接按 30 条/页切缓存；
+  // v2 的轻量全量记录已在内存，首次切来也可同步一次画全，不必先画热区再异步补画。
   let fullForRender: any[] = hist;
   if (historyFullCache && historyFullCache.length > hist.length) fullForRender = historyFullCache;
+  else if (historyFullCache === null) {
+    try {
+      const snapshot = repository.peekAllHistoryLite();
+      if (snapshot) {
+        let full = snapshot;
+        if (scope === 'current' && curChatId) full = snapshot.filter((h: any) => h.chatId === curChatId);
+        historyFullCache = full;
+        fullForRender = full;
+      }
+    } catch {}
+  }
   renderHistoryFilters(fullForRender);
   renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));
   // 本次已经直接用全量缓存渲染：不再重读，更不再为同一份数据重画第二遍（此前每次切回历史页都会双渲染）

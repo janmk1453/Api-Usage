@@ -120,4 +120,16 @@ describe('历史记录写入顺序', () => {
     const after = (await repository.getAllHistoryLite()).map((row: any) => Number(row.timestamp));
     expect(after).toEqual(before);
   });
+
+  it('v2 同步轻量快照与异步全量同序同内容，改返回副本不影响仓库', async () => {
+    const now = Date.now();
+    await repository.addEntriesBatch([realEntry(now - 2000), realEntry(now - 4000), realEntry(now - 3000)]);
+    const snapshot = repository.peekAllHistoryLite();
+    expect(snapshot).not.toBeNull();
+    expect(snapshot!.map((row: any) => Number(row.timestamp))).toEqual([now - 2000, now - 3000, now - 4000]);
+    expect(snapshot!.map((row: any) => row.timestamp)).toEqual((await repository.getAllHistoryLite()).map((row: any) => row.timestamp));
+    snapshot!.length = 0;
+    expect(await repository.getHistoryCount()).toBe(3);
+    expect(repository.peekAllHistoryLite()!.length).toBe(3);
+  });
 });

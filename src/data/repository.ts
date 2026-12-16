@@ -1539,6 +1539,14 @@ export const repository = {
     }
   },
 
+  /**
+   * v2 的全量轻量投影已在内存，同步取一份副本；概览切页可直接一次画全量，
+   * 不必先画 200 条热镜像、等异步返回后再整页重画。legacy 返回 null，沿用异步读取。
+   */
+  peekAllHistoryLite(): any[] | null {
+    return historyEngine === 'v2' ? statsRows.slice() : null;
+  },
+
   /** 轻量全量（统计/列表/预测用），不含 messages/fullRequest/fullResponse/raw_usage */
   async getAllHistoryLite(): Promise<any[]> {
     if (historyEngine === 'v2') return statsRows.slice();

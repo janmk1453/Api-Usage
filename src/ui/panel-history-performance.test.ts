@@ -39,6 +39,16 @@ describe('切页只渲染目标页', () => {
 describe('切回历史页复用缓存且只渲染一次', () => {
   const renderHistory = between(panelSrc, 'function renderHistory(doc: Document, s: any) {', '// 顶栏毛玻璃');
 
+  it('首次打开先用 v2 同步轻量全量快照，旧库才回退异步补全', () => {
+    const peek = renderHistory.indexOf('const snapshot = repository.peekAllHistoryLite();');
+    const syncRender = renderHistory.indexOf('renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));');
+    const asyncRead = renderHistory.indexOf('await repository.getAllHistoryLite()');
+    expect(peek).toBeGreaterThan(-1);
+    expect(syncRender).toBeGreaterThan(peek);
+    expect(asyncRead).toBeGreaterThan(syncRender);
+    expect(renderHistory.slice(peek, syncRender)).toContain('full = snapshot.filter((h: any) => h.chatId === curChatId);');
+  });
+
   it('同步渲染完若用的就是全量缓存，立即返回、不重新读库', () => {
     const syncRender = renderHistory.indexOf('renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));');
     const cacheReturn = renderHistory.indexOf('if (historyFullCache !== null && fullForRender === historyFullCache) return;');

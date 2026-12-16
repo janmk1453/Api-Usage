@@ -3,16 +3,16 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-BdgdQxj_.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-bETRTRse.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CvX9c4rX.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-0r4x_iH0.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
 import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cd9N8IoA.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-JF3JeY7r.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DW2am1OM.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DSNuanCI.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CaAah26I.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DbmVNgtS.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BquwnXD5.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -1825,11 +1825,6 @@ function numberValue(value) {
 	const n = typeof value === "number" ? value : parseFloat(String(value));
 	return Number.isFinite(n) ? n : 0;
 }
-function averagePositive(values) {
-	const valid = values.filter((value) => Number.isFinite(value) && value > 0);
-	if (!valid.length) return 0;
-	return valid.reduce((sum, value) => sum + value, 0) / valid.length;
-}
 function filterStatsHistory(entries, filter = {}) {
 	return (entries || []).filter((entry) => {
 		if (!entry) return false;
@@ -2020,48 +2015,109 @@ function computeOverview(balanceWalletId = "all", historyOverride) {
 		}, state$2.settings, findWalletForHistory(state$2.wallets, h));
 	} catch {}
 	const rounds = viewRounds;
-	const perfHist = hist.filter((h) => isReliablePerformanceSample(h));
-	const cacheHist = hist.filter((h) => isReliableCacheSample(h));
-	const avgCost = averagePositive(hist.map((h) => numberValue(h.cost)));
-	const avgTokens = averagePositive(hist.map((h) => numberValue(h.total_tokens)));
-	const avgDuration = averagePositive(perfHist.map((h) => numberValue(h.duration))) / 1e3;
-	const avgRate = averagePositive(perfHist.map((h) => numberValue(h.tokenRate)));
-	const avgTtft = averagePositive(perfHist.map((h) => numberValue(h.ttft))) / 1e3;
-	const avgInputCost = averagePositive(hist.map((h) => numberValue(h.input_cost)));
-	const avgInputTokens = averagePositive(hist.map((h) => numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens)));
-	const avgOutputCost = averagePositive(hist.map((h) => numberValue(h.output_cost)));
-	const avgOutputTokens = averagePositive(hist.map((h) => numberValue(h.completion_tokens)));
-	const thinkTimes = perfHist.map((h) => h.thinkTime || 0).filter((v) => v > 0);
-	const thinkTokensArr = perfHist.map((h) => h.thinkTokens || 0).filter((v) => v > 0);
-	const avgThinkTime = thinkTimes.length ? thinkTimes.reduce((a, b) => a + b, 0) / thinkTimes.length / 1e3 : 0;
-	const avgThinkTokens = thinkTokensArr.length ? thinkTokensArr.reduce((a, b) => a + b, 0) / thinkTokensArr.length : 0;
-	const hitRates = cacheHist.map((h) => {
-		const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
-		return tot > 0 ? ch / tot * 100 : 0;
-	}).filter((v) => v > 0);
-	const avgHitRate = hitRates.length ? hitRates.reduce((a, b) => a + b, 0) / hitRates.length : 0;
-	let latestHitRate = null;
-	if (cacheHist.length) {
-		const latest = [...cacheHist].sort((a, b) => b.timestamp - a.timestamp)[0];
-		const ch = latest.cache_hit_tokens || 0, tot = ch + (latest.cache_miss_tokens || 0);
-		latestHitRate = tot > 0 ? ch / tot * 100 : 0;
-	}
-	let maxOutput = 0, maxInput = 0, maxTotal = 0;
+	let avgCostSum = 0, avgCostCnt = 0, avgTokensSum = 0, avgTokensCnt = 0;
+	let avgDurationSum = 0, avgDurationCnt = 0, avgRateSum = 0, avgRateCnt = 0, avgTtftSum = 0, avgTtftCnt = 0;
+	let avgInputCostSum = 0, avgInputCostCnt = 0, avgInputTokensSum = 0, avgInputTokensCnt = 0;
+	let avgOutputCostSum = 0, avgOutputCostCnt = 0, avgOutputTokensSum = 0, avgOutputTokensCnt = 0;
+	let avgThinkTimeSum = 0, avgThinkTimeCnt = 0, avgThinkTokensSum = 0, avgThinkTokensCnt = 0;
+	let avgHitRateSum = 0, avgHitRateCnt = 0;
+	let latestCacheEntry = null;
+	let maxOutput = 0, maxInput = 0, maxTotal = 0, sumThink = 0, sumOut = 0, truncCnt = 0;
 	for (const h of hist) {
+		const cost = numberValue(h.cost);
+		if (cost > 0) {
+			avgCostSum += cost;
+			avgCostCnt++;
+		}
+		const tokens = numberValue(h.total_tokens);
+		if (tokens > 0) {
+			avgTokensSum += tokens;
+			avgTokensCnt++;
+		}
+		if (isReliablePerformanceSample(h)) {
+			const duration = numberValue(h.duration);
+			if (duration > 0) {
+				avgDurationSum += duration;
+				avgDurationCnt++;
+			}
+			const rate = numberValue(h.tokenRate);
+			if (rate > 0) {
+				avgRateSum += rate;
+				avgRateCnt++;
+			}
+			const ttft = numberValue(h.ttft);
+			if (ttft > 0) {
+				avgTtftSum += ttft;
+				avgTtftCnt++;
+			}
+			const thinkTime = h.thinkTime || 0;
+			if (thinkTime > 0) {
+				avgThinkTimeSum += thinkTime;
+				avgThinkTimeCnt++;
+			}
+			const thinkTokens = h.thinkTokens || 0;
+			if (thinkTokens > 0) {
+				avgThinkTokensSum += thinkTokens;
+				avgThinkTokensCnt++;
+			}
+		}
+		const inputCost = numberValue(h.input_cost);
+		if (inputCost > 0) {
+			avgInputCostSum += inputCost;
+			avgInputCostCnt++;
+		}
+		const inputTokens = numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens);
+		if (inputTokens > 0) {
+			avgInputTokensSum += inputTokens;
+			avgInputTokensCnt++;
+		}
+		const outputCost = numberValue(h.output_cost);
+		if (outputCost > 0) {
+			avgOutputCostSum += outputCost;
+			avgOutputCostCnt++;
+		}
+		const outputTokens = numberValue(h.completion_tokens);
+		if (outputTokens > 0) {
+			avgOutputTokensSum += outputTokens;
+			avgOutputTokensCnt++;
+		}
+		if (isReliableCacheSample(h)) {
+			if (!latestCacheEntry || h.timestamp > latestCacheEntry.timestamp) latestCacheEntry = h;
+			const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
+			const hitRate = tot > 0 ? ch / tot * 100 : 0;
+			if (hitRate > 0) {
+				avgHitRateSum += hitRate;
+				avgHitRateCnt++;
+			}
+		}
 		const out = h.completion_tokens || 0;
 		const inp = (h.cache_hit_tokens || 0) + (h.cache_miss_tokens || 0) || h.prompt_tokens || 0;
 		const tot = h.total_tokens || 0;
 		if (out > maxOutput) maxOutput = out;
 		if (inp > maxInput) maxInput = inp;
 		if (tot > maxTotal) maxTotal = tot;
-	}
-	let sumThink = 0, sumOut = 0;
-	for (const h of hist) {
 		sumThink += h.thinkTokens || 0;
 		sumOut += h.completion_tokens || 0;
+		if (isTruncatedOf(h)) truncCnt++;
+	}
+	const avgCost = avgCostCnt ? avgCostSum / avgCostCnt : 0;
+	const avgTokens = avgTokensCnt ? avgTokensSum / avgTokensCnt : 0;
+	const avgDuration = avgDurationCnt ? avgDurationSum / avgDurationCnt / 1e3 : 0;
+	const avgRate = avgRateCnt ? avgRateSum / avgRateCnt : 0;
+	const avgTtft = avgTtftCnt ? avgTtftSum / avgTtftCnt / 1e3 : 0;
+	const avgInputCost = avgInputCostCnt ? avgInputCostSum / avgInputCostCnt : 0;
+	const avgInputTokens = avgInputTokensCnt ? avgInputTokensSum / avgInputTokensCnt : 0;
+	const avgOutputCost = avgOutputCostCnt ? avgOutputCostSum / avgOutputCostCnt : 0;
+	const avgOutputTokens = avgOutputTokensCnt ? avgOutputTokensSum / avgOutputTokensCnt : 0;
+	const avgThinkTime = avgThinkTimeCnt ? avgThinkTimeSum / avgThinkTimeCnt / 1e3 : 0;
+	const avgThinkTokens = avgThinkTokensCnt ? avgThinkTokensSum / avgThinkTokensCnt : 0;
+	const avgHitRate = avgHitRateCnt ? avgHitRateSum / avgHitRateCnt : 0;
+	let latestHitRate = null;
+	if (latestCacheEntry) {
+		const ch = latestCacheEntry.cache_hit_tokens || 0, tot = ch + (latestCacheEntry.cache_miss_tokens || 0);
+		latestHitRate = tot > 0 ? ch / tot * 100 : 0;
 	}
 	const avgThinkRatio = sumOut > 0 ? sumThink / sumOut * 100 : 0;
-	const truncCnt = hist.filter((h) => isTruncatedOf(h)).length;
 	const truncationRate = hist.length ? truncCnt / hist.length * 100 : 0;
 	const ignored = new Set(state$2.walletIgnored || []);
 	const activeWallets = (state$2.wallets || []).filter((wallet) => !ignored.has(wallet.id));
@@ -2087,13 +2143,14 @@ function computeOverview(balanceWalletId = "all", historyOverride) {
 	try {
 		const balNum = balanceCny == null ? NaN : balanceCny;
 		if (!isNaN(balNum) && hist.length) {
-			const scopedHist = hist.filter((h) => !selectedWallet || h.walletId === selectedWallet.id);
-			if (scopedHist.length) {
-				const alpha = .3;
-				let ewma = scopedHist[scopedHist.length - 1].cost || 0;
-				for (let i = scopedHist.length - 2; i >= 0; i--) ewma = alpha * (scopedHist[i].cost || 0) + .7 * ewma;
-				if (ewma > 0) remainingRounds = Math.floor(balNum / ewma);
+			const alpha = .3;
+			let ewma = null;
+			for (let i = hist.length - 1; i >= 0; i--) {
+				const h = hist[i];
+				if (selectedWallet && h.walletId !== selectedWallet.id) continue;
+				ewma = ewma === null ? h.cost || 0 : alpha * (h.cost || 0) + .7 * ewma;
 			}
+			if (ewma !== null && ewma > 0) remainingRounds = Math.floor(balNum / ewma);
 		}
 	} catch {}
 	return {
@@ -3457,11 +3514,12 @@ function openFourDrop(idx, v) {
 }
 function renderOverview(fullHistory) {
 	const doc = window.parent?.document ?? document;
+	const historyForRender = fullHistory ?? repository.peekAllHistoryLite() ?? void 0;
 	const ignored = new Set(repository.getIgnoredWalletIds());
 	const wallets = repository.getWallets().filter((wallet) => !ignored.has(wallet.id));
 	const selectedWalletId = String(state$2.settings.overviewWalletId || "all");
 	const activeWalletId = selectedWalletId !== "all" && wallets.some((wallet) => wallet.id === selectedWalletId) ? selectedWalletId : "all";
-	const v = computeOverview(activeWalletId, fullHistory);
+	const v = computeOverview(activeWalletId, historyForRender);
 	const walletBtn = doc.getElementById("aus-overview-wallet-btn");
 	const walletLabel = doc.getElementById("aus-overview-wallet-label");
 	const walletDrop = doc.getElementById("aus-overview-wallet-dropdown");
@@ -3562,12 +3620,12 @@ function renderOverview(fullHistory) {
 		});
 	}
 	try {
-		renderHeatmap(fullHistory || state$2.history || []);
+		renderHeatmap(historyForRender || state$2.history || []);
 	} catch {}
 	try {
-		renderChatSummaryOverview(fullHistory);
+		renderChatSummaryOverview(historyForRender);
 	} catch {}
-	if (!fullHistory) {
+	if (!historyForRender) {
 		const token = ++overviewAsyncToken;
 		repository.getAllHistoryLite().then((all) => {
 			if (token === overviewAsyncToken && all?.length) renderOverview(all);
@@ -8088,9 +8146,11 @@ function renderModelSummary(filtered) {
 	}).join("");
 }
 var cachedAllHistory = null;
+var cachedHistoryKeys = null;
 var allHistoryPromise = null;
 function invalidateStatsCache() {
 	cachedAllHistory = null;
+	cachedHistoryKeys = null;
 	lastStatsHistory = [];
 }
 try {
@@ -8101,9 +8161,12 @@ async function getHistoryForStats() {
 	const hot = getSelectedSave()?.history || [];
 	if (cachedAllHistory) {
 		const keyOf = historyRecordKey;
-		const seen = new Set(cachedAllHistory.map(keyOf));
+		const seen = cachedHistoryKeys || (cachedHistoryKeys = new Set(cachedAllHistory.map(keyOf)));
 		const fresh = hot.filter((h) => !seen.has(keyOf(h)));
-		if (fresh.length) cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a, b) => b.timestamp - a.timestamp);
+		if (fresh.length) {
+			for (const h of fresh) seen.add(keyOf(h));
+			cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a, b) => b.timestamp - a.timestamp);
+		}
 		return cachedAllHistory;
 	}
 	if (allHistoryPromise) return allHistoryPromise;
@@ -11423,7 +11486,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-JF3JeY7r.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-DW2am1OM.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -17983,6 +18046,15 @@ function renderHistory(doc, s) {
 	}
 	let fullForRender = hist;
 	if (historyFullCache && historyFullCache.length > hist.length) fullForRender = historyFullCache;
+	else if (historyFullCache === null) try {
+		const snapshot = repository.peekAllHistoryLite();
+		if (snapshot) {
+			let full = snapshot;
+			if (scope === "current" && curChatId) full = snapshot.filter((h) => h.chatId === curChatId);
+			historyFullCache = full;
+			fullForRender = full;
+		}
+	} catch {}
 	renderHistoryFilters(fullForRender);
 	renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));
 	if (historyFullCache !== null && fullForRender === historyFullCache) return;
@@ -19622,7 +19694,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
@@ -20410,10 +20482,10 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20430,10 +20502,10 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20508,10 +20580,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20527,13 +20599,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-JF3JeY7r.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-DW2am1OM.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-CaAah26I.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20586,19 +20658,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-JF3JeY7r.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-DW2am1OM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-CaAah26I.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20644,19 +20716,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-JF3JeY7r.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-DW2am1OM.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-CaAah26I.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20684,7 +20756,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-CaAah26I.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

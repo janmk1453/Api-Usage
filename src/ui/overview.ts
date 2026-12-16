@@ -239,13 +239,15 @@ function openFourDrop(idx:number, v:any) {
 
 export function renderOverview(fullHistory?: any[]) {
   const doc = (window.parent as any)?.document ?? document;
+  // v2 的全量轻量记录就在内存里，同步取用后只渲染一次；旧库仍走热数据兜底 + 异步补全。
+  const historyForRender = fullHistory ?? repository.peekAllHistoryLite() ?? undefined;
   const ignored = new Set(repository.getIgnoredWalletIds());
   const wallets = repository.getWallets().filter((wallet) => !ignored.has(wallet.id));
   const selectedWalletId = String((state.settings as any).overviewWalletId || 'all');
   const activeWalletId = selectedWalletId !== 'all' && wallets.some((wallet) => wallet.id === selectedWalletId)
     ? selectedWalletId
     : 'all';
-  const v = computeOverview(activeWalletId, fullHistory);
+  const v = computeOverview(activeWalletId, historyForRender);
   const walletBtn = doc.getElementById('aus-overview-wallet-btn');
   const walletLabel = doc.getElementById('aus-overview-wallet-label');
   const walletDrop = doc.getElementById('aus-overview-wallet-dropdown') as HTMLElement | null;
@@ -358,12 +360,12 @@ export function renderOverview(fullHistory?: any[]) {
 
   // 热力图：用量概览页展示全部历史的 token 分布（近 2 年，占满右侧）
   try {
-    const hist: any[] = fullHistory || (state.history || []) as any[];
+    const hist: any[] = historyForRender || (state.history || []) as any[];
     renderHeatmap(hist);
   } catch {}
   // 按对话统计列表（热力图下方，类似趋势预测·对比 Top，全量历史聚合，数据走 computed 唯一算入口）
-  try { renderChatSummaryOverview(fullHistory); } catch {}
-  if (!fullHistory) {
+  try { renderChatSummaryOverview(historyForRender); } catch {}
+  if (!historyForRender) {
     const token = ++overviewAsyncToken;
     repository.getAllHistoryLite().then((all) => {
       if (token === overviewAsyncToken && all?.length) renderOverview(all);

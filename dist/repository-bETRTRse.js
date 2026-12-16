@@ -845,10 +845,16 @@ function observeCredential(wallet, credentialId, credentialLabel, now = Date.now
 	}
 	return changed;
 }
+var normalizedModelKeyCache = /* @__PURE__ */ new Map();
 function normalizeModelKey(value) {
-	const key = cleanText(value).replace(/^\[[^\]]+\]/, "").trim().toLowerCase();
-	if (key === "deepseek-v4.1-flash") return "deepseek-flash";
-	if (key === "deepseek-v4-flash-vision") return "deepseek-v4-flash-vision-exp";
+	const raw = value == null ? "" : String(value);
+	const cached = normalizedModelKeyCache.get(raw);
+	if (cached !== void 0) return cached;
+	let key = raw.trim().replace(/^\[[^\]]+\]/, "").trim().toLowerCase();
+	if (key === "deepseek-v4.1-flash") key = "deepseek-flash";
+	else if (key === "deepseek-v4-flash-vision") key = "deepseek-v4-flash-vision-exp";
+	if (normalizedModelKeyCache.size >= 512) normalizedModelKeyCache.clear();
+	normalizedModelKeyCache.set(raw, key);
 	return key;
 }
 function walletModelMatches(model, requested) {
@@ -1024,16 +1030,24 @@ var MODEL_ALIASES = {
 	"deepseek-v4-flash-vision": "deepseek-v4-flash-vision-exp",
 	"deepseek-v4.1-flash": "deepseek-flash"
 };
+var normalizedModelCache = /* @__PURE__ */ new Map();
 function normalizeModel(model) {
 	if (!model) return "deepseek-v4-flash";
-	let m = String(model).trim().replace(/^\[[^\]]+\]/, "").trim();
+	const raw = String(model);
+	const cached = normalizedModelCache.get(raw);
+	if (cached !== void 0) return cached;
+	const m = raw.trim().replace(/^\[[^\]]+\]/, "").trim();
 	const low = m.toLowerCase();
-	if (MODEL_ALIASES[low]) return MODEL_ALIASES[low];
-	if (low === "deepseek-flash") return "deepseek-flash";
-	if (low === "deepseek-v4-flash") return "deepseek-v4-flash";
-	if (low === "deepseek-v4-pro") return "deepseek-v4-pro";
-	if (low === "deepseek-v4-flash-vision-exp") return "deepseek-v4-flash-vision-exp";
-	return m;
+	let normalized;
+	if (MODEL_ALIASES[low]) normalized = MODEL_ALIASES[low];
+	else if (low === "deepseek-flash") normalized = "deepseek-flash";
+	else if (low === "deepseek-v4-flash") normalized = "deepseek-v4-flash";
+	else if (low === "deepseek-v4-pro") normalized = "deepseek-v4-pro";
+	else if (low === "deepseek-v4-flash-vision-exp") normalized = "deepseek-v4-flash-vision-exp";
+	else normalized = m;
+	if (normalizedModelCache.size >= 256) normalizedModelCache.clear();
+	normalizedModelCache.set(raw, normalized);
+	return normalized;
 }
 function matchCustom(cm, m, raw) {
 	if (!cm || !cm.model) return false;
@@ -3472,6 +3486,13 @@ var repository = {
 			throw error;
 		}
 	},
+	/**
+	* v2 的全量轻量投影已在内存，同步取一份副本；概览切页可直接一次画全量，
+	* 不必先画 200 条热镜像、等异步返回后再整页重画。legacy 返回 null，沿用异步读取。
+	*/
+	peekAllHistoryLite() {
+		return historyEngine === "v2" ? statsRows.slice() : null;
+	},
 	/** 轻量全量（统计/列表/预测用），不含 messages/fullRequest/fullResponse/raw_usage */
 	async getAllHistoryLite() {
 		if (historyEngine === "v2") return statsRows.slice();
@@ -3671,7 +3692,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-CaAah26I.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;

@@ -24,7 +24,9 @@ describe('历史记录翻页不改动页面滚动位置', () => {
     expect(panelCode).toContain('view.requestAnimationFrame(restore);');
     expect(panelCode).toContain('keepMainScrollPosition(doc, () => renderHistoryInner(doc, fullHist));');
     // 异步补齐全量数据后的二次渲染（筛选栏 + 列表）同样不许移动页面
-    const asyncRender = panelCode.slice(panelCode.indexOf('historyFullCache = full;'));
+    // （首次打开另有同步轻量快照分支也会写 historyFullCache，因此从异步读取之后定位）
+    const asyncReadAt = panelCode.indexOf('await repository.getAllHistoryLite()');
+    const asyncRender = panelCode.slice(panelCode.indexOf('historyFullCache = full;', asyncReadAt));
     expect(asyncRender.slice(0, 400)).toContain('keepMainScrollPosition(doc, () => {');
     expect(asyncRender.slice(0, 400)).toContain('renderHistoryInner(doc, filteredHistoryForDisplay(full));');
   });

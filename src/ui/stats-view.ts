@@ -1065,10 +1065,12 @@ function renderModelSummary(filtered: any[]) {
 }
 
 let cachedAllHistory: any[] | null = null;
+let cachedHistoryKeys: Set<string> | null = null;
 let allHistoryPromise: Promise<any[]> | null = null;
 
 export function invalidateStatsCache() {
   cachedAllHistory = null;
+  cachedHistoryKeys = null;
   lastStatsHistory = [];
 }
 try {
@@ -1076,14 +1078,19 @@ try {
   onDataEvent(DataEvents.UPDATED, invalidateStatsCache);
 } catch {}
 
-async function getHistoryForStats(): Promise<any[]> {
+export async function getHistoryForStats(): Promise<any[]> {
   const s: any = getSelectedSave();
   const hot: any[] = s?.history || [];
   if (cachedAllHistory) {
     const keyOf = historyRecordKey;
-    const seen = new Set(cachedAllHistory.map(keyOf));
+    // 全量历史在未收到数据事件时不会变化：索引只在失效后重建一次。
+    // 热镜像只有最近 200 条，仍逐条合入以兜住宿主/异步载入期间漏通知的新记录。
+    const seen = cachedHistoryKeys || (cachedHistoryKeys = new Set(cachedAllHistory.map(keyOf)));
     const fresh = hot.filter((h: any) => !seen.has(keyOf(h)));
-    if (fresh.length) cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a: any,b: any)=> b.timestamp - a.timestamp);
+    if (fresh.length) {
+      for (const h of fresh) seen.add(keyOf(h));
+      cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a: any,b: any)=> b.timestamp - a.timestamp);
+    }
     return cachedAllHistory;
   }
   if (allHistoryPromise) return allHistoryPromise;
