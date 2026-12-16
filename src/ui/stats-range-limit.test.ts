@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   STATS_RANGE_ALL_LIMIT,
   STATS_RANGE_CUSTOM_LIMIT,
+  buildStatsRangeDatasets,
   countEntriesInDayRange,
   customRangeBlocked,
   latestEntriesForAllRange,
@@ -83,5 +84,25 @@ describe('统计页时间范围上限', () => {
     expect(STATS_RANGE_CUSTOM_LIMIT).toBe(3000);
     expect(customRangeBlocked(3000)).toBe(false);
     expect(customRangeBlocked(3001)).toBe(true);
+  });
+
+  it('「全部」仅图表取最近 1000 条，顶部汇总、四小块与模型汇总表保留筛选后的全量', () => {
+    const entries = Array.from({ length: 1005 }, (_, i) => ({ id: `r${i}`, timestamp: 1005 - i, model: i === 500 ? 'skip' : 'keep' }));
+    const { summary, chart } = buildStatsRangeDatasets(entries, true, (rows) => rows.filter((entry) => entry.model === 'keep'));
+    expect(summary).toHaveLength(1004);
+    expect(summary[summary.length - 1].id).toBe('r1004');
+    expect(chart).toHaveLength(999);
+    expect(chart[0].id).toBe('r0');
+    expect(chart[chart.length - 1].id).toBe('r999');
+    expect(chart.some((entry) => entry.id === 'r500' || entry.id === 'r1004')).toBe(false);
+    expect(entries).toHaveLength(1005);
+  });
+
+  it('其他范围不截断，汇总与图表共用同一份筛选结果', () => {
+    const entries = Array.from({ length: 1005 }, (_, i) => ({ id: `r${i}`, timestamp: 1005 - i }));
+    const filter = (rows: any[]) => rows.slice(0, 1005);
+    const { summary, chart } = buildStatsRangeDatasets(entries, false, filter);
+    expect(summary).toHaveLength(1005);
+    expect(chart).toBe(summary);
   });
 });

@@ -8,7 +8,7 @@ import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
 import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CqHoaslT.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Dv9kI_Y5.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BdzNRuQs.js";
 import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-C7pw5dgF.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-C7C2Sqqh.js";
@@ -6904,8 +6904,9 @@ function requestTypeTitle(id) {
 /**
 * 统计页时间维度的记录数上限（单一来源）。
 *
-* 「全部」始终可选：历史超过上限时只取最近 STATS_RANGE_ALL_LIMIT 条去画图表与汇总表，
-* 避免把整份历史一次性塞进 17 项 Y × 5 维度。自定义范围超过上限仍拒绝应用并提示；
+* 「全部」始终可选：历史超过上限时只取最近 STATS_RANGE_ALL_LIMIT 条去画图表，
+* 避免把整份历史一次性塞进 17 项 Y × 5 维度；顶部汇总、四小块和模型汇总表
+* 仍使用筛选后的全量记录。自定义范围超过上限仍拒绝应用并提示；
 * 预设范围（今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月）天然有界，不设限制。
 */
 var STATS_RANGE_ALL_LIMIT = 1e3;
@@ -6946,6 +6947,18 @@ function latestEntriesForAllRange(entries, limit = STATS_RANGE_ALL_LIMIT) {
 	if (ordered) return list.slice(0, max);
 	list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 	return list.slice(0, max);
+}
+/**
+* 按用途拆分统计页所需数据：1000 条上限只约束图表，其余统计与表格保留全量。
+* 非「全部」范围不截断，summary 与 chart 共用同一份筛选结果。
+*/
+function buildStatsRangeDatasets(history, allRange, filter, limit = STATS_RANGE_ALL_LIMIT) {
+	const entries = Array.isArray(history) ? history : [];
+	const summary = filter(entries);
+	return {
+		summary,
+		chart: allRange ? filter(latestEntriesForAllRange(entries, limit)) : summary
+	};
 }
 /** 自定义范围是否被拒绝：范围内条数超过上限 */
 function customRangeBlocked(count) {
@@ -7144,10 +7157,6 @@ function currentStatsFilter() {
 		requestType: selectedRequestType
 	};
 }
-/** 统计范围的数据入口：「全部」只截取最近 1000 条，其他预设与自定义保持原数据。 */
-function historyForStatsRange(history) {
-	return currentRange === "all" ? latestEntriesForAllRange(history) : history;
-}
 function updateRangeHighlight() {
 	const doc = getDoc$8();
 	doc.querySelectorAll("[data-range]").forEach((el) => {
@@ -7164,12 +7173,12 @@ function updateRangeHighlight() {
 	const rangeDrop = doc.getElementById("aus-range-dropdown");
 	if (rangeDrop) rangeDrop.classList.toggle("aus-range-custom", currentRange === "custom");
 }
-/** 「全部」始终可选；记录超过上限时只用 title 说明实际展示最近多少条。 */
+/** 「全部」始终可选；记录超过上限时只用 title 说明图表最多展示最近多少条。 */
 function paintRangeOptions(history) {
 	const el = getDoc$8().querySelector("#aus-range-dropdown [data-range=\"all\"]");
 	if (!el) return;
 	const total = (history || lastStatsHistory || []).length;
-	el.title = total > 1e3 ? `共 ${total} 条记录，最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条` : "";
+	el.title = total > 1e3 ? `共 ${total} 条记录，图表最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条` : "";
 }
 function renderCalendar() {
 	const doc = getDoc$8();
@@ -8251,8 +8260,9 @@ async function renderStatsView() {
 	}
 	const credentialOptions = getCredentialFilterOptions(allHistory, selectedEndpoint);
 	if (!(/* @__PURE__ */ new Set(["__all__", ...credentialOptions.map((option) => option.id)])).has(selectedCredential)) selectedCredential = STATS_FILTER_ALL;
-	const summaryFiltered = filterStatsHistory(historyForStatsRange(allHistory), currentStatsFilter());
-	const chartFiltered = summaryFiltered;
+	const datasets = buildStatsRangeDatasets(allHistory, currentRange === "all", (entries) => filterStatsHistory(entries, currentStatsFilter()));
+	const summaryFiltered = datasets.summary;
+	const chartFiltered = datasets.chart;
 	let totalCost = 0, totalReq = summaryFiltered.length, totalTok = 0;
 	for (const e of summaryFiltered) {
 		totalCost += e.cost || 0;
@@ -8389,7 +8399,8 @@ function initStatsView() {
 	} catch {}
 	try {
 		registerChartFullscreenPainter("aus-stats-chart", () => {
-			return renderChart(filterStatsHistory(historyForStatsRange(lastStatsHistory), currentStatsFilter()));
+			const { chart } = buildStatsRangeDatasets(lastStatsHistory, currentRange === "all", (entries) => filterStatsHistory(entries, currentStatsFilter()));
+			return renderChart(chart);
 		});
 	} catch {}
 	updatePickerLabel();
@@ -19669,7 +19680,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-BebHsuBq.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-FbBJ-Efv.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {

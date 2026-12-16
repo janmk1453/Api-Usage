@@ -31,7 +31,7 @@ import { afterNextPaint, closeDropdownInstant, closeDropdownThenPaint } from './
 import { REQUEST_TYPE_OPTIONS, requestTypeLabel, requestTypeTitle } from './request-type-filter';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
 import { toast } from '../utils/logger';
-import { countEntriesInDayRange, customRangeBlocked, latestEntriesForAllRange, STATS_RANGE_ALL_LIMIT, STATS_RANGE_CUSTOM_LIMIT } from './stats-range-limit';
+import { buildStatsRangeDatasets, countEntriesInDayRange, customRangeBlocked, STATS_RANGE_ALL_LIMIT, STATS_RANGE_CUSTOM_LIMIT } from './stats-range-limit';
 
 type RangeKey = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'lastMonth' | 'custom' | 'all';
 // 默认时间维度：工具栏「重置筛选」与首次进入共用同一口径
@@ -184,11 +184,6 @@ function currentStatsFilter(): StatsHistoryFilter {
   };
 }
 
-/** 统计范围的数据入口：「全部」只截取最近 1000 条，其他预设与自定义保持原数据。 */
-function historyForStatsRange(history: any[]): any[] {
-  return currentRange === 'all' ? latestEntriesForAllRange(history) : history;
-}
-
 function updateRangeHighlight() {
   const doc = getDoc();
   doc.querySelectorAll('[data-range]').forEach((el: any) => {
@@ -204,14 +199,14 @@ function updateRangeHighlight() {
   if (rangeDrop) rangeDrop.classList.toggle('aus-range-custom', currentRange === 'custom');
 }
 
-/** 「全部」始终可选；记录超过上限时只用 title 说明实际展示最近多少条。 */
+/** 「全部」始终可选；记录超过上限时只用 title 说明图表最多展示最近多少条。 */
 function paintRangeOptions(history?: any[]): void {
   const doc = getDoc();
   const el = doc.querySelector('#aus-range-dropdown [data-range="all"]') as HTMLElement | null;
   if (!el) return;
   const total = (history || lastStatsHistory || []).length;
   el.title = total > STATS_RANGE_ALL_LIMIT
-    ? `共 ${total} 条记录，最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条`
+    ? `共 ${total} 条记录，图表最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条`
     : '';
 }
 
@@ -1141,7 +1136,7 @@ export async function renderStatsView() {
   if (!s) return;
   const allHistory: any[] = await getHistoryForStats();
   lastStatsHistory = allHistory;
-  // 「全部」始终可选，聚合前只取最近记录；超大自定义范围仍清空并回落近 30 天。
+  // 「全部」始终可选，仅图表最多取最近 1000 条；超大自定义范围仍清空并回落近 30 天。
   if (currentRange === 'custom' && customStart && customEnd) {
     const { start, end } = getRangeDates();
     const customCount = countEntriesInDayRange(allHistory, start, end);
@@ -1168,8 +1163,9 @@ export async function renderStatsView() {
   const credentialOptions = getCredentialFilterOptions(allHistory, selectedEndpoint);
   const validCredentials = new Set([STATS_FILTER_ALL, ...credentialOptions.map((option) => option.id)]);
   if (!validCredentials.has(selectedCredential)) selectedCredential = STATS_FILTER_ALL;
-  const summaryFiltered = filterStatsHistory(historyForStatsRange(allHistory), currentStatsFilter());
-  const chartFiltered = summaryFiltered;
+  const datasets = buildStatsRangeDatasets(allHistory, currentRange === 'all', (entries) => filterStatsHistory(entries, currentStatsFilter()));
+  const summaryFiltered = datasets.summary;
+  const chartFiltered = datasets.chart;
   let totalCost = 0, totalReq = summaryFiltered.length, totalTok = 0;
   for (const e of summaryFiltered) { totalCost += e.cost || 0; totalTok += e.total_tokens || 0; }
   const costEl = doc.getElementById('aus-stats-cost');
@@ -1294,8 +1290,8 @@ export function initStatsView() {
   try { installChartFullscreen(); } catch {}
   try {
     registerChartFullscreenPainter('aus-stats-chart', () => {
-      const filtered = filterStatsHistory(historyForStatsRange(lastStatsHistory), currentStatsFilter());
-      return renderChart(filtered);
+      const { chart } = buildStatsRangeDatasets(lastStatsHistory, currentRange === 'all', (entries) => filterStatsHistory(entries, currentStatsFilter()));
+      return renderChart(chart);
     });
   } catch {}
   updatePickerLabel();

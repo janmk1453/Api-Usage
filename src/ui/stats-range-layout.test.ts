@@ -4,13 +4,16 @@ import panelSrc from './panel.ts?raw';
 import statsSrc from './stats-view.ts?raw';
 
 describe('统计页时间维度：全量可选与移动端日期面板', () => {
-  it('「全部」不再禁用或拦截，渲染与全屏重画都按范围取数', () => {
+  it('「全部」不再禁用或拦截，汇总用全量筛选结果，只有渲染与全屏图表按范围截取', () => {
     expect(statsSrc).not.toContain('allRangeBlocked');
     expect(statsSrc).not.toContain('不能选择「全部」');
     expect(statsSrc).not.toContain('统计页「全部」已停用');
-    expect(statsSrc).toContain("return currentRange === 'all' ? latestEntriesForAllRange(history) : history;");
-    expect(statsSrc).toContain('filterStatsHistory(historyForStatsRange(allHistory), currentStatsFilter())');
-    expect(statsSrc).toContain('filterStatsHistory(historyForStatsRange(lastStatsHistory), currentStatsFilter())');
+    expect(statsSrc).not.toContain('historyForStatsRange');
+    expect(statsSrc).toContain("const datasets = buildStatsRangeDatasets(allHistory, currentRange === 'all', (entries) => filterStatsHistory(entries, currentStatsFilter()));");
+    expect(statsSrc).toContain('const summaryFiltered = datasets.summary;');
+    expect(statsSrc).toContain('const chartFiltered = datasets.chart;');
+    expect(statsSrc).toContain("const { chart } = buildStatsRangeDatasets(lastStatsHistory, currentRange === 'all', (entries) => filterStatsHistory(entries, currentStatsFilter()));");
+    expect(statsSrc).toContain('图表最多展示最近 ${STATS_RANGE_ALL_LIMIT} 条');
   });
 
   it('自定义日期面板改为可收缩布局，网格与 date 输入不会撑出浮层', () => {

@@ -48,6 +48,13 @@ describe('更新日志数据', () => {
     expect(getRecentChangelog(0).length).toBe(0);
     expect(getRecentChangelog(-5).length).toBe(0);
   });
+
+  it('b9 只保留一条修复说明，1000 条上限明确仅约束图表', () => {
+    const b9 = CHANGELOG.find((entry) => entry.version === 'r3.2.6' && entry.buildNo === 9);
+    expect(b9?.sections).toEqual([
+      { kind: 'fix', items: ['修复错误的筛选限制，现在选择“全部”时，图表最多只展示最近1000条'] },
+    ]);
+  });
 });
 
 describe('更新日志渲染', () => {
