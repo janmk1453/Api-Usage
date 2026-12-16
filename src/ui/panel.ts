@@ -47,6 +47,7 @@ import { filterModelPickerRows } from './model-visibility';
 import { backDebug } from './back-debug';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
 import { bindHistoryCardModelFit, disposeHistoryCardModelFit } from './history-card-model-fit';
+import { playViewEnter } from './view-enter';
 import { BACK_GUARD_DEPTH, nextGuardState, readGuardDepth, stripGuardState } from './back-guard';
 import { mobileDeviceHint } from '../utils/device';
 import { bindChangelog, renderChangelogCard } from './changelog';
@@ -1516,11 +1517,13 @@ function renderHistory(doc: Document, s: any) {
 
 // 顶栏毛玻璃：内容从顶栏底部穿过，滚到顶部之外时才补一条分隔线。
 // 只写 data-scrolled 属性，滚动回调走 rAF 节流，避免每帧重排/重绘模糊层。
-function syncTopbarState(doc: Document): void {
+function syncTopbarState(doc: Document, knownTop?: number): void {
   try {
     const main = doc.getElementById('aus-main') as HTMLElement | null;
     if (!main) return;
-    const on = main.scrollTop > 4 ? '1' : '0';
+    // 切页刚把 scrollTop 归零时调用方直接传 0，避免写完后立即读布局触发同步排版
+    const top = typeof knownTop === 'number' ? knownTop : main.scrollTop;
+    const on = top > 4 ? '1' : '0';
     for (const id of ['aus-page-header', 'aus-mobile-header']) {
       const bar = doc.getElementById(id);
       if (bar && bar.getAttribute('data-scrolled') !== on) bar.setAttribute('data-scrolled', on);
@@ -1801,20 +1804,6 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * 页面切换入场动画（桌面与窄屏共用，观感对齐遥测看板的 pageIn）。
- * 移除 class + 强制一次回流，保证连续切换（哪怕切回同一页）都能重新播放。
- * prefers-reduced-motion 由 style.css 的 `animation:none` 兜底，这里不做判断。
- */
-function playViewEnter(el: HTMLElement | null): void {
-  if (!el) return;
-  try {
-    el.classList.remove('aus-view-in');
-    void el.offsetWidth;
-    el.classList.add('aus-view-in');
-  } catch {}
-}
-
-/**
  * 底栏指示胶囊的兜底尺寸：实际以 #aus-bottom-indicator 量到的 offsetWidth/Height 为准
  * （极短横屏会把胶囊压小），量不到时才回退这两个值，改动须与 style.css 同步。
  */
@@ -2077,7 +2066,7 @@ function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
       scroller.scrollLeft = 0;
     }
   } catch {}
-  syncTopbarState(doc);
+  syncTopbarState(doc, 0);
   // 侧栏/底栏高亮（底栏布局下二级页归到「设置」）+ 二级页返回箭头
   paintNavState(doc, bottom, bottom);
   const titleText = viewTitle(view);

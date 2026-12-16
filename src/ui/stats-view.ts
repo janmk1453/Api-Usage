@@ -301,9 +301,11 @@ function renderModelPicker(modelsHist?: any[]) {
   }
   // 模型筛选是多选：下拉保持展开，勾选后只就地重画勾选态（含胶囊文案），统计页留到下一帧再画。
   // 重画前记下滚动位置，长模型列表不会在勾选时跳回顶部。
-  const dropdownScrollTop = dropdown.scrollTop;
+  // 收起时 display:none，读 scrollTop 会为了一个马上被覆盖的值强制同步排版；只在展开时保住位置
+  const keepScroll = isDropOpen(dropdown);
+  const dropdownScrollTop = keepScroll ? dropdown.scrollTop : 0;
   dropdown.innerHTML = html;
-  dropdown.scrollTop = dropdownScrollTop;
+  if (keepScroll) dropdown.scrollTop = dropdownScrollTop;
   const allInput = dropdown.querySelector('[data-model-all]') as HTMLInputElement | null;
   if (allInput) {
     allInput.onchange = () => {
@@ -666,9 +668,10 @@ function renderChartSelectors() {
   yHtml += `<div style="padding:2px 8px 2px;font-size:var(--aus-fs-xs);color:var(--ds-text-3);font-weight:600;">轴标签</div>`;
   yHtml += `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:2px 6px 8px;align-items:center;"><span style="font-size:var(--aus-fs-xs);color:var(--ds-text-3);">左右轴合计 &gt; 2 时默认隐藏叠加</span>${axisOpts.map(a => `<div data-axis-label="${a.v}" style="padding:4px 9px;border-radius:999px;border:1px solid var(--ds-border);font-size:var(--aus-fs-sm);cursor:pointer;${axisSel===a.v?'background:var(--ds-card);font-weight:600;':''}">${a.l}</div>`).join('')}</div>`;
   // 重建下拉内容时保住滚动位置：Y 是多选、不再收起，用户滚到「费用」组勾选后列表不能自己跳回顶部
-  const yScrollTop = yDrop.scrollTop;
+  const keepYScroll = isDropOpen(yDrop);
+  const yScrollTop = keepYScroll ? yDrop.scrollTop : 0;
   yDrop.innerHTML = yHtml;
-  yDrop.scrollTop = yScrollTop;
+  if (keepYScroll) yDrop.scrollTop = yScrollTop;
   yDrop.querySelectorAll('input[data-ykey]').forEach((el: any)=>{
     el.onchange = () => {
       const key = el.getAttribute('data-ykey') as any;

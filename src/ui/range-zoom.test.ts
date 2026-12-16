@@ -189,6 +189,22 @@ describe('aus-range-zoom 拖动位移', () => {
     expect(h.getRange()).toEqual({ start: 10, end: 50 });
   });
 
+  it('一次拖动只在 pointerdown 量一次宽度，连续 pointermove 写样式后不再读 offsetWidth', () => {
+    const h = install();
+    h.setRange(20, 60);
+    let widthReads = 0;
+    Object.defineProperty(root, 'offsetWidth', { configurable: true, get: () => { widthReads += 1; return 800; } });
+    const { win } = parts();
+    win.dispatch('pointerdown', { clientX: 400, clientY: 400 });
+    expect(widthReads).toBe(1);
+    root.dispatch('pointermove', { clientX: 440, clientY: 400 });
+    root.dispatch('pointermove', { clientX: 480, clientY: 400 });
+    root.dispatch('pointermove', { clientX: 520, clientY: 400 });
+    expect(widthReads).toBe(1);
+    expect(h.getRange()).toEqual({ start: 35, end: 75 });
+    root.dispatch('pointerup', { clientX: 520, clientY: 400 });
+  });
+
   it('destroy 之后拖动不再改变视窗', () => {
     const h = install();
     h.setRange(0, 50);

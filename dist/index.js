@@ -4739,6 +4739,7 @@ function attachRangeZoom(options) {
 	let dragMatrix = null;
 	let dragStartValue = 0;
 	let dragEndValue = 100;
+	let dragWidth = 1;
 	const paint = () => {
 		win.style.left = start + "%";
 		win.style.width = Math.max(0, end - start) + "%";
@@ -4762,6 +4763,7 @@ function attachRangeZoom(options) {
 		dragMatrix = readAncestorLinear(root);
 		dragStartValue = start;
 		dragEndValue = end;
+		dragWidth = width();
 		root.classList.add("is-dragging");
 		try {
 			root.setPointerCapture(event.pointerId);
@@ -4777,7 +4779,7 @@ function attachRangeZoom(options) {
 		if (!dragging) return;
 		const screenDx = (Number(event.clientX) || 0) - dragStartX;
 		const screenDy = (Number(event.clientY) || 0) - dragStartY;
-		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
+		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / dragWidth * 100;
 		if (dragging === "move") {
 			const span = dragEndValue - dragStartValue;
 			start = clamp(dragStartValue + delta, 0, 100 - span);
@@ -7188,9 +7190,10 @@ function renderModelPicker(modelsHist) {
 		html += `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);${checked ? "background:var(--ds-card);font-weight:600;" : ""}"><input type="checkbox" data-model="${esc$3(m)}" ${checked ? "checked" : ""} class="aus-checkbox" /><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc$3(m)}</span></label>`;
 	}
 	if (!visibleModels.length) html += "<div style=\"padding:8px 10px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">" + (models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型") + "</div>";
-	const dropdownScrollTop = dropdown.scrollTop;
+	const keepScroll = isDropOpen(dropdown);
+	const dropdownScrollTop = keepScroll ? dropdown.scrollTop : 0;
 	dropdown.innerHTML = html;
-	dropdown.scrollTop = dropdownScrollTop;
+	if (keepScroll) dropdown.scrollTop = dropdownScrollTop;
 	const allInput = dropdown.querySelector("[data-model-all]");
 	if (allInput) allInput.onchange = () => {
 		selectedModels = [];
@@ -7536,9 +7539,10 @@ function renderChartSelectors() {
 	];
 	yHtml += `<div style="padding:2px 8px 2px;font-size:var(--aus-fs-xs);color:var(--ds-text-3);font-weight:600;">轴标签</div>`;
 	yHtml += `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:2px 6px 8px;align-items:center;"><span style="font-size:var(--aus-fs-xs);color:var(--ds-text-3);">左右轴合计 &gt; 2 时默认隐藏叠加</span>${axisOpts.map((a) => `<div data-axis-label="${a.v}" style="padding:4px 9px;border-radius:999px;border:1px solid var(--ds-border);font-size:var(--aus-fs-sm);cursor:pointer;${axisSel === a.v ? "background:var(--ds-card);font-weight:600;" : ""}">${a.l}</div>`).join("")}</div>`;
-	const yScrollTop = yDrop.scrollTop;
+	const keepYScroll = isDropOpen(yDrop);
+	const yScrollTop = keepYScroll ? yDrop.scrollTop : 0;
 	yDrop.innerHTML = yHtml;
-	yDrop.scrollTop = yScrollTop;
+	if (keepYScroll) yDrop.scrollTop = yScrollTop;
 	yDrop.querySelectorAll("input[data-ykey]").forEach((el) => {
 		el.onchange = () => {
 			const key = el.getAttribute("data-ykey");
@@ -15735,6 +15739,67 @@ function disposeHistoryCardModelFit() {
 	lastFitWidth = -1;
 }
 //#endregion
+//#region src/ui/view-enter.ts
+/**
+* 页面切换入场动画：优先走 Web Animations API。
+*
+* 旧实现移除并重新添加 CSS class 后读 offsetWidth，靠强制同步排版重启动画；
+* 每次切页都会因此在主线程里多做一轮样式/布局。WAAPI 不需要读布局，
+* 且同一元素再次切入时取消旧动画即可从头播放。
+* 只读 CSS 动画 class 保留给不支持 Element.animate 的旧内核兜底。
+*/
+var running = /* @__PURE__ */ new WeakMap();
+var ENTER_KEYFRAMES = [{
+	opacity: 0,
+	transform: "translate3d(0, 6px, 0)"
+}, {
+	opacity: 1,
+	transform: "none"
+}];
+var ENTER_TIMING = {
+	duration: 220,
+	easing: "cubic-bezier(0.22, 0.61, 0.36, 1)"
+};
+function playViewEnter(el) {
+	if (!el) return;
+	const previous = running.get(el);
+	if (previous) {
+		running.delete(el);
+		try {
+			previous.cancel?.();
+		} catch {}
+	}
+	try {
+		const view = el.ownerDocument?.defaultView;
+		if (view && typeof view.matchMedia === "function" && view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			el.classList.remove("aus-view-in");
+			return;
+		}
+		let animation = null;
+		try {
+			if (typeof el.animate === "function") animation = el.animate(ENTER_KEYFRAMES, ENTER_TIMING);
+		} catch {
+			animation = null;
+		}
+		try {
+			el.classList.remove("aus-view-in");
+		} catch {}
+		if (animation) {
+			running.set(el, animation);
+			const done = () => {
+				if (running.get(el) === animation) running.delete(el);
+			};
+			try {
+				if (animation.finished && typeof animation.finished.then === "function") animation.finished.then(done, done);
+			} catch {}
+			return;
+		}
+		el.classList.remove("aus-view-in");
+		el.offsetWidth;
+		el.classList.add("aus-view-in");
+	} catch {}
+}
+//#endregion
 //#region src/ui/back-guard.ts
 /**
 * 安卓返回键接管用到的纯逻辑 —— 只做状态换算，不碰 DOM 与 history，
@@ -17950,11 +18015,11 @@ function renderHistory(doc, s) {
 		}
 	})();
 }
-function syncTopbarState(doc) {
+function syncTopbarState(doc, knownTop) {
 	try {
 		const main = doc.getElementById("aus-main");
 		if (!main) return;
-		const on = main.scrollTop > 4 ? "1" : "0";
+		const on = (typeof knownTop === "number" ? knownTop : main.scrollTop) > 4 ? "1" : "0";
 		for (const id of ["aus-page-header", "aus-mobile-header"]) {
 			const bar = doc.getElementById(id);
 			if (bar && bar.getAttribute("data-scrolled") !== on) bar.setAttribute("data-scrolled", on);
@@ -18249,19 +18314,6 @@ function prefersReducedMotion() {
 	}
 }
 /**
-* 页面切换入场动画（桌面与窄屏共用，观感对齐遥测看板的 pageIn）。
-* 移除 class + 强制一次回流，保证连续切换（哪怕切回同一页）都能重新播放。
-* prefers-reduced-motion 由 style.css 的 `animation:none` 兜底，这里不做判断。
-*/
-function playViewEnter(el) {
-	if (!el) return;
-	try {
-		el.classList.remove("aus-view-in");
-		el.offsetWidth;
-		el.classList.add("aus-view-in");
-	} catch {}
-}
-/**
 * 底栏指示胶囊的兜底尺寸：实际以 #aus-bottom-indicator 量到的 offsetWidth/Height 为准
 * （极短横屏会把胶囊压小），量不到时才回退这两个值，改动须与 style.css 同步。
 */
@@ -18518,7 +18570,7 @@ function switchView(view, opts) {
 			scroller.scrollLeft = 0;
 		}
 	} catch {}
-	syncTopbarState(doc);
+	syncTopbarState(doc, 0);
 	paintNavState(doc, bottom, bottom);
 	const titleText = viewTitle(view);
 	const titleEl = doc.getElementById("aus-page-title");
