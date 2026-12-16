@@ -27,7 +27,7 @@
 - **占比条的内联值只有 `--aus-ovm-seg`**：段宽由数据（百分比）驱动，故写在模板上；其余尺寸与颜色全部在 CSS。禁止把旧的「Token 历史消耗 / 支出在输入」内联排版加回来。
 - **8 小块**：默认 `repeat(4,1fr)`，`≤760px`/`≤480px` 保持 `repeat(2,1fr)`；指标表 `FOUR_OPTIONS` 共 18 项（含 `avg_ttft`），由 `computeOverview` 单源计算，费用类经 `moneyHtml()` 按币种。
 - **热力图**（`ui/heatmap.ts`）：GitHub 风格近 2 年按日聚合，5 级绿阶；卡片自身 `overflow:hidden` + `max-width:100%`，内部 `overflow-x:auto` 横滑，**禁止让块撑开页面**。
-- **按对话统计**（`ui/chat-summary-table.ts`）：按 `chatId` 聚合（`computeChatStats` 单源，按总 Token 倒序），冷库全量异步补全；除「对话」列外 `data-sort-key` 表头可排序（与模型汇总表共用 `ui/sort-header.ts`，单表只绑一次、相等值按名称兜底），未选列时保持默认顺序。卡片里的表格收在 `.aus-table-scroll` 容器内横滑，标题行与「管理对话」按钮留在容器外，左右滑动表格时不位移。
+- **按对话统计**（`ui/chat-summary-table.ts`）：按 `chatId` 聚合（`computeChatStats` 单源，按总 Token 倒序），全量轻量数据异步补全；除「对话」列外 `data-sort-key` 表头可排序（与模型汇总表共用 `ui/sort-header.ts`，单表只绑一次、相等值按名称兜底），未选列时保持默认顺序。卡片里的表格收在 `.aus-table-scroll` 容器内横滑，标题行与「管理对话」按钮留在容器外，左右滑动表格时不位移。
 
 ### 对话展示管理（`ui/chat-manage.ts`，`data-view="chat-manage"`）
 
@@ -46,7 +46,7 @@
 
 ### 用量统计（`ui/stats-view.ts`）
 
-- **六维度**：时间（全部 / 今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月 / 自定义，自定义为直输日期两框、`max` 限今日、自动纠正起止倒置；「全部」= `2020-01-01~今日`）、**请求类型**、模型、对话、接入类型、API 密钥；筛选为 `time ∩ requestType ∩ model ∩ chat ∩ endpoint ∩ credential`，六胶囊互斥关闭、点外关闭。
+- **六维度**：时间（全部 / 今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月 / 自定义，自定义为直输日期两框、`max` 限今日、自动纠正起止倒置；「全部」= `2020-01-01~今日`；**记录数上限**：全量超过 1000 条时「全部」置灰不可选，自定义范围内超过 3000 条时拒绝应用并提示实际条数，已保存的超限选择在进入统计页时自动回落近 30 天，其余预设范围永不受限——统计页要一次性把全量喂给 17×5 图表与汇总表，超限会长时间占住主线程，判定与计数在 `ui/stats-range-limit.ts`）、**请求类型**、模型、对话、接入类型、API 密钥；筛选为 `time ∩ requestType ∩ model ∩ chat ∩ endpoint ∩ credential`，六胶囊互斥关闭、点外关闭。
 - **请求类型胶囊**（`#aus-type-btn` / `#aus-type-dropdown`，选项文案与 title 来自 `ui/request-type-filter.ts`）：全部 + 对话 / 扩展 / 脚本 / 中断 / 估算 / Agent，判定口径只由 `data/sample-quality.ts#requestTypeKeysOf` 提供（来源轴与状态轴并存、按「包含」命中）。选项是固定 6 项，不按记录联动、也不参与失效剔除；历史页同一份选项（`#aus-history-type-btn`）。接入类型优先联动密钥（切换接入后密钥重置为全部）；对话与密钥选项按 `lastSeen` 倒序。
 - **「当前对话」动态项**：对话胶囊在「全部」下方固定一枚，哨兵 `STATS_FILTER_CURRENT_CHAT = '__current_chat__'`（`src/data/computed.ts`）——过滤时现场解析 `getCurrentChatIdForStore()`、不缓存 chatId；不参与隐藏管理、不要求当前对话已有记录。历史页同一口径。
 - **重置筛选**：`#aus-stats-filter-reset` → `resetStatsFilters()`（六维回 `DEFAULT_RANGE` = 近 30 天 + 全部、关闭下拉、渲染后落盘）；历史页 `#aus-history-filter-reset`。两枚按钮 inline `background:transparent`，故其 hover/active 规则必须带 `!important`。 另：筛选行右侧的动作（重置筛选、历史页「请求日志」`#aus-history-log-btn`）与同排 5 枚筛选胶囊（`.aus-pill`）同一行，尺寸口径必须跟胶囊一致——桌面 `6px 11px` / `min-height 32px` / `--aus-fs-base`，≤760px `6px 10px` / `30px` / `--aus-fs-sm`。所以重置筛选的 padding 与字号只能写在 `style.css` 的 `.aus-filter-reset` 段（模板里写内联就不跟窄屏收），请求日志**不许**挂小号 `.aus-pill-sm`（曾是 `aus-pill aus-pill-sm`，被用户截图指出比其他按钮小一圈）；守门测试 `ui/panel-history-toolbar.test.ts`。
@@ -71,10 +71,11 @@
 
 ### 历史记录（`ui/panel.ts`）
 
-- **五维度**：请求类型 / 模型 / 对话 / 接入类型 / API 密钥按交集过滤，先作用热+冷全量历史再按 `30/页` 分页（筛选无结果显示清除按钮）；接入类型优先联动密钥；「当前对话」同统计页哨兵，`renderHistoryFilterDropdown` 用 `leading` 参数插入。请求类型选项固定 6 项、不参与失效剔除；元素 id 的中间段由 `HISTORY_FILTER_ID`（`requestType` → `type`）决定，新增维度必须同时登记这张表、模板与 `controls` 绑定，否则 `ui/pill.ts` 配不到 `-btn` / `-dropdown` 这一对。
+- **五维度**：请求类型 / 模型 / 对话 / 接入类型 / API 密钥按交集过滤，先作用全量轻量投影（v2 statsRows；legacy 回退全量）再按 `30/页` 分页（筛选无结果显示清除按钮）；接入类型优先联动密钥；「当前对话」同统计页哨兵，`renderHistoryFilterDropdown` 用 `leading` 参数插入。请求类型选项固定 6 项、不参与失效剔除；元素 id 的中间段由 `HISTORY_FILTER_ID`（`requestType` → `type`）决定，新增维度必须同时登记这张表、模板与 `controls` 绑定，否则 `ui/pill.ts` 配不到 `-btn` / `-dropdown` 这一对。
 - **二级入口**：历史记录页工具栏只剩「反馈」`#aus-history-log-btn`（`openRequestLog('history')`），它与设置页「问题反馈」按钮（`#aus-settings-request-log`）是同一页（`data-view="log"`）；「其他请求」（`data-view="tap"`）的入口挪到了请求日志页工具栏（`data-log-action="tap"` → `openTap('log')`）。`panel.ts#logOrigin` / `#tapOrigin` 记来源，`viewSourceOf(view)` 同时供 `returnFromChild`、`paintNavState` 高亮与 `handleBottomTabTap` 的「重复点当前 tab」判定，后两者统一走 `tabOf()` = `nav-model.ts#tabOfView(view, viewSourceOf)`——它会把「其他请求 ← 请求日志 ← 历史/设置」这条两级来源链解析到底，别退回 `parentTabOf(viewSourceOf(view))`（会停在中间的日志页、恒算成「设置」）。**以后再加没有独立导航项的二级页，必须同时接好这三件套（origin / viewSourceOf / returnFromChild）**，只改 `returnFromChild` 会让底栏高亮跟错。
-- **冷库读不出来要说话**：`#aus-history-cold` 由 `ui/cold-read-warn.ts#coldReadWarnHTML` 渲染，`getColdReadFailure()` 非空时常驻显示（说明「只显示最近 `MAX_HISTORY` 条、记录没被删除」＋失败原因），右侧「重试」= `clearColdReadFailure()` + `invalidateHistoryCache()` + `refreshUI()`。它**不吃运行健康提示条的总开关**（那是记录质量，这是数据完整性）；全量读取一律走 `repository.getAllHistory()`，失败由仓库层 `log.error` + 10 分钟节流 `toast` 后继续抛出，历史页那段 `catch` 不许再写成空的。
+- **冷库读不出来要说话**：`#aus-history-cold` 由 `ui/cold-read-warn.ts#coldReadWarnHTML` 渲染，`getColdReadFailure()` 非空时常驻显示（说明「只显示最近 `MAX_HISTORY` 条、记录没被删除」＋失败原因），右侧「重试」= `clearColdReadFailure()` + `invalidateHistoryCache()` + `refreshUI()`。它**不吃运行健康提示条的总开关**（那是记录质量，这是数据完整性）；历史页全量读取走 `repository.getAllHistoryLite()`（legacy 内部回退 `getAllHistory()`），失败由仓库层 `log.error` + 10 分钟节流 `toast` 后继续抛出，历史页那段 `catch` 不许再写成空的。
 - 列表按 `timestamp` 倒序；卡片含模型 / 时间 / `in/out/rate` / 费用 / 旧·新·详情；**卡片不外显毫秒耗时**，耗时只在详情窗口按秒展示。
+- **历史卡标题**：模型名与时间是两个独立 flex 子项，时间 `flex-shrink:0` 不换行；模型名恒单行，不允许在窄屏 / 容器窄屏 / 详情压缩态改成 `white-space: normal`。渲染后由 `ui/history-card-model-fit.ts` 按实测宽度调用 `ui/middle-ellipsis.ts#middleEllipsis` 保留首尾做中间省略，并用 ResizeObserver 在宿主宽度变化时重拟合；完整名留在 `title`。
 - **请求来源角标**单一来源 `ui/source-badge.ts#sourceBadgeOf`，**与记录状态角标是两条正交线**（状态讲这条记录准不准，来源讲是谁打出去的），同一条记录可以两枚并挂：来源在左、状态在右。只有 `extension` / `script` 出角标（蓝「扩展」/ 紫「脚本」），`tavern` / `unknown` 一律不标——主界面是默认情况，标出来只是噪音。
 - **记录状态角标**单一来源 `ui/history-badge.ts#historyBadgeOf`，优先级：用户中断（黄「中断」）→ 上游中断（红「中断」）→ 估算（黄「估算」）→ Agent（绿）→ 对话（灰，默认态）；面板只渲染 `badge.background/color/text` 并按 `kind` 给 title，**不许在面板里重新分支**。**默认态那枚由 `shouldShowStateBadge(badge, !!sourceBadge)` 决定是否渲染**——已有来源角标（扩展 / 脚本）时不再并排一枚「对话」（一条记录只留一枚描述性角标），中断 / 估算 / Agent 照常显示。**详情里的「记录状态」与 Token「估算」小标必须用 `isEstimatedEntry(entry)`（读 `usageSource`）**——中断又靠估算补记时角标是「中断」，按角标判断会把本地推算值当成上游真实用量。
 
@@ -89,7 +90,8 @@
 - 桌面从右侧滑入 `clamp(320px,26%,460px)` 抽屉（`border-left` 一条分隔线），手机从底部上滑约 3/4 高、抬在底栏之上并带 `36×4` 拖动把手。
 - 16 字段按「基础 / 性能 / Token / 费用」四块白卡竖直排布（基础块含「请求来源」，文案走 `ui/source-badge.ts#originTextOf`：扩展 · 名字 / 脚本 · iframe 脚本 / 酒馆主界面 / 未识别；`HistoryEntry.requestOrigin` 缺省即旧记录，显示「未识别」且不回填）（`.aus-dt-*` 骨架：`section.aus-dt-block` + `.aus-dt-head` + `.aus-dt-grid` 两列 `.aus-dt-item`；块内不画描边，靠抽屉 `--ds-card` 与白块 `--ds-card-inner` 分层）；Token 块顶部有 6px 迷你三段占比条（与列表卡、图表同源）。
 - 性能块与 Token 块曾各显示一次「思维链占比」，已收敛为仅性能块保留、Token 块改为单列占满的「思维链 Token」——不要再两边都放。
-- 头部两行（模型名省略 + 记录时间）；4 个 Tab：请求参数 / 完整响应 / Raw 用量 / 消息内容（短名不带英文括号），`pre` 滚动；Tab 选中态由 `data-active="1"` 交 CSS（`--ds-black` 底 + `--ds-black-text` 字），JS 只切属性。
+- 头部两行（模型名省略 + 记录时间）；5 个 Tab：请求参数 / 完整响应 / Raw 用量 / 消息内容 / 对比（短名不带英文括号），`pre` 滚动；Tab 选中态由 `data-active="1"` 交 CSS（`--ds-black` 底 + `--ds-black-text` 字），JS 只切属性。切换统一走 `panel.ts#activateDetailTab(doc, root, tab, ts)`，`DETAIL_TAB_RENDERERS` 按 `tab` 惰性填充 `[data-content="<tab>-<ts>"]` 槽。
+- **对比 Tab（`ui/compare.ts`）**：历史卡「对比」按钮带 `data-open-tab="diff"` 直接落这一页，`openHistoryDetail` 收尾调 `activateDetailTab`；`bindHistoryCompare()` 是文档级 click 委托（幂等 `bound`），不要改成逐节点绑定，否则抽屉重开后会丢监听。基准默认取时间上紧邻的上一轮（没有更早就取之后最近一条），上限 `MAX_BASE_OPTIONS = 30`。数据来源优先级：当前记录直接用 `state.entry` + 热区 blob，其它记录 `repository.getHistoryEntry` → `detailKey` 命中再 `getDetail`；最近 5 条 `blob.fullRequest` 是归档请求体可逐段比，更早只有 `messages` 摘要，`sourceNotes` 必须标注「差异可能不完整」。比较与渲染全在 `data/request-compare.ts`（纯函数，有单测），UI 只负责 DOM。
 
 ### 历史页问题提示与反馈上传
 

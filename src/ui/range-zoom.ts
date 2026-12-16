@@ -82,6 +82,9 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
   let dragMatrix: LinearMatrix | null = null;
   let dragStartValue = 0;
   let dragEndValue = 100;
+  // 一次手势内滑块宽度不变（拖动只改 class 的视觉态）；开始拖动时量一次，
+  // pointermove 里的 paint 写样式之后不要再读 offsetWidth，否则每个移动事件都会强制排版。
+  let dragWidth = 1;
 
   const paint = () => {
     win.style.left = start + '%';
@@ -110,6 +113,7 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
     dragMatrix = readAncestorLinear(root);
     dragStartValue = start;
     dragEndValue = end;
+    dragWidth = width();
     root.classList.add('is-dragging');
     try { root.setPointerCapture(event.pointerId); } catch {}
     try { event.preventDefault(); } catch {}
@@ -121,7 +125,7 @@ export function attachRangeZoom(options: RangeZoomOptions): RangeZoomHandle {
     // 先把屏幕位移投影回滑块的本地 X 轴（旋转形态下屏幕的上下对应滑块的左右）
     const screenDx = (Number(event.clientX) || 0) - dragStartX;
     const screenDy = (Number(event.clientY) || 0) - dragStartY;
-    const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
+    const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / dragWidth * 100;
     if (dragging === 'move') {
       const span = dragEndValue - dragStartValue;
       start = clamp(dragStartValue + delta, 0, 100 - span);

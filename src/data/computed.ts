@@ -50,12 +50,6 @@ function numberValue(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function averagePositive(values: number[]): number {
-  const valid = values.filter((value) => Number.isFinite(value) && value > 0);
-  if (!valid.length) return 0;
-  return valid.reduce((sum, value) => sum + value, 0) / valid.length;
-}
-
 export function filterStatsHistory(entries: any[], filter: StatsHistoryFilter = {}): any[] {
   return (entries || []).filter((entry: any) => {
     if (!entry) return false;
@@ -222,52 +216,83 @@ export function computeOverview(balanceWalletId = 'all', historyOverride?: any[]
   const rounds = viewRounds;
   // 中断与估算记录不代表上游真实用量：均值、速率、TTFT 与命中率按样本可信度剔除，
   // 金额与 token 总额仍照常累计（用户要看「花了多少」，见上方 view* 累加）。
-  const perfHist = hist.filter((h: any) => isReliablePerformanceSample(h));
-  const cacheHist = hist.filter((h: any) => isReliableCacheSample(h));
-  const avgCost = averagePositive(hist.map((h: any) => numberValue(h.cost)));
-  const avgTokens = averagePositive(hist.map((h: any) => numberValue(h.total_tokens)));
-  const avgDuration = averagePositive(perfHist.map((h: any) => numberValue(h.duration))) / 1000;
-  const avgRate = averagePositive(perfHist.map((h: any) => numberValue(h.tokenRate)));
-  const avgTtft = averagePositive(perfHist.map((h: any) => numberValue(h.ttft))) / 1000;
-  // 新增：输入/输出均摊
-  const avgInputCost = averagePositive(hist.map((h: any) => numberValue(h.input_cost)));
-  const avgInputTokens = averagePositive(hist.map((h: any) => numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens)));
-  const avgOutputCost = averagePositive(hist.map((h: any) => numberValue(h.output_cost)));
-  const avgOutputTokens = averagePositive(hist.map((h: any) => numberValue(h.completion_tokens)));
-  // 思维链（剔除 0）
-  const thinkTimes = perfHist.map((h: any) => h.thinkTime || 0).filter((v: number) => v > 0);
-  const thinkTokensArr = perfHist.map((h: any) => h.thinkTokens || 0).filter((v: number) => v > 0);
-  const avgThinkTime = thinkTimes.length ? (thinkTimes.reduce((a: number, b: number) => a + b, 0) / thinkTimes.length) / 1000 : 0;
-  const avgThinkTokens = thinkTokensArr.length ? thinkTokensArr.reduce((a: number, b: number) => a + b, 0) / thinkTokensArr.length : 0;
-  // 平均命中率（剔除 0）
-  const hitRates = cacheHist.map((h: any) => {
-    const ch = h.cache_hit_tokens || 0, cm = h.cache_miss_tokens || 0, tot = ch + cm;
-    return tot > 0 ? (ch / tot * 100) : 0;
-  }).filter((v: number) => v > 0);
-  const avgHitRate = hitRates.length ? hitRates.reduce((a: number, b: number) => a + b, 0) / hitRates.length : 0;
-  // 最新一轮命中率（0 也显示，无可靠缓存样本则 null）
-  let latestHitRate: number | null = null;
-  if (cacheHist.length) {
-    const latest = [...cacheHist].sort((a, b) => b.timestamp - a.timestamp)[0];
-    const ch = latest.cache_hit_tokens || 0, cm = latest.cache_miss_tokens || 0, tot = ch + cm;
-    latestHitRate = tot > 0 ? (ch / tot * 100) : 0;
-  }
-  // 历史单轮最大
-  let maxOutput = 0, maxInput = 0, maxTotal = 0;
+  // 原本均值、极值、截断率等各扫一遍全表（并生成十余份临时数组）；切页时每轮
+  // 历史都重新构建这些数组会形成明显阻塞。这里单遍同时累计，口径保持完全一致。
+  let avgCostSum = 0, avgCostCnt = 0, avgTokensSum = 0, avgTokensCnt = 0;
+  let avgDurationSum = 0, avgDurationCnt = 0, avgRateSum = 0, avgRateCnt = 0, avgTtftSum = 0, avgTtftCnt = 0;
+  let avgInputCostSum = 0, avgInputCostCnt = 0, avgInputTokensSum = 0, avgInputTokensCnt = 0;
+  let avgOutputCostSum = 0, avgOutputCostCnt = 0, avgOutputTokensSum = 0, avgOutputTokensCnt = 0;
+  let avgThinkTimeSum = 0, avgThinkTimeCnt = 0, avgThinkTokensSum = 0, avgThinkTokensCnt = 0;
+  let avgHitRateSum = 0, avgHitRateCnt = 0;
+  let latestCacheEntry: any = null;
+  let maxOutput = 0, maxInput = 0, maxTotal = 0, sumThink = 0, sumOut = 0, truncCnt = 0;
   for (const h of hist) {
+    const cost = numberValue(h.cost);
+    if (cost > 0) { avgCostSum += cost; avgCostCnt++; }
+    const tokens = numberValue(h.total_tokens);
+    if (tokens > 0) { avgTokensSum += tokens; avgTokensCnt++; }
+    const perfOk = isReliablePerformanceSample(h);
+    if (perfOk) {
+      const duration = numberValue(h.duration);
+      if (duration > 0) { avgDurationSum += duration; avgDurationCnt++; }
+      const rate = numberValue(h.tokenRate);
+      if (rate > 0) { avgRateSum += rate; avgRateCnt++; }
+      const ttft = numberValue(h.ttft);
+      if (ttft > 0) { avgTtftSum += ttft; avgTtftCnt++; }
+      const thinkTime = h.thinkTime || 0;
+      if (thinkTime > 0) { avgThinkTimeSum += thinkTime; avgThinkTimeCnt++; }
+      const thinkTokens = h.thinkTokens || 0;
+      if (thinkTokens > 0) { avgThinkTokensSum += thinkTokens; avgThinkTokensCnt++; }
+    }
+    const inputCost = numberValue(h.input_cost);
+    if (inputCost > 0) { avgInputCostSum += inputCost; avgInputCostCnt++; }
+    const inputTokens = numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens);
+    if (inputTokens > 0) { avgInputTokensSum += inputTokens; avgInputTokensCnt++; }
+    const outputCost = numberValue(h.output_cost);
+    if (outputCost > 0) { avgOutputCostSum += outputCost; avgOutputCostCnt++; }
+    const outputTokens = numberValue(h.completion_tokens);
+    if (outputTokens > 0) { avgOutputTokensSum += outputTokens; avgOutputTokensCnt++; }
+    if (isReliableCacheSample(h)) {
+      // 原实现先按 timestamp 倒序排序后取第一条；一次扫描保留并列时先出现的那条。
+      if (!latestCacheEntry || h.timestamp > latestCacheEntry.timestamp) latestCacheEntry = h;
+      const ch = h.cache_hit_tokens || 0, cm = h.cache_miss_tokens || 0, tot = ch + cm;
+      const hitRate = tot > 0 ? (ch / tot * 100) : 0;
+      if (hitRate > 0) { avgHitRateSum += hitRate; avgHitRateCnt++; }
+    }
     const out = h.completion_tokens || 0;
     const inp = (h.cache_hit_tokens || 0) + (h.cache_miss_tokens || 0) || h.prompt_tokens || 0;
     const tot = h.total_tokens || 0;
     if (out > maxOutput) maxOutput = out;
     if (inp > maxInput) maxInput = inp;
     if (tot > maxTotal) maxTotal = tot;
+    sumThink += h.thinkTokens || 0;
+    sumOut += h.completion_tokens || 0;
+    if (isTruncatedOf(h)) truncCnt++;
+  }
+  const avgCost = avgCostCnt ? avgCostSum / avgCostCnt : 0;
+  const avgTokens = avgTokensCnt ? avgTokensSum / avgTokensCnt : 0;
+  const avgDuration = avgDurationCnt ? (avgDurationSum / avgDurationCnt) / 1000 : 0;
+  const avgRate = avgRateCnt ? avgRateSum / avgRateCnt : 0;
+  const avgTtft = avgTtftCnt ? (avgTtftSum / avgTtftCnt) / 1000 : 0;
+  // 新增：输入/输出均摊
+  const avgInputCost = avgInputCostCnt ? avgInputCostSum / avgInputCostCnt : 0;
+  const avgInputTokens = avgInputTokensCnt ? avgInputTokensSum / avgInputTokensCnt : 0;
+  const avgOutputCost = avgOutputCostCnt ? avgOutputCostSum / avgOutputCostCnt : 0;
+  const avgOutputTokens = avgOutputTokensCnt ? avgOutputTokensSum / avgOutputTokensCnt : 0;
+  // 思维链（剔除 0）
+  const avgThinkTime = avgThinkTimeCnt ? (avgThinkTimeSum / avgThinkTimeCnt) / 1000 : 0;
+  const avgThinkTokens = avgThinkTokensCnt ? avgThinkTokensSum / avgThinkTokensCnt : 0;
+  // 平均命中率（剔除 0）
+  const avgHitRate = avgHitRateCnt ? avgHitRateSum / avgHitRateCnt : 0;
+  // 最新一轮命中率（0 也显示，无可靠缓存样本则 null）
+  let latestHitRate: number | null = null;
+  if (latestCacheEntry) {
+    const ch = latestCacheEntry.cache_hit_tokens || 0, cm = latestCacheEntry.cache_miss_tokens || 0, tot = ch + cm;
+    latestHitRate = tot > 0 ? (ch / tot * 100) : 0;
   }
   // 思维链占比 = 全部 thinkTokens / 全部 completion_tokens
-  let sumThink = 0, sumOut = 0;
-  for (const h of hist) { sumThink += h.thinkTokens || 0; sumOut += h.completion_tokens || 0; }
   const avgThinkRatio = sumOut > 0 ? (sumThink / sumOut * 100) : 0;
   // 截断率 = 非正常 finish_reason（length / content_filter / sensitive 等）的占比
-  const truncCnt = hist.filter((h: any) => isTruncatedOf(h)).length;
   const truncationRate = hist.length ? truncCnt / hist.length * 100 : 0;
   const ignored = new Set(state.walletIgnored || []);
   const activeWallets = (state.wallets || []).filter((wallet) => !ignored.has(wallet.id));
@@ -296,13 +321,14 @@ export function computeOverview(balanceWalletId = 'all', historyOverride?: any[]
   try {
     const balNum = balanceCny == null ? NaN : balanceCny;
     if (!isNaN(balNum) && hist.length) {
-      const scopedHist = hist.filter((h: any) => !selectedWallet || h.walletId === selectedWallet.id);
-      if (scopedHist.length) {
-        const alpha = 0.3;
-        let ewma = scopedHist[scopedHist.length - 1].cost || 0;
-        for (let i = scopedHist.length - 2; i >= 0; i--) ewma = alpha * (scopedHist[i].cost || 0) + (1 - alpha) * ewma;
-        if (ewma > 0) remainingRounds = Math.floor(balNum / ewma);
+      const alpha = 0.3;
+      let ewma: number | null = null;
+      for (let i = hist.length - 1; i >= 0; i--) {
+        const h = hist[i];
+        if (selectedWallet && h.walletId !== selectedWallet.id) continue;
+        ewma = ewma === null ? (h.cost || 0) : alpha * (h.cost || 0) + (1 - alpha) * ewma;
       }
+      if (ewma !== null && ewma > 0) remainingRounds = Math.floor(balNum / ewma);
     }
   } catch {}
   const balanceText = (() => {

@@ -30,6 +30,8 @@ import { filterModelPickerRows, filterVisibleModelRows, hiddenModelCountFor } fr
 import { afterNextPaint, closeDropdownInstant, closeDropdownThenPaint } from './dropdown-close';
 import { REQUEST_TYPE_OPTIONS, requestTypeLabel, requestTypeTitle } from './request-type-filter';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
+import { toast } from '../utils/logger';
+import { allRangeBlocked, countEntriesInDayRange, customRangeBlocked, STATS_RANGE_ALL_LIMIT, STATS_RANGE_CUSTOM_LIMIT } from './stats-range-limit';
 
 type RangeKey = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'lastMonth' | 'custom' | 'all';
 // 默认时间维度：工具栏「重置筛选」与首次进入共用同一口径
@@ -194,6 +196,23 @@ function updateRangeHighlight() {
   if (calWrap) calWrap.style.display = currentRange === 'custom' ? 'block' : 'none';
 }
 
+/**
+ * 「全部」的记录数超过上限时禁用：灰字 + 禁止点击 + title 说明原因。
+ * 只禁这一个选项，今天 / 昨天 / 近 7 天等预设始终可选。
+ */
+function paintRangeOptions(history?: any[]): void {
+  const doc = getDoc();
+  const el = doc.querySelector('#aus-range-dropdown [data-range="all"]') as HTMLElement | null;
+  if (!el) return;
+  const total = (history || lastStatsHistory || []).length;
+  const blocked = allRangeBlocked(total);
+  el.setAttribute('data-range-disabled', blocked ? '1' : '0');
+  el.style.color = blocked ? 'var(--ds-text-3)' : 'var(--ds-text)';
+  el.style.cursor = blocked ? 'not-allowed' : 'pointer';
+  el.style.opacity = blocked ? '0.55' : '';
+  el.title = blocked ? `共 ${total} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限；请改用近 30 天等预设范围` : '';
+}
+
 function renderCalendar() {
   const doc = getDoc();
   const cal = doc.getElementById('aus-date-calendar');
@@ -203,25 +222,45 @@ function renderCalendar() {
   const todayStr = localDay(Date.now());
   if (!customStart) customStart = todayStr;
   if (!customEnd) customEnd = todayStr;
+  const initialCount = lastStatsHistory.length ? countEntriesInDayRange(lastStatsHistory, customStart, customEnd) : 0;
   cal.innerHTML = `<div style="padding:12px;min-width:260px;display:grid;gap:10px;">
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">开始日期</div><input type="date" id="aus-custom-start" value="${customStart}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">结束日期</div><input type="date" id="aus-custom-end" value="${customEnd}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <button id="aus-custom-apply" style="padding:8px 12px;border-radius:999px;background:var(--ds-black);color:var(--ds-black-text);border:none;font-size:var(--aus-fs-base);cursor:pointer;">应用</button>
+    <div id="aus-custom-hint" style="font-size:var(--aus-fs-xs);color:var(--ds-text-2);">范围内 ${initialCount} 条记录</div>
   </div>`;
   const startEl = doc.getElementById('aus-custom-start') as HTMLInputElement | null;
   const endEl = doc.getElementById('aus-custom-end') as HTMLInputElement | null;
   const applyBtn = doc.getElementById('aus-custom-apply');
-  const apply = () => {
-    if (startEl) customStart = startEl.value || todayStr;
-    if (endEl) customEnd = endEl.value || todayStr;
-    if (customStart > customEnd) { const t = customStart; customStart = customEnd; customEnd = t; if (startEl) startEl.value = customStart; if (endEl) endEl.value = customEnd; }
+  const apply = async () => {
+    let start = startEl ? (startEl.value || todayStr) : todayStr;
+    let end = endEl ? (endEl.value || todayStr) : todayStr;
+    if (start > end) { const t = start; start = end; end = t; if (startEl) startEl.value = start; if (endEl) endEl.value = end; }
+    const all = lastStatsHistory.length ? lastStatsHistory : await getHistoryForStats();
+    const count = countEntriesInDayRange(all, start, end);
+    const hint = doc.getElementById('aus-custom-hint');
+    // 超限时不写入筛选状态：输入框保留用户刚选的值，方便继续缩小范围
+    if (customRangeBlocked(count)) {
+      if (hint) {
+        hint.textContent = `该范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小范围`;
+        hint.style.color = 'var(--ds-red)';
+      }
+      toast('warning', `该日期范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小日期范围`);
+      return;
+    }
+    customStart = start;
+    customEnd = end;
+    if (hint) {
+      hint.textContent = `范围内 ${count} 条记录`;
+      hint.style.color = 'var(--ds-text-2)';
+    }
     updatePickerLabel();
     updateRangeHighlight();
     renderStatsView();
   };
-  if (startEl) startEl.onchange = apply;
-  if (endEl) endEl.onchange = apply;
-  if (applyBtn) applyBtn.onclick = apply;
+  if (startEl) startEl.onchange = () => { void apply(); };
+  if (endEl) endEl.onchange = () => { void apply(); };
+  if (applyBtn) applyBtn.onclick = () => { void apply(); };
 }
 
 function updatePickerLabel() {
@@ -262,9 +301,11 @@ function renderModelPicker(modelsHist?: any[]) {
   }
   // 模型筛选是多选：下拉保持展开，勾选后只就地重画勾选态（含胶囊文案），统计页留到下一帧再画。
   // 重画前记下滚动位置，长模型列表不会在勾选时跳回顶部。
-  const dropdownScrollTop = dropdown.scrollTop;
+  // 收起时 display:none，读 scrollTop 会为了一个马上被覆盖的值强制同步排版；只在展开时保住位置
+  const keepScroll = isDropOpen(dropdown);
+  const dropdownScrollTop = keepScroll ? dropdown.scrollTop : 0;
   dropdown.innerHTML = html;
-  dropdown.scrollTop = dropdownScrollTop;
+  if (keepScroll) dropdown.scrollTop = dropdownScrollTop;
   const allInput = dropdown.querySelector('[data-model-all]') as HTMLInputElement | null;
   if (allInput) {
     allInput.onchange = () => {
@@ -486,6 +527,12 @@ function bindPicker() {
     doc.querySelectorAll('[data-range]').forEach((el: any) => {
       el.onclick = () => {
         const r = el.getAttribute('data-range') as RangeKey;
+        // 「全部」超上限时只提示、不切换：渲染整份历史会把主线程占死
+        if (r === 'all' && lastStatsHistory.length && allRangeBlocked(lastStatsHistory.length)) {
+          paintRangeOptions(lastStatsHistory);
+          toast('warning', `共 ${lastStatsHistory.length} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限，不能选择「全部」`);
+          return;
+        }
         currentRange = r;
         if (r !== 'custom') { customStart=''; customEnd=''; }
         // 标签先就地改字（浮层已消失，标签必须立刻跟上），页面重建推到下一帧
@@ -621,9 +668,10 @@ function renderChartSelectors() {
   yHtml += `<div style="padding:2px 8px 2px;font-size:var(--aus-fs-xs);color:var(--ds-text-3);font-weight:600;">轴标签</div>`;
   yHtml += `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:2px 6px 8px;align-items:center;"><span style="font-size:var(--aus-fs-xs);color:var(--ds-text-3);">左右轴合计 &gt; 2 时默认隐藏叠加</span>${axisOpts.map(a => `<div data-axis-label="${a.v}" style="padding:4px 9px;border-radius:999px;border:1px solid var(--ds-border);font-size:var(--aus-fs-sm);cursor:pointer;${axisSel===a.v?'background:var(--ds-card);font-weight:600;':''}">${a.l}</div>`).join('')}</div>`;
   // 重建下拉内容时保住滚动位置：Y 是多选、不再收起，用户滚到「费用」组勾选后列表不能自己跳回顶部
-  const yScrollTop = yDrop.scrollTop;
+  const keepYScroll = isDropOpen(yDrop);
+  const yScrollTop = keepYScroll ? yDrop.scrollTop : 0;
   yDrop.innerHTML = yHtml;
-  yDrop.scrollTop = yScrollTop;
+  if (keepYScroll) yDrop.scrollTop = yScrollTop;
   yDrop.querySelectorAll('input[data-ykey]').forEach((el: any)=>{
     el.onchange = () => {
       const key = el.getAttribute('data-ykey') as any;
@@ -1017,10 +1065,12 @@ function renderModelSummary(filtered: any[]) {
 }
 
 let cachedAllHistory: any[] | null = null;
+let cachedHistoryKeys: Set<string> | null = null;
 let allHistoryPromise: Promise<any[]> | null = null;
 
 export function invalidateStatsCache() {
   cachedAllHistory = null;
+  cachedHistoryKeys = null;
   lastStatsHistory = [];
 }
 try {
@@ -1028,20 +1078,25 @@ try {
   onDataEvent(DataEvents.UPDATED, invalidateStatsCache);
 } catch {}
 
-async function getHistoryForStats(): Promise<any[]> {
+export async function getHistoryForStats(): Promise<any[]> {
   const s: any = getSelectedSave();
   const hot: any[] = s?.history || [];
   if (cachedAllHistory) {
     const keyOf = historyRecordKey;
-    const seen = new Set(cachedAllHistory.map(keyOf));
+    // 全量历史在未收到数据事件时不会变化：索引只在失效后重建一次。
+    // 热镜像只有最近 200 条，仍逐条合入以兜住宿主/异步载入期间漏通知的新记录。
+    const seen = cachedHistoryKeys || (cachedHistoryKeys = new Set(cachedAllHistory.map(keyOf)));
     const fresh = hot.filter((h: any) => !seen.has(keyOf(h)));
-    if (fresh.length) cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a: any,b: any)=> b.timestamp - a.timestamp);
+    if (fresh.length) {
+      for (const h of fresh) seen.add(keyOf(h));
+      cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a: any,b: any)=> b.timestamp - a.timestamp);
+    }
     return cachedAllHistory;
   }
   if (allHistoryPromise) return allHistoryPromise;
   allHistoryPromise = (async () => {
     try {
-      const all = await repository.getAllHistory();
+      const all = await repository.getAllHistoryLite();
       const result = all || hot;
       cachedAllHistory = result;
       return result;
@@ -1082,6 +1137,23 @@ export async function renderStatsView() {
   if (!s) return;
   const allHistory: any[] = await getHistoryForStats();
   lastStatsHistory = allHistory;
+  // 记录涨过上限后，已保存的「全部」/超大自定义范围不能直接开渲染：
+  // 「全部」超上限回落近 30 天；自定义范围内条数超上限则清空自定义并回落近 30 天。
+  if (currentRange === 'all' && allRangeBlocked(allHistory.length)) {
+    currentRange = DEFAULT_RANGE;
+    toast('warning', `记录已超过 ${STATS_RANGE_ALL_LIMIT} 条，统计页「全部」已停用，已切换为近 30 天`);
+    updatePickerLabel();
+  } else if (currentRange === 'custom' && customStart && customEnd) {
+    const { start, end } = getRangeDates();
+    const customCount = countEntriesInDayRange(allHistory, start, end);
+    if (customRangeBlocked(customCount)) {
+      currentRange = DEFAULT_RANGE;
+      customStart = '';
+      customEnd = '';
+      toast('warning', `自定义范围共 ${customCount} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，已切换为近 30 天`);
+      updatePickerLabel();
+    }
+  }
   const zoomSignature = currentZoomSignature();
   if (zoomSignature !== lastZoomSignature) {
     lastZoomSignature = zoomSignature;
@@ -1120,6 +1192,7 @@ export async function renderStatsView() {
   renderEndpointPicker(allHistory);
   renderCredentialPicker(allHistory);
   renderTypePicker();
+  paintRangeOptions(allHistory);
   renderChartSelectors();
   // 首次加载时统计页为 display:none，跳过图表渲染，等待 switchView 切到统计页时再渲染，避免 0 尺寸报错
   const statsViewEl = doc.querySelector('[data-view="stats"]') as HTMLElement | null;

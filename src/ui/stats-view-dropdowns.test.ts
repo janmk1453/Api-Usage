@@ -36,8 +36,11 @@ describe('统计页下拉：展开状态以 DOM 为准，多选不自动收起',
     expect(block).toContain('el.checked = on;');
     expect(block).toContain('afterNextPaint(() => { void renderStatsView(); });');
     // 连续勾选时列表不能自己跳回顶部
-    expect(src).toContain('const yScrollTop = yDrop.scrollTop;');
-    expect(src).toContain('yDrop.scrollTop = yScrollTop;');
+    expect(src).toContain('const yScrollTop = keepYScroll ? yDrop.scrollTop : 0;');
+    expect(src).toContain('if (keepYScroll) yDrop.scrollTop = yScrollTop;');
+    // 收起时 display:none 读 scrollTop 会白触发一次同步排版，只在展开时读写
+    expect(src).toContain('const keepYScroll = isDropOpen(yDrop);');
+    expect(src).toContain('if (keepYScroll) yDrop.scrollTop = yScrollTop;');
   });
 
   it('统计页模型筛选是多选：勾选后浮层不收起，重画前记住滚动位置', () => {
@@ -49,8 +52,10 @@ describe('统计页下拉：展开状态以 DOM 为准，多选不自动收起',
     expect(block).not.toContain('closeDropdownThenPaint');
     expect(block).toContain('renderModelPicker(lastStatsHistory);');
     expect(block).toContain('afterNextPaint(() => { void renderStatsView(); });');
-    expect(block).toContain('const dropdownScrollTop = dropdown.scrollTop;');
-    expect(block).toContain('dropdown.scrollTop = dropdownScrollTop;');
+    expect(block).toContain('const dropdownScrollTop = keepScroll ? dropdown.scrollTop : 0;');
+    expect(block).toContain('if (keepScroll) dropdown.scrollTop = dropdownScrollTop;');
+    expect(block).toContain('const keepScroll = isDropOpen(dropdown);');
+    expect(block).toContain('if (keepScroll) dropdown.scrollTop = dropdownScrollTop;');
   });
 
   it('单选下拉（展示方式 / 轴标签 / X / 六维筛选）仍保持「点选即关」', () => {

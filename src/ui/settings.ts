@@ -83,7 +83,7 @@ function readHistoryDeleteFilter(doc: Document) {
 }
 
 async function countHistoryDeleteMatches(filter: ReturnType<typeof readHistoryDeleteFilter>): Promise<number> {
-  const all = await repository.getAllHistory();
+  const all = await repository.getAllHistoryLite();
   return (all || []).filter((entry: any) => {
     if (filter.start || filter.end) {
       const day = localDay(entry.timestamp);
@@ -493,19 +493,17 @@ export function renderSettings(doc: Document) {
   (doc.getElementById('aus-debug-date-start') as HTMLInputElement).onchange = (e: any) => { state.settings.debugDateStart = e.target.value; saveHot({ settings: state.settings }); };
   (doc.getElementById('aus-debug-date-end') as HTMLInputElement).onchange = (e: any) => { state.settings.debugDateEnd = e.target.value; saveHot({ settings: state.settings }); };
   (doc.getElementById('aus-debug-batch-count') as HTMLInputElement).onchange = (e: any) => { state.settings.debugBatchCount = parseInt(e.target.value) || 1; saveHot({ settings: state.settings }); };
-  doc.getElementById('aus-btn-debug-batch')!.onclick = () => generateDebugBatch();
+  doc.getElementById('aus-btn-debug-batch')!.onclick = () => { void generateDebugBatch(); };
   try {
     const clearBtn = doc.getElementById('aus-btn-debug-clear') as HTMLButtonElement | null;
     if (clearBtn) clearBtn.onclick = async () => {
       try {
         const { repository } = await import('../data/repository');
-        const { state: st } = await import('../store/index');
-        await repository.replaceAll({ history: (st.history || []).filter((h: any) => (h as any)._debug !== true) } as any);
-        await repository.recalcAll();
-        await repository.rebuildAggregates();
+        // 不能拿 state.history（v2 下只是 200 条镜像）整体 replaceAll，否则会把库里的其余历史一并删掉
+        const removed = await repository.deleteEntriesWhere((entry: any) => entry?._debug === true);
         try { (globalThis as any).ApiUsageStat?.refreshUI?.(); } catch {}
         const el = doc.getElementById('aus-debug-status');
-        if (el) el.textContent = '已清除调试数据';
+        if (el) el.textContent = removed ? `已清除 ${removed} 条调试数据` : '没有可清除的调试数据';
       } catch {}
     };
   } catch {}
@@ -530,7 +528,7 @@ export function renderSettings(doc: Document) {
     saveHot({ settings: state.settings });
     try { import('./panel').then(m => m.applyMobileNavMode()).catch(() => {}); } catch {}
   };
-  // 数字单位缩写：切换后立即重绘所有页面（refreshUI 会重画概览/统计/历史/预测）
+  // 数字单位缩写：切换后刷新当前页；隐藏页下次进入时按新单位重绘
   const tokenUnitToggle = doc.getElementById('aus-token-unit') as HTMLInputElement | null;
   if (tokenUnitToggle) tokenUnitToggle.onchange = (e: any) => {
     (state.settings as any).tokenUnitCompact = !!e.target.checked;

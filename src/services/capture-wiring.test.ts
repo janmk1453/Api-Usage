@@ -13,9 +13,10 @@ import captureSrc from './request-tap/capture.ts?raw';
 describe('采集包装：单实例 + 旧代退役', () => {
   it('只有当前在岗的一代解析响应，旧代一律直通', () => {
     expect(interceptionSrc).toContain('let activeCapture: any = null;');
-    expect(interceptionSrc).toContain('if (activeCapture !== patched) {');
+    // 在岗判定按窗口查（activeCaptureOf）：主窗与 iframe 共用一个全局变量会互相判退役
+    expect(interceptionSrc).toContain('if (activeCaptureOf(p) !== patched) {');
     expect(interceptionSrc).toContain('return rawFetch.apply(p, args);');
-    expect(interceptionSrc).toContain('activateCapture(patched);');
+    expect(interceptionSrc).toContain('activateCapture(patched, p);');
     // 上岗动作集中在 activateCapture：旧代标记退役 + 新代标记在岗 + 退避复位
     expect(interceptionSrc).toContain('activeCapture = fn;');
   });
@@ -152,7 +153,7 @@ describe('探针包装：按代际令牌判退役', () => {
 describe('采集守卫：只认链上在岗代，不认标记布尔', () => {
   it('在岗判定必须顺着链摸到 activeCapture 本体', () => {
     expect(interceptionSrc).toContain("import { fetchChainHas, fetchChainKind, describeFetchChain } from './fetch-chain';");
-    expect(interceptionSrc).toContain('return fetchChainHas(top, activeCapture);');
+    expect(interceptionSrc).toContain('return fetchChainHas(top, activeCaptureOf(p));');
     // 老判据必须彻底消失，否则守卫会再次静默早退
     expect(interceptionSrc).not.toContain('function isAusFetchPatch(');
     expect(interceptionSrc).not.toContain('if (isAusFetchPatch(p.fetch))');
@@ -180,5 +181,51 @@ describe('采集守卫：只认链上在岗代，不认标记布尔', () => {
     expect(interceptionSrc).toContain('let restoreTarget: any = null;');
     expect(interceptionSrc).toContain('restoreTarget = prevFetchFn;');
     expect(interceptionSrc).toContain('if (p && (p.fetch as any)?.__ausCaptureLayer === true && restoreTarget) {');
+  });
+});
+
+/**
+ * 采集不再依赖「抢顶层」（2026-12 真机事故）。
+ *
+ * 现象：3 轮对话、跨 2 次页面重载，0 条 fetch-start，历史 0 条；探针却把 3 条请求全记下了。
+ * 根因：宿主在页面重载后会再 patch 一次 fetch，把我们的包装挤到内层；而它站在门口时
+ * /api/backends/chat-completions/generate 由它自己的 router 内部应答，根本不会调 delegate。
+ * 守卫 4s 一轮、用户点 swipe 到请求发出只有 1.3s，必然错过。
+ * 修法不是把守卫调快，而是让宿主每次重绑都被接住，并在发送意图上立刻补挂。
+ */
+describe('采集：赋值陷阱 + 请求前自愈 + 多窗口', () => {
+  it('宿主每次重绑 fetch 都被赋值陷阱接住，且不会自我递归', () => {
+    expect(interceptionSrc).toContain('function installFetchTrap(');
+    expect(interceptionSrc).toContain("Object.defineProperty(p, 'fetch', {");
+    // 自己装的采集层直接放行，否则安装动作会把自己再包一层
+    expect(interceptionSrc).toContain("if ((next as any).__ausCaptureLayer === true) return;");
+    expect(interceptionSrc).toContain('if (trapBusy) return;');
+    expect(interceptionSrc).toContain('try { installFetchTrap(mainCaptureWindow()); } catch {}');
+  });
+
+  it('守卫压到 1 秒内，并在发送意图上立即补挂', () => {
+    expect(interceptionSrc).toContain('const FETCH_GUARD_MS = 800;');
+    expect(interceptionSrc).toContain('es.on(et.GENERATION_STARTED, ensureKickHandler)');
+    expect(interceptionSrc).toContain('es.on(et.MESSAGE_SENT, ensureKickHandler)');
+    expect(interceptionSrc).toContain("doc.addEventListener('pointerdown', onSendIntent, true)");
+  });
+
+  it('主窗与同源 iframe 都装，且按窗口记在岗代', () => {
+    expect(interceptionSrc).toContain('function captureTargets(): any[] {');
+    expect(interceptionSrc).toContain("doc.querySelectorAll('iframe')");
+    expect(interceptionSrc).toContain('const activeCaptureByWin = new WeakMap<any, any>();');
+    expect(interceptionSrc).toContain('const restoreTargetByWin = new WeakMap<any, any>();');
+  });
+
+  it('无主轮次用聊天正文兜底，而不是直接丢成 event-drop', () => {
+    expect(interceptionSrc).toContain('function latestAssistantText(');
+    expect(interceptionSrc).toContain('const orphanOutput = orphan ? latestAssistantText() : ' + "''" + ';');
+    expect(interceptionSrc).toContain('if (key === lastOrphanKey && Date.now() - lastOrphanAt < ORPHAN_DEDUPE_MS) return;');
+  });
+
+  it('诊断包能自证采集状态', () => {
+    expect(interceptionSrc).toContain('guardTicks: 0,');
+    expect(interceptionSrc).toContain('trap: false,');
+    expect(interceptionSrc).toContain('windows: (() => { try { return captureTargets().length; } catch { return 0; } })(),');
   });
 });

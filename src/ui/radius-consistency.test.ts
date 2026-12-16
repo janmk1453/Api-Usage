@@ -44,8 +44,8 @@ describe('历史记录列表卡：与页面级卡片同一圆角', () => {
   });
 });
 
-describe('旧 / 新 / 详情：与按钮族同一胶囊圆角', () => {
-  for (const cls of ['aus-compare-old', 'aus-compare-new', 'aus-detail-toggle']) {
+describe('对比 / 详情：与按钮族同一胶囊圆角', () => {
+  for (const cls of ['aus-compare-open', 'aus-detail-toggle']) {
     it(cls + ' 用 --ds-radius-pill，且不是 6px 直角', () => {
       const style = buttonStyle(cls);
       expect(style).toContain('border-radius:var(--ds-radius-pill)');
@@ -54,13 +54,13 @@ describe('旧 / 新 / 详情：与按钮族同一胶囊圆角', () => {
   }
 
   it('胶囊不会被压成圆点：内距左右大于上下', () => {
-    for (const cls of ['aus-compare-old', 'aus-compare-new', 'aus-detail-toggle']) {
+    for (const cls of ['aus-compare-open', 'aus-detail-toggle']) {
       expect(buttonStyle(cls)).toContain('padding:4px 10px');
     }
   });
 
   it('触屏收紧段只压高度与内距，不把圆角写回去', () => {
-    const idx = cssSrc.indexOf('#aus-history .aus-compare-old,');
+    const idx = cssSrc.indexOf('#aus-history .aus-compare-open,');
     expect(idx).toBeGreaterThan(-1);
     const seg = cssSrc.slice(idx, idx + 400);
     expect(seg).toContain('height: 26px !important');

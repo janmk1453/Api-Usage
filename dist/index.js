@@ -1,21 +1,19 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { i as state$2, n as getHistoryForDisplay, r as getSelectedSave, s as mobileDeviceHint, t as getCurrentChatIdForStore } from "./store-NBl_hgTZ.js";
-import { s as MAX_HISTORY, t as DEFAULT_CONTEXT_LIMIT } from "./pricing-Bc-qEvy8.js";
+import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHint, i as formatMoney, l as getSelectedSave, o as getWalletExchangeRate, s as getCurrentChatIdForStore, t as cnyToDisplay$1, u as state$2 } from "./currency-DshRS2Oj.js";
+import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { s as getDetail } from "./detail-store-CqNNEAWB.js";
-import { a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, S as findWalletModel, T as walletPendingModelCount, _ as pricingSourceLabel, c as sanitizeHistoryTiming, d as calcSavings, f as getPricing, g as normalizeModel, h as isWalletPeakHour, i as saveWalletApiKey, k as DEEPSEEK_WALLET_ID, l as isTruncatedOf, m as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, v as cloneWallet, w as walletBalanceToCny, x as findWalletForHistory, y as defaultContextLimitForModel } from "./repository-BPKAVZ6t.js";
+import { s as getDetail } from "./detail-store-BHnwe589.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-bETRTRse.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
-import { a as getDisplayCurrency, i as formatMoney, o as getWalletExchangeRate, t as cnyToDisplay$1 } from "./currency-WNr8ECMS.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-VbTx4Fp5.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-0r4x_iH0.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-CXUgshea.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance--j28Bbxs.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-NicYaFz3.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DW2am1OM.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-M4lJ9IBm.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-Cg4_KvBU.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BPJEDXOB.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DbmVNgtS.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BquwnXD5.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -60,7 +58,7 @@ async function exportHistory() {
 		path: "",
 		proxy: ""
 	};
-	const _appVer = "3.2.5";
+	const _appVer = "3.2.6";
 	let fullHist = [];
 	try {
 		fullHist = await repository.getAllHistory();
@@ -288,229 +286,814 @@ function triggerImport() {
 	inputEl.click();
 }
 //#endregion
-//#region src/ui/rate-text.ts
-/** 有效速率（>0 的整数），没有则 0 */
-function rateValueOf(entry) {
-	const value = Number(entry?.tokenRate);
-	if (!Number.isFinite(value) || value <= 0) return 0;
-	return Math.round(value);
+//#region src/data/request-compare.ts
+/** 参数表里不当作参数展示的字段（消息本体；条数单列成 messages_length 由调用方决定） */
+var MESSAGE_KEYS = /* @__PURE__ */ new Set(["messages"]);
+/** LCS 单元格预算：超过就退化成顺序对齐，宁可粗一点也不能卡住主线程 */
+var MAX_LCS_CELLS = 4e5;
+/** 行级 LCS 的额外上限：单条消息动辄上百行，超过就整段删 / 加 */
+var MAX_LINE_CELLS = 2e5;
+/** 最长公共子序列对齐：相同项保留，其余按「先删后加」输出；超预算返回 null */
+function alignByLcs(before, after, sameOf, maxCells) {
+	const n = before.length;
+	const m = after.length;
+	if (n === 0) return after.map((item) => ({
+		op: "added",
+		after: item
+	}));
+	if (m === 0) return before.map((item) => ({
+		op: "removed",
+		before: item
+	}));
+	if (n * m > maxCells) return null;
+	const width = m + 1;
+	const table = new Uint32Array((n + 1) * width);
+	for (let i = n - 1; i >= 0; i -= 1) {
+		const row = i * width;
+		const next = row + width;
+		for (let j = m - 1; j >= 0; j -= 1) table[row + j] = sameOf(before[i], after[j]) ? table[next + j + 1] + 1 : Math.max(table[next + j], table[row + j + 1]);
+	}
+	const steps = [];
+	let i = 0;
+	let j = 0;
+	while (i < n && j < m) if (sameOf(before[i], after[j]) && table[i * width + j] === table[(i + 1) * width + j + 1] + 1) {
+		steps.push({
+			op: "same",
+			before: before[i],
+			after: after[j]
+		});
+		i += 1;
+		j += 1;
+	} else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) {
+		steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		i += 1;
+	} else {
+		steps.push({
+			op: "added",
+			after: after[j]
+		});
+		j += 1;
+	}
+	while (i < n) {
+		steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		i += 1;
+	}
+	while (j < m) {
+		steps.push({
+			op: "added",
+			after: after[j]
+		});
+		j += 1;
+	}
+	return steps;
 }
-/** 这个速率是不是估算出来的 */
-function isEstimatedRate(entry) {
-	if (!rateValueOf(entry)) return false;
-	return entry?.rateEstimated === "prefill" || entry?.rateEstimated === "duration";
+/** content 可能是字符串，也可能是 [{type:'text'}, {type:'image_url'}] 这类分段数组 */
+function messageTextOf(content) {
+	if (typeof content === "string") return content;
+	if (content === null || content === void 0) return "";
+	if (Array.isArray(content)) return content.map((part) => {
+		if (typeof part === "string") return part;
+		if (!part || typeof part !== "object") return String(part ?? "");
+		const item = part;
+		if (typeof item.text === "string") return item.text;
+		if (typeof item.content === "string") return item.content;
+		if (typeof item.type === "string") {
+			if (item.type === "image_url" || item.type === "image") return "[图片]";
+			return "[" + item.type + "]";
+		}
+		return safeStringify(item);
+	}).filter(Boolean).join("\n");
+	if (typeof content === "object") return safeStringify(content);
+	return String(content);
+}
+function safeStringify(value) {
+	try {
+		return JSON.stringify(value);
+	} catch {
+		return String(value);
+	}
+}
+function toCompareMessage(message) {
+	return {
+		role: typeof message?.role === "string" ? message.role : "",
+		text: messageTextOf(message?.content)
+	};
+}
+function paramsOf(payload) {
+	const params = [];
+	for (const key of Object.keys(payload)) {
+		if (MESSAGE_KEYS.has(key)) continue;
+		params.push({
+			key,
+			value: payload[key]
+		});
+	}
+	return params;
+}
+/** 解析一段请求体 JSON（归档原文 / fullRequest 都走这里）；不是对象就返回 null */
+function parseRequestPayload(text) {
+	const raw = typeof text === "string" ? text.trim() : "";
+	if (!raw) return null;
+	let parsed = null;
+	try {
+		parsed = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+	const list = Array.isArray(parsed.messages) ? parsed.messages : [];
+	const count = list.length;
+	return {
+		params: paramsOf(parsed),
+		messages: list.map(toCompareMessage),
+		messageCount: count,
+		source: "body",
+		clipped: false
+	};
 }
 /**
-* 速率的展示文本。
-* @param fallback 没有速率时显示什么（列表用「未测速」，详情非流式用「非流式」）
+* 从一条历史记录取出可用于对比的请求数据：归档请求体 > 热区 fullRequest > messages 摘要。
+* body 是调用方已经读到的归档原文（没有就传 null / undefined）。
 */
-function rateText(entry, fallback = "未测速") {
-	const value = rateValueOf(entry);
-	if (!value) return fallback;
-	return isEstimatedRate(entry) ? "≈" + value + " t/s" : value + " t/s";
-}
-/** 速率的悬浮说明：空字符串表示不需要 title */
-function rateTitle(entry) {
-	if (!rateValueOf(entry)) {
-		if (entry?.streamed === false) return "非流式请求没有可测的首字时间，若连耗时都缺失就无法估算";
-		return "本轮没有测到输出速率";
+function payloadFromEntry(entry, body) {
+	const fromBody = parseRequestPayload(body);
+	if (fromBody) return fromBody;
+	const full = entry?.fullRequest;
+	if (full && typeof full === "object" && !Array.isArray(full)) {
+		const params = [];
+		for (const key of Object.keys(full)) {
+			if (MESSAGE_KEYS.has(key)) continue;
+			params.push({
+				key,
+				value: full[key]
+			});
+		}
+		const list = Array.isArray(full.messages) ? full.messages : [];
+		const declared = Number(full.messages_length ?? full.messages);
+		const count = Number.isFinite(declared) && declared > 0 ? Math.max(declared, list.length) : list.length;
+		return {
+			params,
+			messages: list.map(toCompareMessage),
+			messageCount: count,
+			source: "summary",
+			clipped: true
+		};
 	}
-	if (!isEstimatedRate(entry)) return "实测速率：输出 Token ÷ 生成窗口（总耗时 − 首字延迟）";
-	if (entry?.rateEstimated === "prefill") return "估算速率（旧版本口径）：已按同模型典型首字延迟扣除输入处理时间后计算";
-	return "估算速率：输出 Token（含思维链）÷（总耗时 − 首字延迟）；拿不到可信首字时按总耗时计算，分母含排队与输入处理，只能当下限";
+	const messages = Array.isArray(entry?.messages) ? entry.messages : [];
+	if (messages.length) return {
+		params: [],
+		messages: messages.map(toCompareMessage),
+		messageCount: messages.length,
+		source: "summary",
+		clipped: true
+	};
+	return null;
 }
-/** 历史详情里的小标签文本（估算时返回「估算」，否则空串） */
-function rateBadgeText(entry) {
-	return isEstimatedRate(entry) ? "估算" : "";
+/** 两条消息是不是「同一段被改过」：同角色 + 共享足够多的行或首尾 */
+function messagesRelated(before, after) {
+	if (before.role !== after.role) return false;
+	if (before.text === after.text) return true;
+	const a = before.text;
+	const b = after.text;
+	if (!a || !b) return false;
+	const known = new Set(b.split("\n"));
+	let kept = 0;
+	for (const line of a.split("\n")) if (known.has(line)) kept += line.length;
+	if (kept * 2 >= Math.min(a.length, b.length)) return true;
+	const shortest = Math.min(a.length, b.length);
+	let head = 0;
+	while (head < shortest && a.charCodeAt(head) === b.charCodeAt(head)) head += 1;
+	let tail = 0;
+	while (tail < shortest - head && a.charCodeAt(a.length - 1 - tail) === b.charCodeAt(b.length - 1 - tail)) tail += 1;
+	return (head + tail) * 2 >= Math.min(a.length, b.length);
 }
-var STEPS = [
-	{
-		base: 1e3,
-		suffix: "K"
-	},
-	{
-		base: 1e6,
-		suffix: "M"
-	},
-	{
-		base: 1e9,
-		suffix: "B"
+function firstContentLine(text, limit = 140) {
+	const lines = String(text || "").split("\n");
+	for (const line of lines) {
+		const trimmed = line.trim();
+		if (trimmed) return trimmed.length > limit ? trimmed.slice(0, limit) + "…" : trimmed;
 	}
-];
-function toNumber(value) {
-	const n = Number(value);
-	return Number.isFinite(n) ? n : 0;
+	return "";
 }
-/** 完整千分位：999 → 999，1234567 → 1,234,567 */
-function formatTokenFull(value) {
-	return Math.round(toNumber(value)).toLocaleString("zh-CN");
-}
-function roundCompact(scaled) {
-	return scaled >= 100 ? Math.round(scaled) : Number(scaled.toFixed(1));
-}
-/** 强制缩写：一万以下原样千分位，一万起 K / M / B */
-function formatTokenCompact(value) {
-	const n = toNumber(value);
-	const abs = Math.abs(n);
-	if (abs < 1e4) return formatTokenFull(n);
-	const sign = n < 0 ? "-" : "";
-	let index = 0;
-	for (let i = 0; i < STEPS.length; i += 1) if (abs >= STEPS[i].base) index = i;
-	let rounded = roundCompact(abs / STEPS[index].base);
-	while (index < STEPS.length - 1 && rounded >= 1e3) {
-		index += 1;
-		rounded = roundCompact(abs / STEPS[index].base);
+/** 逐行差异：先剥掉公共首尾，剩下的再做 LCS；超预算就整段删 / 加 */
+function diffLines(before, after) {
+	const a = before === "" ? [] : before.split("\n");
+	const b = after === "" ? [] : after.split("\n");
+	let head = 0;
+	while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
+	let tail = 0;
+	while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail += 1;
+	const midA = a.slice(head, a.length - tail);
+	const midB = b.slice(head, b.length - tail);
+	const aligned = alignByLcs(midA, midB, (x, y) => x === y, MAX_LINE_CELLS);
+	const steps = [];
+	for (const line of a.slice(0, head)) steps.push({
+		op: "same",
+		text: line
+	});
+	if (aligned) for (const step of aligned) if (step.op === "same") steps.push({
+		op: "same",
+		text: step.after
+	});
+	else if (step.op === "removed") steps.push({
+		op: "removed",
+		text: step.before
+	});
+	else steps.push({
+		op: "added",
+		text: step.after
+	});
+	else {
+		for (const line of midA) steps.push({
+			op: "removed",
+			text: line
+		});
+		for (const line of midB) steps.push({
+			op: "added",
+			text: line
+		});
 	}
-	return sign + String(rounded) + STEPS[index].suffix;
+	for (const line of a.slice(a.length - tail)) steps.push({
+		op: "same",
+		text: line
+	});
+	return steps;
 }
-/** 开关感知：unit 为 compact 时缩写，否则完整千分位 */
-function formatToken(value, unit = "full") {
-	return unit === "compact" ? formatTokenCompact(value) : formatTokenFull(value);
+function countLines(lines, op) {
+	let total = 0;
+	for (const line of lines) if (line.op === op) total += 1;
+	return total;
 }
-/** 从设置里取当前口径；字段缺失 / 非布尔一律按完整数字（老用户升级后行为不变） */
-function tokenUnitOf(settings) {
-	return settings && settings.tokenUnitCompact === true ? "compact" : "full";
+function sameValue(before, after) {
+	if (before === after) return true;
+	return safeStringify(before) === safeStringify(after);
+}
+/** 参数差异：当前请求有的一律列出，基准独有且已消失的追加在后面 */
+function compareParams(before, after) {
+	const was = new Map(before.map((item) => [item.key, item.value]));
+	const now = new Set(after.map((item) => item.key));
+	const diffs = after.map(({ key, value }) => {
+		if (!was.has(key)) return {
+			key,
+			after: value,
+			status: "added"
+		};
+		const old = was.get(key);
+		return sameValue(old, value) ? {
+			key,
+			before: old,
+			after: value,
+			status: "same"
+		} : {
+			key,
+			before: old,
+			after: value,
+			status: "changed"
+		};
+	});
+	for (const { key, value } of before) if (!now.has(key)) diffs.push({
+		key,
+		before: value,
+		status: "removed"
+	});
+	return diffs;
+}
+function segmentOf(status, before, after, index, lines = []) {
+	const latest = after ?? before;
+	return {
+		id: "seg-" + index + "-" + status,
+		role: latest?.role || "",
+		status,
+		lead: firstContentLine(lines.length ? changedLead(lines) : latest?.text || ""),
+		before,
+		after,
+		lines,
+		addedLines: countLines(lines, "added"),
+		removedLines: countLines(lines, "removed"),
+		beforeChars: before?.text.length ?? 0,
+		afterChars: after?.text.length ?? 0
+	};
+}
+/** 改动段的摘要取第一处新增行的文字，没有新增就取第一条删除行 */
+function changedLead(lines) {
+	for (let start = 0; start < lines.length; start += 1) {
+		if (lines[start].op === "same") continue;
+		let end = start;
+		while (end < lines.length && lines[end].op !== "same") end += 1;
+		for (const line of lines.slice(start, end)) if (line.op === "added" && line.text.trim()) return line.text;
+		for (const line of lines.slice(start, end)) if (line.op === "removed" && line.text.trim()) return line.text;
+		start = end;
+	}
+	return lines.find((line) => line.op !== "same")?.text || "";
 }
 /**
-* title 属性用的完整值：缩写态下让鼠标悬停仍能看到精确数字（缩写不可用于对账）。
-* 完整态不需要 title 时返回空串，调用方据此决定是否写属性。
+* 消息段对齐：整段相同直接保留；同一角色且内容相关的一删一加合并为「改动」，
+* 其余按新增 / 删除列出。顺序沿用「先列出被删掉的，再按当前顺序列出改动与新增」。
 */
-function tokenTitle(value, unit) {
-	return unit === "compact" ? formatTokenFull(value) : "";
+function alignMessages(before, after) {
+	const sameOf = (a, b) => a.role === b.role && a.text === b.text;
+	let steps = alignByLcs(before, after, sameOf, MAX_LCS_CELLS);
+	if (!steps) {
+		steps = [];
+		const shared = Math.min(before.length, after.length);
+		for (let i = 0; i < shared; i += 1) if (sameOf(before[i], after[i])) steps.push({
+			op: "same",
+			before: before[i],
+			after: after[i]
+		});
+		else if (before[i].role === after[i].role) steps.push({
+			op: "removed",
+			before: before[i]
+		}, {
+			op: "added",
+			after: after[i]
+		});
+		else steps.push({
+			op: "removed",
+			before: before[i]
+		}, {
+			op: "added",
+			after: after[i]
+		});
+		for (let i = shared; i < before.length; i += 1) steps.push({
+			op: "removed",
+			before: before[i]
+		});
+		for (let i = shared; i < after.length; i += 1) steps.push({
+			op: "added",
+			after: after[i]
+		});
+	}
+	const segments = [];
+	let removed = [];
+	let added = [];
+	const flush = () => {
+		if (!removed.length && !added.length) return;
+		const pairs = /* @__PURE__ */ new Map();
+		const usedRemoved = /* @__PURE__ */ new Set();
+		added.forEach((message, index) => {
+			const at = removed.findIndex((candidate, i) => !usedRemoved.has(i) && messagesRelated(candidate, message));
+			if (at < 0) return;
+			usedRemoved.add(at);
+			pairs.set(index, at);
+		});
+		removed.forEach((message, index) => {
+			if (!usedRemoved.has(index)) segments.push(segmentOf("removed", message, null, segments.length));
+		});
+		added.forEach((message, index) => {
+			const at = pairs.get(index);
+			if (at === void 0) {
+				segments.push(segmentOf("added", null, message, segments.length));
+				return;
+			}
+			const paired = removed[at];
+			const lines = diffLines(paired.text, message.text);
+			segments.push(segmentOf("changed", paired, message, segments.length, lines));
+		});
+		removed = [];
+		added = [];
+	};
+	for (const step of steps) if (step.op === "same") {
+		flush();
+		segments.push(segmentOf("same", step.before, step.after, segments.length));
+	} else if (step.op === "removed") removed.push(step.before);
+	else added.push(step.after);
+	flush();
+	return segments;
+}
+/** 缓存断点：从头开始连续相同的消息条数与字符数，以及第一条不一致的消息 */
+function cacheBreakOf(segments) {
+	let sameMessages = 0;
+	let sameChars = 0;
+	for (const segment of segments) {
+		if (segment.status !== "same") break;
+		sameMessages += 1;
+		sameChars += segment.afterChars;
+	}
+	const diverge = segments[sameMessages];
+	return {
+		sameMessages,
+		sameChars,
+		divergeAt: sameMessages + (diverge ? 1 : 0),
+		divergeRole: diverge?.role || ""
+	};
+}
+function compareRequests(before, after) {
+	const segments = alignMessages(before.messages, after.messages);
+	const counts = {
+		added: 0,
+		removed: 0,
+		changed: 0,
+		same: 0
+	};
+	for (const segment of segments) counts[segment.status] += 1;
+	return {
+		params: compareParams(before.params, after.params),
+		segments,
+		counts,
+		cache: cacheBreakOf(segments),
+		beforeSource: before.source,
+		afterSource: after.source,
+		beforeClipped: before.clipped,
+		afterClipped: after.clipped,
+		beforeCount: before.messageCount,
+		afterCount: after.messageCount
+	};
 }
 //#endregion
 //#region src/ui/compare.ts
-var selOld = null;
-var selNew = null;
+/**
+* 历史详情「对比」Tab：把当前请求与选定的基准请求逐段比一遍。
+*
+* 旧实现是历史页顶部一张「缓存断点」卡片 + 每张记录卡两枚「旧 / 新」按钮：选完两条才在
+* 卡片里比，页面一滚就看不见基准选的是谁。现在改成详情抽屉的第五个 Tab，基准就在 Tab 里
+* 选，结果紧贴记录本身，交互与 TauriTavern 的请求查看器一致。
+*
+* 数据来源：归档请求体（最近 5 条）> 热区 fullRequest 摘要 > 热区 messages 截断摘要。
+* 摘要一定不是全量，界面上必须如实标注，不能让用户把它当成原文差异。
+*/
+/** 基准候选上限：再多也没人往下翻，读全量投影反而拖慢打开详情 */
+var MAX_BASE_OPTIONS = 30;
+var slotStates = /* @__PURE__ */ new WeakMap();
+var bound$1 = false;
 function getDoc$14() {
-	return window.parent?.document ?? document;
+	try {
+		return window.parent?.document ?? document;
+	} catch {
+		return document;
+	}
 }
-function diffMessages(oldMsgs, newMsgs) {
-	const toText = (m) => `${m.role || ""}: ${typeof m.content === "string" ? m.content : JSON.stringify(m.content)}`;
-	const a = (oldMsgs || []).map(toText).join("\n");
-	const b = (newMsgs || []).map(toText).join("\n");
+/** 带秒的时钟文案：对比要看的是「上一轮」而不是「今天哪一小时」 */
+function clockText(ts) {
+	const d = new Date(ts);
+	if (!isFinite(d.getTime())) return "—";
+	const p = (n) => n < 10 ? "0" + n : String(n);
+	return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+function noteEl(doc, text, cls) {
+	const el = doc.createElement("div");
+	el.className = "aus-cmp-note " + cls;
+	el.textContent = text;
+	return el;
+}
+/** 参数值的一行摘要：对象 / 数组压平，过长的截断 */
+function shortValue(value) {
+	if (value === null) return "null";
+	if (value === void 0) return "—";
+	let text = "";
+	if (typeof value === "string") text = value;
+	else try {
+		text = JSON.stringify(value) ?? String(value);
+	} catch {
+		text = String(value);
+	}
+	const flat = text.replace(/\s+/g, " ").trim();
+	return flat.length > 80 ? flat.slice(0, 80) + "…" : flat;
+}
+async function loadOptions(ts) {
+	const out = [];
+	try {
+		const rows = await repository.getAllHistoryLite();
+		for (const row of rows) {
+			const rowTs = Number(row?.timestamp || 0);
+			if (!rowTs || String(rowTs) === ts) continue;
+			out.push({
+				ts: String(rowTs),
+				time: clockText(rowTs),
+				model: String(row?.model || "")
+			});
+		}
+	} catch {}
+	out.sort((a, b) => Number(b.ts) - Number(a.ts));
+	return out.slice(0, MAX_BASE_OPTIONS);
+}
+/** 默认基准：时间上紧邻的上一轮；当前是最早一条时退而取之后最近的一轮 */
+function defaultBaseTs(options, curTs) {
+	const earlier = options.filter((o) => Number(o.ts) < curTs);
+	if (earlier.length) return earlier[0].ts;
+	const later = options.filter((o) => Number(o.ts) > curTs);
+	if (later.length) return later[later.length - 1].ts;
+	return options.length ? options[0].ts : "";
+}
+/** 读一条记录的请求内容：优先归档原文，其次摘要；结果按 ts 缓存在槽状态里 */
+async function loadPayload(state, ts) {
+	if (state.payloads.has(ts)) return state.payloads.get(ts) ?? null;
+	let payload = null;
+	try {
+		const entry = ts === state.ts ? state.entry : await repository.getHistoryEntry(ts);
+		if (entry) {
+			let body = null;
+			const key = entry.detailKey ? String(entry.detailKey) : "";
+			if (key) try {
+				body = (await getDetail(key))?.request?.body ?? null;
+			} catch {}
+			payload = payloadFromEntry(entry, body);
+		}
+	} catch {}
+	state.payloads.set(ts, payload);
+	return payload;
+}
+function chipsHTML(result) {
+	const counts = result.counts;
+	const items = [];
+	if (counts.added) items.push("<span class=\"aus-cmp-chip is-added\">+" + counts.added + " 新增</span>");
+	if (counts.removed) items.push("<span class=\"aus-cmp-chip is-removed\">−" + counts.removed + " 删除</span>");
+	if (counts.changed) items.push("<span class=\"aus-cmp-chip is-changed\">~" + counts.changed + " 改动</span>");
+	items.push("<span class=\"aus-cmp-chip is-same\">" + counts.same + " 段相同</span>");
+	return items.join("");
+}
+function breakInfo(result) {
+	const cache = result.cache;
+	const total = result.afterCount;
+	if (!total) return {
+		text: "当前请求没有消息内容，算不出缓存断点。",
+		tone: "warn"
+	};
+	if (cache.sameMessages >= total) return {
+		text: "与基准完全一致：" + total + " 段、" + cache.sameChars.toLocaleString() + " 字可全部复用缓存。",
+		tone: "ok"
+	};
+	if (cache.sameMessages === 0) return {
+		text: "第一段就不相同，这次请求用不上基准的缓存。",
+		tone: "warn"
+	};
+	const role = cache.divergeRole || "消息";
+	return {
+		text: "前 " + cache.sameMessages + " 段（" + cache.sameChars.toLocaleString() + " 字）命中缓存，第 " + cache.divergeAt + " 段（" + role + "）开始发散。",
+		tone: "warn"
+	};
+}
+function sourceNotes(before, after) {
+	const out = [];
+	if (after.source === "summary") out.push("当前记录没有归档请求体，消息取自热区摘要（最近 10 条、每条最多 600 字），差异可能不完整。");
+	if (before.source === "summary") out.push("基准记录没有归档请求体，消息取自热区摘要。");
+	if (after.messageCount > after.messages.length) out.push("当前请求声明 " + after.messageCount + " 条消息，摘要只留下 " + after.messages.length + " 条。");
+	if (!out.length) return "";
+	return "<div class=\"aus-cmp-note is-source\">" + out.map((t) => "<div>" + esc$3(t) + "</div>").join("") + "</div>";
+}
+function barHTML$1(state, options) {
+	const base = options.find((o) => o.ts === state.baseTs) || null;
+	const opts = options.map((o) => [
+		"<button type=\"button\" class=\"aus-cmp-opt" + (o.ts === state.baseTs ? " is-active" : "") + "\" data-cmp-base=\"" + esc$3(o.ts) + "\" role=\"option\">",
+		"<span class=\"aus-cmp-opt-mark\">" + (o.ts === state.baseTs ? "✓" : "") + "</span>",
+		"<span class=\"aus-cmp-opt-time\">" + esc$3(o.time) + "</span>",
+		"<span class=\"aus-cmp-opt-model\">" + esc$3(o.model || "未记录模型") + "</span>",
+		"</button>"
+	].join("")).join("");
+	return [
+		"<div class=\"aus-cmp-bar\">",
+		"<span class=\"aus-cmp-bar-label\">对比基准</span>",
+		"<div class=\"aus-cmp-base\">",
+		"<button type=\"button\" class=\"aus-cmp-base-btn\" data-cmp-base-btn=\"1\" aria-haspopup=\"listbox\" aria-expanded=\"false\">",
+		"<span class=\"aus-cmp-base-time\">" + esc$3(base ? base.time : "选择基准") + "</span>",
+		"<span class=\"aus-cmp-base-model\">" + esc$3(base?.model || "") + "</span>",
+		icon("chevron-down", 14),
+		"</button>",
+		"<div class=\"aus-cmp-base-drop\" data-cmp-base-drop=\"1\" role=\"listbox\" style=\"display:none;\">" + opts + "</div>",
+		"</div>",
+		"</div>"
+	].join("");
+}
+function paramTableHTML(diffs) {
+	if (!diffs.length) return "<div class=\"aus-cmp-empty\">两次请求都没有可比参数。</div>";
+	return [
+		"<div class=\"aus-cmp-table-wrap\">",
+		"<table class=\"aus-cmp-table\">",
+		"<thead><tr><th>参数</th><th>基准</th><th>当前</th></tr></thead>",
+		"<tbody>" + diffs.map((p) => [
+			"<tr class=\"aus-cmp-param is-" + p.status + "\">",
+			"<td class=\"aus-cmp-param-key\">" + esc$3(p.key) + "</td>",
+			"<td class=\"aus-cmp-param-old\">" + esc$3(p.status === "added" ? "—" : shortValue(p.before)) + "</td>",
+			"<td class=\"aus-cmp-param-new\">" + esc$3(p.status === "removed" ? "—" : shortValue(p.after)) + "</td>",
+			"</tr>"
+		].join("")).join("") + "</tbody>",
+		"</table>",
+		"</div>"
+	].join("");
+}
+function sameRowHTML(seg, hit) {
+	return [
+		"<div class=\"aus-cmp-seg is-same" + (hit ? " is-hit" : "") + "\">",
+		"<span class=\"aus-cmp-mark\">·</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-chars\">" + seg.afterChars.toLocaleString() + " 字</span>",
+		"</div>"
+	].join("");
+}
+function sameFoldHTML(group, chars, hit) {
+	const body = group.map((seg) => sameRowHTML(seg, hit)).join("");
+	return [
+		"<details class=\"aus-cmp-fold" + (hit ? " is-hit" : "") + "\">",
+		"<summary class=\"aus-cmp-fold-sum\">",
+		"<span class=\"aus-cmp-fold-title\">" + group.length + " 段相同</span>",
+		"<span class=\"aus-cmp-fold-note\">" + chars.toLocaleString() + " 字" + (hit ? " · 命中缓存" : "") + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-fold-body\">" + body + "</div>",
+		"</details>"
+	].join("");
+}
+function diffLinesHTML(seg) {
+	return "<div class=\"aus-cmp-lines\">" + seg.lines.map((line) => {
+		const mark = line.op === "added" ? "+" : line.op === "removed" ? "−" : "";
+		const text = line.text === "" ? "&nbsp;" : esc$3(line.text);
+		return [
+			"<div class=\"aus-cmp-line is-" + line.op + "\">",
+			"<span class=\"aus-cmp-mark\">" + mark + "</span>",
+			"<span class=\"aus-cmp-code\">" + text + "</span>",
+			"</div>"
+		].join("");
+	}).join("") + "</div>";
+}
+function changedSegHTML(seg) {
+	const delta = (seg.addedLines ? "+" + seg.addedLines : "") + (seg.removedLines ? " −" + seg.removedLines : "");
+	return [
+		"<details class=\"aus-cmp-seg is-changed\">",
+		"<summary class=\"aus-cmp-seg-sum\">",
+		"<span class=\"aus-cmp-mark\">~</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-delta\">" + delta.trim() + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-seg-body\">" + diffLinesHTML(seg) + "</div>",
+		"</details>"
+	].join("");
+}
+function wholeSegHTML(seg, status) {
+	const text = status === "added" ? seg.after?.text || "" : seg.before?.text || "";
+	const shown = text.length > 2e4 ? text.slice(0, 2e4) + "\n…（超出 2 万字已省略，\"消息内容\" Tab 里有全文）" : text;
+	return [
+		"<details class=\"aus-cmp-seg is-" + status + "\">",
+		"<summary class=\"aus-cmp-seg-sum\">",
+		"<span class=\"aus-cmp-mark\">" + (status === "added" ? "+" : "−") + "</span>",
+		"<span class=\"aus-cmp-role\">" + esc$3(seg.role) + "</span>",
+		"<span class=\"aus-cmp-lead\">" + esc$3(seg.lead || "（空消息）") + "</span>",
+		"<span class=\"aus-cmp-chars\">" + text.length.toLocaleString() + " 字</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-seg-body\"><pre class=\"aus-cmp-pre\">" + esc$3(shown) + "</pre></div>",
+		"</details>"
+	].join("");
+}
+function segmentsHTML(result) {
+	const out = [];
+	const segs = result.segments;
 	let i = 0;
-	while (i < a.length && i < b.length && a[i] === b[i]) i++;
-	if (i === a.length && i === b.length) return "<span style=\"color:var(--ds-text-2);\">两条请求完全一致（缓存命中段完整）</span>";
-	const ctx = 80;
-	return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">旧：${esc$3(a.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-red-bg);color:var(--ds-red);padding:0 2px;border-radius:3px;\">" + esc$3(a.slice(i, i + 200)) + "</span>" + esc$3(a.slice(i + 200, i + 280))}</div><div style="background:var(--ds-card-inner);border-radius:10px;padding:10px;font-size:var(--aus-fs-sm);white-space:pre-wrap;word-break:break-all;color:var(--ds-text);">新：${esc$3(b.slice(Math.max(0, i - ctx), i)) + "<span style=\"background:var(--ds-green-bg);color:var(--ds-green);padding:0 2px;border-radius:3px;\">" + esc$3(b.slice(i, i + 200)) + "</span>" + esc$3(b.slice(i + 200, i + 280))}</div></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:8px;">差异起点即缓存发散位置，前 ${i} 字符一致为命中段</div>`;
+	while (i < segs.length) {
+		const seg = segs[i];
+		if (seg.status === "same") {
+			let j = i;
+			let chars = 0;
+			while (j < segs.length && segs[j].status === "same") {
+				chars += segs[j].afterChars;
+				j += 1;
+			}
+			const group = segs.slice(i, j);
+			const hit = i + group.length <= result.cache.sameMessages;
+			out.push(group.length === 1 ? sameRowHTML(group[0], hit) : sameFoldHTML(group, chars, hit));
+			i = j;
+			continue;
+		}
+		if (seg.status === "changed") out.push(changedSegHTML(seg));
+		else if (seg.status === "added") out.push(wholeSegHTML(seg, "added"));
+		else out.push(wholeSegHTML(seg, "removed"));
+		i += 1;
+	}
+	if (!out.length) return "<div class=\"aus-cmp-empty\">两次请求都没有消息内容。</div>";
+	return "<div class=\"aus-cmp-rows\">" + out.join("") + "</div>";
 }
-function bindHistoryCompare() {
-	const doc = getDoc$14();
-	doc.addEventListener("click", (e) => {
-		const t = e.target;
-		if (!t) return;
-		if (t.classList.contains("aus-compare-old") || t.classList.contains("aus-compare-new")) {
-			const ts = parseInt(t.getAttribute("data-ts") || "0");
-			if (t.classList.contains("aus-compare-old")) selOld = ts;
-			else selNew = ts;
-			renderDiff();
-		}
-		if (t.id === "aus-diff-fullscreen") {
-			const m = doc.getElementById("aus-diff");
-			if (m) m.classList.toggle("aus-diff-full");
-		}
+function buildView(doc, state, options, before, after, result) {
+	const root = doc.createElement("div");
+	root.className = "aus-cmp";
+	const brk = breakInfo(result);
+	const changed = result.params.filter((p) => p.status !== "same").length;
+	const paramLead = result.params.filter((p) => p.status !== "removed").slice(0, 4).map((p) => "<span class=\"aus-cmp-param-pair\">" + esc$3(p.key) + "<b>" + esc$3(shortValue(p.after)) + "</b></span>").join("<span class=\"aus-cmp-sep\">·</span>");
+	root.innerHTML = [
+		barHTML$1(state, options),
+		"<div class=\"aus-cmp-chips\">",
+		chipsHTML(result),
+		"<span class=\"aus-cmp-chips-gap\"></span>",
+		"<span class=\"aus-cmp-now\">当前 " + esc$3(clockText(Number(state.ts))) + "</span>",
+		"</div>",
+		"<div class=\"aus-cmp-break is-" + brk.tone + "\"><span class=\"aus-cmp-break-dot\"></span>" + esc$3(brk.text) + "</div>",
+		sourceNotes(before, after),
+		"<details class=\"aus-cmp-params\">",
+		"<summary class=\"aus-cmp-params-sum\">",
+		"<span class=\"aus-cmp-params-title\">参数</span>",
+		"<span class=\"aus-cmp-params-lead\">" + (paramLead || "（没有可比参数）") + "</span>",
+		"<span class=\"aus-cmp-params-count\">" + (changed ? changed + " 项变化" : "无变化") + "</span>",
+		"</summary>",
+		"<div class=\"aus-cmp-params-body\">" + paramTableHTML(result.params) + "</div>",
+		"</details>",
+		segmentsHTML(result)
+	].join("");
+	return root;
+}
+async function paint$1(doc, slot, state) {
+	const seq = state.seq += 1;
+	slot.textContent = "";
+	slot.appendChild(noteEl(doc, "正在比对请求…", "is-loading"));
+	const current = await loadPayload(state, state.ts);
+	if (seq !== state.seq) return;
+	if (!current) {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "这条记录没有可对比的请求内容（原文已清理，也没有留下摘要）。", "is-empty"));
+		return;
+	}
+	if (!state.options) {
+		const options = await loadOptions(state.ts);
+		if (seq !== state.seq) return;
+		state.options = options;
+		if (!state.baseTs) state.baseTs = defaultBaseTs(options, Number(state.ts));
+	}
+	const options = state.options || [];
+	if (!options.length) {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "历史里只有这一条记录，没有可以对比的基准。", "is-empty"));
+		return;
+	}
+	if (!state.baseTs) state.baseTs = options[0].ts;
+	const before = await loadPayload(state, state.baseTs);
+	if (seq !== state.seq) return;
+	if (!before) {
+		slot.innerHTML = barHTML$1(state, options) + "<div class=\"aus-cmp-note is-empty\">这条基准记录没有可对比的请求内容，换一条基准试试。</div>";
+		return;
+	}
+	const result = compareRequests(before, current);
+	slot.textContent = "";
+	slot.appendChild(buildView(doc, state, options, before, current, result));
+}
+/** 由详情 Tab 渲染器调用：先画骨架，再异步读库补全 */
+function renderCompareTab(doc, slot, entry, blob) {
+	const state = {
+		ts: String(entry?.timestamp || ""),
+		baseTs: "",
+		entry,
+		blob,
+		options: null,
+		payloads: /* @__PURE__ */ new Map(),
+		seq: 0
+	};
+	slotStates.set(slot, state);
+	paint$1(doc, slot, state).catch((error) => {
+		slot.textContent = "";
+		slot.appendChild(noteEl(doc, "对比失败：" + String(error?.message || error), "is-error"));
 	});
 }
-function renderDiff() {
-	const host = getDoc$14().getElementById("aus-diff");
-	if (!host) return;
-	if (selOld == null || selNew == null) {
-		host.innerHTML = "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">已选 " + (selOld != null ? "旧 " : "") + (selNew != null ? "新 " : "") + "，请在历史中各选一条 旧/新 进行对比</div>";
+function closeAllDrops(doc) {
+	try {
+		doc.querySelectorAll(".aus-cmp-base-drop").forEach((el) => {
+			const drop = el;
+			if (drop.style.display === "none") return;
+			drop.style.display = "none";
+			const bar = drop.closest(".aus-cmp");
+			const btn = bar ? bar.querySelector("[data-cmp-base-btn]") : null;
+			if (btn) btn.setAttribute("aria-expanded", "false");
+		});
+	} catch {}
+}
+function onDocumentClick(e) {
+	const target = e.target;
+	if (!target || typeof target.closest !== "function") return;
+	const btn = target.closest("[data-cmp-base-btn]");
+	if (btn) {
+		const root = btn.closest(".aus-cmp");
+		const drop = root ? root.querySelector("[data-cmp-base-drop]") : null;
+		if (drop) {
+			const open = drop.style.display !== "none";
+			drop.style.display = open ? "none" : "block";
+			btn.setAttribute("aria-expanded", open ? "false" : "true");
+		}
 		return;
 	}
-	const s = getSelectedSave();
-	const oldEntry = (s?.history || []).find((h) => h.timestamp === selOld);
-	const newEntry = (s?.history || []).find((h) => h.timestamp === selNew);
-	if (!oldEntry || !newEntry) {
-		host.innerHTML = "<div style=\"color:var(--ds-red);font-size:var(--aus-fs-base);\">未找到对应记录</div>";
+	const opt = target.closest("[data-cmp-base]");
+	if (opt) {
+		const ts = opt.getAttribute("data-cmp-base") || "";
+		const slotEl = opt.closest(".aus-tab-content");
+		const state = slotEl ? slotStates.get(slotEl) : null;
+		if (slotEl && state && ts && ts !== state.baseTs) {
+			state.baseTs = ts;
+			paint$1(opt.ownerDocument, slotEl, state).catch(() => {});
+		}
 		return;
 	}
-	host.innerHTML = diffMessages(oldEntry.messages || [], newEntry.messages || []);
-}
-//#endregion
-//#region src/data/sample-quality.ts
-function isEstimatedEntry(entry) {
-	return String(entry?.usageSource || "") === "estimated";
-}
-function isInterruptedEntry(entry) {
-	const value = entry?.interrupted;
-	return value === "user" || value === "upstream";
-}
-function interruptKindOf(entry) {
-	const value = entry?.interrupted;
-	return value === "user" || value === "upstream" ? value : null;
-}
-/** 速度/TTFT/平均耗时类指标是否可用 */
-function isReliablePerformanceSample(entry) {
-	if (!entry) return false;
-	if (isInterruptedEntry(entry)) return false;
-	if (isEstimatedEntry(entry)) return false;
-	return (Number(entry.duration) || 0) > 0;
-}
-/** 命中率类指标是否可用 */
-function isReliableCacheSample(entry) {
-	if (!entry) return false;
-	if (isInterruptedEntry(entry)) return false;
-	if (isEstimatedEntry(entry)) return false;
-	if (entry.estimateCacheUnknown === true) return false;
-	return true;
-}
-/** 趋势预测的序列样本是否可用（token 结构与成本模拟都要求上游真实用量） */
-function isReliableForecastSample(entry) {
-	if (!entry) return false;
-	if (isInterruptedEntry(entry)) return false;
-	if (isEstimatedEntry(entry)) return false;
-	return true;
+	closeAllDrops(getDoc$14());
 }
 /**
-* 是否「对话本身」发起的请求。
-*
-* 趋势预测看的是同一串上下文怎么长、每轮花多少：只有酒馆主流程的对话请求共享这条上下文。
-* 扩展 / 脚本直连的请求（摘要、向量、翻译、脚本调用……）各自独立、随时并发，
-* 塞进序列会把上下文增长曲线、压缩点和每轮成本全算歪，所以一律不进趋势统计。
-*
-* 旧记录没有 requestOrigin（null / undefined / kind:'unknown'）按对话放行——
-* 否则升级后历史数据会凭空消失。
+* 文档级委托：对比 Tab 的内容是 innerHTML 反复重建的，逐个元素绑事件会随重建失效。
+* 依赖宿主 document（与详情抽屉在同一个文档里），因此由面板初始化时调用一次即可。
 */
-function isConversationEntry(entry) {
-	if (!entry) return false;
-	const kind = entry?.requestOrigin?.kind;
-	return kind !== "extension" && kind !== "script";
-}
-var REQUEST_TYPE_KEYS = [
-	"conversation",
-	"extension",
-	"script",
-	"interrupted",
-	"estimated",
-	"agent"
-];
-/**
-* 一条记录命中的请求类型。
-*
-* 这里并存两条正交的轴：
-* - 来源轴：对话（酒馆主流程或未识别）/ 扩展 / 脚本；
-* - 状态轴：中断 / 估算 / Agent。
-* 所以一条记录可能同时命中多个键——筛选时用「包含」而非互斥，
-* 选「扩展」也能看到那几条被中断的扩展请求，选「中断」也能看到中断的对话请求。
-*/
-function requestTypeKeysOf(entry) {
-	if (!entry) return [];
-	const keys = [];
-	const kind = String(entry?.requestOrigin?.kind || "");
-	if (kind === "extension") keys.push("extension");
-	else if (kind === "script") keys.push("script");
-	else keys.push("conversation");
-	if (isInterruptedEntry(entry)) keys.push("interrupted");
-	if (isEstimatedEntry(entry)) keys.push("estimated");
-	if (String(entry?.origin || "") === "agent") keys.push("agent");
-	return keys;
-}
-/** 是否属于某个请求类型（调用方负责先把「全部」这种哨兵值排除掉） */
-function matchesRequestType(entry, type) {
-	if (!type) return true;
-	return requestTypeKeysOf(entry).includes(type);
+function bindHistoryCompare() {
+	if (bound$1) return;
+	bound$1 = true;
+	try {
+		getDoc$14().addEventListener("click", onDocumentClick);
+	} catch {}
 }
 function clamp01$1(value) {
 	if (!Number.isFinite(value)) return 0;
@@ -1242,11 +1825,6 @@ function numberValue(value) {
 	const n = typeof value === "number" ? value : parseFloat(String(value));
 	return Number.isFinite(n) ? n : 0;
 }
-function averagePositive(values) {
-	const valid = values.filter((value) => Number.isFinite(value) && value > 0);
-	if (!valid.length) return 0;
-	return valid.reduce((sum, value) => sum + value, 0) / valid.length;
-}
 function filterStatsHistory(entries, filter = {}) {
 	return (entries || []).filter((entry) => {
 		if (!entry) return false;
@@ -1437,48 +2015,109 @@ function computeOverview(balanceWalletId = "all", historyOverride) {
 		}, state$2.settings, findWalletForHistory(state$2.wallets, h));
 	} catch {}
 	const rounds = viewRounds;
-	const perfHist = hist.filter((h) => isReliablePerformanceSample(h));
-	const cacheHist = hist.filter((h) => isReliableCacheSample(h));
-	const avgCost = averagePositive(hist.map((h) => numberValue(h.cost)));
-	const avgTokens = averagePositive(hist.map((h) => numberValue(h.total_tokens)));
-	const avgDuration = averagePositive(perfHist.map((h) => numberValue(h.duration))) / 1e3;
-	const avgRate = averagePositive(perfHist.map((h) => numberValue(h.tokenRate)));
-	const avgTtft = averagePositive(perfHist.map((h) => numberValue(h.ttft))) / 1e3;
-	const avgInputCost = averagePositive(hist.map((h) => numberValue(h.input_cost)));
-	const avgInputTokens = averagePositive(hist.map((h) => numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens)));
-	const avgOutputCost = averagePositive(hist.map((h) => numberValue(h.output_cost)));
-	const avgOutputTokens = averagePositive(hist.map((h) => numberValue(h.completion_tokens)));
-	const thinkTimes = perfHist.map((h) => h.thinkTime || 0).filter((v) => v > 0);
-	const thinkTokensArr = perfHist.map((h) => h.thinkTokens || 0).filter((v) => v > 0);
-	const avgThinkTime = thinkTimes.length ? thinkTimes.reduce((a, b) => a + b, 0) / thinkTimes.length / 1e3 : 0;
-	const avgThinkTokens = thinkTokensArr.length ? thinkTokensArr.reduce((a, b) => a + b, 0) / thinkTokensArr.length : 0;
-	const hitRates = cacheHist.map((h) => {
-		const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
-		return tot > 0 ? ch / tot * 100 : 0;
-	}).filter((v) => v > 0);
-	const avgHitRate = hitRates.length ? hitRates.reduce((a, b) => a + b, 0) / hitRates.length : 0;
-	let latestHitRate = null;
-	if (cacheHist.length) {
-		const latest = [...cacheHist].sort((a, b) => b.timestamp - a.timestamp)[0];
-		const ch = latest.cache_hit_tokens || 0, tot = ch + (latest.cache_miss_tokens || 0);
-		latestHitRate = tot > 0 ? ch / tot * 100 : 0;
-	}
-	let maxOutput = 0, maxInput = 0, maxTotal = 0;
+	let avgCostSum = 0, avgCostCnt = 0, avgTokensSum = 0, avgTokensCnt = 0;
+	let avgDurationSum = 0, avgDurationCnt = 0, avgRateSum = 0, avgRateCnt = 0, avgTtftSum = 0, avgTtftCnt = 0;
+	let avgInputCostSum = 0, avgInputCostCnt = 0, avgInputTokensSum = 0, avgInputTokensCnt = 0;
+	let avgOutputCostSum = 0, avgOutputCostCnt = 0, avgOutputTokensSum = 0, avgOutputTokensCnt = 0;
+	let avgThinkTimeSum = 0, avgThinkTimeCnt = 0, avgThinkTokensSum = 0, avgThinkTokensCnt = 0;
+	let avgHitRateSum = 0, avgHitRateCnt = 0;
+	let latestCacheEntry = null;
+	let maxOutput = 0, maxInput = 0, maxTotal = 0, sumThink = 0, sumOut = 0, truncCnt = 0;
 	for (const h of hist) {
+		const cost = numberValue(h.cost);
+		if (cost > 0) {
+			avgCostSum += cost;
+			avgCostCnt++;
+		}
+		const tokens = numberValue(h.total_tokens);
+		if (tokens > 0) {
+			avgTokensSum += tokens;
+			avgTokensCnt++;
+		}
+		if (isReliablePerformanceSample(h)) {
+			const duration = numberValue(h.duration);
+			if (duration > 0) {
+				avgDurationSum += duration;
+				avgDurationCnt++;
+			}
+			const rate = numberValue(h.tokenRate);
+			if (rate > 0) {
+				avgRateSum += rate;
+				avgRateCnt++;
+			}
+			const ttft = numberValue(h.ttft);
+			if (ttft > 0) {
+				avgTtftSum += ttft;
+				avgTtftCnt++;
+			}
+			const thinkTime = h.thinkTime || 0;
+			if (thinkTime > 0) {
+				avgThinkTimeSum += thinkTime;
+				avgThinkTimeCnt++;
+			}
+			const thinkTokens = h.thinkTokens || 0;
+			if (thinkTokens > 0) {
+				avgThinkTokensSum += thinkTokens;
+				avgThinkTokensCnt++;
+			}
+		}
+		const inputCost = numberValue(h.input_cost);
+		if (inputCost > 0) {
+			avgInputCostSum += inputCost;
+			avgInputCostCnt++;
+		}
+		const inputTokens = numberValue(h.cache_hit_tokens) + numberValue(h.cache_miss_tokens);
+		if (inputTokens > 0) {
+			avgInputTokensSum += inputTokens;
+			avgInputTokensCnt++;
+		}
+		const outputCost = numberValue(h.output_cost);
+		if (outputCost > 0) {
+			avgOutputCostSum += outputCost;
+			avgOutputCostCnt++;
+		}
+		const outputTokens = numberValue(h.completion_tokens);
+		if (outputTokens > 0) {
+			avgOutputTokensSum += outputTokens;
+			avgOutputTokensCnt++;
+		}
+		if (isReliableCacheSample(h)) {
+			if (!latestCacheEntry || h.timestamp > latestCacheEntry.timestamp) latestCacheEntry = h;
+			const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
+			const hitRate = tot > 0 ? ch / tot * 100 : 0;
+			if (hitRate > 0) {
+				avgHitRateSum += hitRate;
+				avgHitRateCnt++;
+			}
+		}
 		const out = h.completion_tokens || 0;
 		const inp = (h.cache_hit_tokens || 0) + (h.cache_miss_tokens || 0) || h.prompt_tokens || 0;
 		const tot = h.total_tokens || 0;
 		if (out > maxOutput) maxOutput = out;
 		if (inp > maxInput) maxInput = inp;
 		if (tot > maxTotal) maxTotal = tot;
-	}
-	let sumThink = 0, sumOut = 0;
-	for (const h of hist) {
 		sumThink += h.thinkTokens || 0;
 		sumOut += h.completion_tokens || 0;
+		if (isTruncatedOf(h)) truncCnt++;
+	}
+	const avgCost = avgCostCnt ? avgCostSum / avgCostCnt : 0;
+	const avgTokens = avgTokensCnt ? avgTokensSum / avgTokensCnt : 0;
+	const avgDuration = avgDurationCnt ? avgDurationSum / avgDurationCnt / 1e3 : 0;
+	const avgRate = avgRateCnt ? avgRateSum / avgRateCnt : 0;
+	const avgTtft = avgTtftCnt ? avgTtftSum / avgTtftCnt / 1e3 : 0;
+	const avgInputCost = avgInputCostCnt ? avgInputCostSum / avgInputCostCnt : 0;
+	const avgInputTokens = avgInputTokensCnt ? avgInputTokensSum / avgInputTokensCnt : 0;
+	const avgOutputCost = avgOutputCostCnt ? avgOutputCostSum / avgOutputCostCnt : 0;
+	const avgOutputTokens = avgOutputTokensCnt ? avgOutputTokensSum / avgOutputTokensCnt : 0;
+	const avgThinkTime = avgThinkTimeCnt ? avgThinkTimeSum / avgThinkTimeCnt / 1e3 : 0;
+	const avgThinkTokens = avgThinkTokensCnt ? avgThinkTokensSum / avgThinkTokensCnt : 0;
+	const avgHitRate = avgHitRateCnt ? avgHitRateSum / avgHitRateCnt : 0;
+	let latestHitRate = null;
+	if (latestCacheEntry) {
+		const ch = latestCacheEntry.cache_hit_tokens || 0, tot = ch + (latestCacheEntry.cache_miss_tokens || 0);
+		latestHitRate = tot > 0 ? ch / tot * 100 : 0;
 	}
 	const avgThinkRatio = sumOut > 0 ? sumThink / sumOut * 100 : 0;
-	const truncCnt = hist.filter((h) => isTruncatedOf(h)).length;
 	const truncationRate = hist.length ? truncCnt / hist.length * 100 : 0;
 	const ignored = new Set(state$2.walletIgnored || []);
 	const activeWallets = (state$2.wallets || []).filter((wallet) => !ignored.has(wallet.id));
@@ -1504,13 +2143,14 @@ function computeOverview(balanceWalletId = "all", historyOverride) {
 	try {
 		const balNum = balanceCny == null ? NaN : balanceCny;
 		if (!isNaN(balNum) && hist.length) {
-			const scopedHist = hist.filter((h) => !selectedWallet || h.walletId === selectedWallet.id);
-			if (scopedHist.length) {
-				const alpha = .3;
-				let ewma = scopedHist[scopedHist.length - 1].cost || 0;
-				for (let i = scopedHist.length - 2; i >= 0; i--) ewma = alpha * (scopedHist[i].cost || 0) + .7 * ewma;
-				if (ewma > 0) remainingRounds = Math.floor(balNum / ewma);
+			const alpha = .3;
+			let ewma = null;
+			for (let i = hist.length - 1; i >= 0; i--) {
+				const h = hist[i];
+				if (selectedWallet && h.walletId !== selectedWallet.id) continue;
+				ewma = ewma === null ? h.cost || 0 : alpha * (h.cost || 0) + .7 * ewma;
 			}
+			if (ewma !== null && ewma > 0) remainingRounds = Math.floor(balNum / ewma);
 		}
 	} catch {}
 	return {
@@ -2075,6 +2715,61 @@ function filterVisibleRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRou
 */
 function filterPickerRows(rows, keyOf = defaultRowKey, roundsOf = defaultRowRounds) {
 	return filterByVisibility("picker", rows, keyOf, roundsOf);
+}
+var STEPS = [
+	{
+		base: 1e3,
+		suffix: "K"
+	},
+	{
+		base: 1e6,
+		suffix: "M"
+	},
+	{
+		base: 1e9,
+		suffix: "B"
+	}
+];
+function toNumber(value) {
+	const n = Number(value);
+	return Number.isFinite(n) ? n : 0;
+}
+/** 完整千分位：999 → 999，1234567 → 1,234,567 */
+function formatTokenFull(value) {
+	return Math.round(toNumber(value)).toLocaleString("zh-CN");
+}
+function roundCompact(scaled) {
+	return scaled >= 100 ? Math.round(scaled) : Number(scaled.toFixed(1));
+}
+/** 强制缩写：一万以下原样千分位，一万起 K / M / B */
+function formatTokenCompact(value) {
+	const n = toNumber(value);
+	const abs = Math.abs(n);
+	if (abs < 1e4) return formatTokenFull(n);
+	const sign = n < 0 ? "-" : "";
+	let index = 0;
+	for (let i = 0; i < STEPS.length; i += 1) if (abs >= STEPS[i].base) index = i;
+	let rounded = roundCompact(abs / STEPS[index].base);
+	while (index < STEPS.length - 1 && rounded >= 1e3) {
+		index += 1;
+		rounded = roundCompact(abs / STEPS[index].base);
+	}
+	return sign + String(rounded) + STEPS[index].suffix;
+}
+/** 开关感知：unit 为 compact 时缩写，否则完整千分位 */
+function formatToken(value, unit = "full") {
+	return unit === "compact" ? formatTokenCompact(value) : formatTokenFull(value);
+}
+/** 从设置里取当前口径；字段缺失 / 非布尔一律按完整数字（老用户升级后行为不变） */
+function tokenUnitOf(settings) {
+	return settings && settings.tokenUnitCompact === true ? "compact" : "full";
+}
+/**
+* title 属性用的完整值：缩写态下让鼠标悬停仍能看到精确数字（缩写不可用于对账）。
+* 完整态不需要 title 时返回空串，调用方据此决定是否写属性。
+*/
+function tokenTitle(value, unit) {
+	return unit === "compact" ? formatTokenFull(value) : "";
 }
 //#endregion
 //#region src/ui/chat-summary-table.ts
@@ -2819,11 +3514,12 @@ function openFourDrop(idx, v) {
 }
 function renderOverview(fullHistory) {
 	const doc = window.parent?.document ?? document;
+	const historyForRender = fullHistory ?? repository.peekAllHistoryLite() ?? void 0;
 	const ignored = new Set(repository.getIgnoredWalletIds());
 	const wallets = repository.getWallets().filter((wallet) => !ignored.has(wallet.id));
 	const selectedWalletId = String(state$2.settings.overviewWalletId || "all");
 	const activeWalletId = selectedWalletId !== "all" && wallets.some((wallet) => wallet.id === selectedWalletId) ? selectedWalletId : "all";
-	const v = computeOverview(activeWalletId, fullHistory);
+	const v = computeOverview(activeWalletId, historyForRender);
 	const walletBtn = doc.getElementById("aus-overview-wallet-btn");
 	const walletLabel = doc.getElementById("aus-overview-wallet-label");
 	const walletDrop = doc.getElementById("aus-overview-wallet-dropdown");
@@ -2924,14 +3620,14 @@ function renderOverview(fullHistory) {
 		});
 	}
 	try {
-		renderHeatmap(fullHistory || state$2.history || []);
+		renderHeatmap(historyForRender || state$2.history || []);
 	} catch {}
 	try {
-		renderChatSummaryOverview(fullHistory);
+		renderChatSummaryOverview(historyForRender);
 	} catch {}
-	if (!fullHistory) {
+	if (!historyForRender) {
 		const token = ++overviewAsyncToken;
-		repository.getAllHistory().then((all) => {
+		repository.getAllHistoryLite().then((all) => {
 			if (token === overviewAsyncToken && all?.length) renderOverview(all);
 		}).catch(() => {});
 	}
@@ -2944,7 +3640,7 @@ function renderChatSummaryOverview(fullHistory) {
 	if (fullHistory) return;
 	(async () => {
 		try {
-			const all = await repository.getAllHistory();
+			const all = await repository.getAllHistoryLite();
 			if (!all || all.length <= (state$2.history?.length || 0)) return;
 			const fullRows = computeChatStats(all);
 			if (fullRows.length !== hotRows.length || fullRows.some((r, i) => r.total !== hotRows[i]?.total)) renderChatSummaryTable(doc, fullRows);
@@ -4101,6 +4797,7 @@ function attachRangeZoom(options) {
 	let dragMatrix = null;
 	let dragStartValue = 0;
 	let dragEndValue = 100;
+	let dragWidth = 1;
 	const paint = () => {
 		win.style.left = start + "%";
 		win.style.width = Math.max(0, end - start) + "%";
@@ -4124,6 +4821,7 @@ function attachRangeZoom(options) {
 		dragMatrix = readAncestorLinear(root);
 		dragStartValue = start;
 		dragEndValue = end;
+		dragWidth = width();
 		root.classList.add("is-dragging");
 		try {
 			root.setPointerCapture(event.pointerId);
@@ -4139,7 +4837,7 @@ function attachRangeZoom(options) {
 		if (!dragging) return;
 		const screenDx = (Number(event.clientX) || 0) - dragStartX;
 		const screenDy = (Number(event.clientY) || 0) - dragStartY;
-		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / width() * 100;
+		const delta = projectLocalDelta(dragMatrix, screenDx, screenDy).x / dragWidth * 100;
 		if (dragging === "move") {
 			const span = dragEndValue - dragStartValue;
 			start = clamp(dragStartValue + delta, 0, 100 - span);
@@ -6202,6 +6900,39 @@ function requestTypeTitle(id) {
 	return BY_ID.get(id)?.title || "按请求类型筛选";
 }
 //#endregion
+//#region src/ui/stats-range-limit.ts
+/**
+* 统计页时间维度的记录数上限（单一来源）。
+*
+* 「全部」一次要把整份历史塞进 17 项 Y × 5 维度的图表与汇总表，记录一多就会在主线程上
+* 长时间占住；自定义范围同理。预设范围（今天 / 昨天 / 近 7 天 / 近 30 天 / 本月 / 上月）
+* 天然有界，不设限制。
+*/
+var STATS_RANGE_ALL_LIMIT = 1e3;
+var STATS_RANGE_CUSTOM_LIMIT = 3e3;
+/** 与 filterStatsHistory 同口径：按本地日比较闭区间 [start, end] */
+function countEntriesInDayRange(entries, start, end) {
+	const from = start || "";
+	const to = end || "";
+	let count = 0;
+	for (const entry of entries || []) {
+		if (!entry) continue;
+		const day = localDay(Number(entry.timestamp) || 0);
+		if (from && day < from) continue;
+		if (to && day > to) continue;
+		count += 1;
+	}
+	return count;
+}
+/** 「全部」是否被禁用：总数超过上限（等于上限仍允许） */
+function allRangeBlocked(total) {
+	return Number(total) > STATS_RANGE_ALL_LIMIT;
+}
+/** 自定义范围是否被拒绝：范围内条数超过上限 */
+function customRangeBlocked(count) {
+	return Number(count) > STATS_RANGE_CUSTOM_LIMIT;
+}
+//#endregion
 //#region src/ui/stats-view.ts
 var DEFAULT_RANGE = "30d";
 var currentRange = DEFAULT_RANGE;
@@ -6408,6 +7139,21 @@ function updateRangeHighlight() {
 	const calWrap = doc.getElementById("aus-date-calendar");
 	if (calWrap) calWrap.style.display = currentRange === "custom" ? "block" : "none";
 }
+/**
+* 「全部」的记录数超过上限时禁用：灰字 + 禁止点击 + title 说明原因。
+* 只禁这一个选项，今天 / 昨天 / 近 7 天等预设始终可选。
+*/
+function paintRangeOptions(history) {
+	const el = getDoc$8().querySelector("#aus-range-dropdown [data-range=\"all\"]");
+	if (!el) return;
+	const total = (history || lastStatsHistory || []).length;
+	const blocked = allRangeBlocked(total);
+	el.setAttribute("data-range-disabled", blocked ? "1" : "0");
+	el.style.color = blocked ? "var(--ds-text-3)" : "var(--ds-text)";
+	el.style.cursor = blocked ? "not-allowed" : "pointer";
+	el.style.opacity = blocked ? "0.55" : "";
+	el.title = blocked ? `共 ${total} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限；请改用近 30 天等预设范围` : "";
+}
 function renderCalendar() {
 	const doc = getDoc$8();
 	const cal = doc.getElementById("aus-date-calendar");
@@ -6417,31 +7163,55 @@ function renderCalendar() {
 	const todayStr = localDay(Date.now());
 	if (!customStart) customStart = todayStr;
 	if (!customEnd) customEnd = todayStr;
+	const initialCount = lastStatsHistory.length ? countEntriesInDayRange(lastStatsHistory, customStart, customEnd) : 0;
 	cal.innerHTML = `<div style="padding:12px;min-width:260px;display:grid;gap:10px;">
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">开始日期</div><input type="date" id="aus-custom-start" value="${customStart}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">结束日期</div><input type="date" id="aus-custom-end" value="${customEnd}" max="${todayStr}" style="width:100%;padding:8px 10px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-base);box-sizing:border-box;"></div>
     <button id="aus-custom-apply" style="padding:8px 12px;border-radius:999px;background:var(--ds-black);color:var(--ds-black-text);border:none;font-size:var(--aus-fs-base);cursor:pointer;">应用</button>
+    <div id="aus-custom-hint" style="font-size:var(--aus-fs-xs);color:var(--ds-text-2);">范围内 ${initialCount} 条记录</div>
   </div>`;
 	const startEl = doc.getElementById("aus-custom-start");
 	const endEl = doc.getElementById("aus-custom-end");
 	const applyBtn = doc.getElementById("aus-custom-apply");
-	const apply = () => {
-		if (startEl) customStart = startEl.value || todayStr;
-		if (endEl) customEnd = endEl.value || todayStr;
-		if (customStart > customEnd) {
-			const t = customStart;
-			customStart = customEnd;
-			customEnd = t;
-			if (startEl) startEl.value = customStart;
-			if (endEl) endEl.value = customEnd;
+	const apply = async () => {
+		let start = startEl ? startEl.value || todayStr : todayStr;
+		let end = endEl ? endEl.value || todayStr : todayStr;
+		if (start > end) {
+			const t = start;
+			start = end;
+			end = t;
+			if (startEl) startEl.value = start;
+			if (endEl) endEl.value = end;
+		}
+		const count = countEntriesInDayRange(lastStatsHistory.length ? lastStatsHistory : await getHistoryForStats(), start, end);
+		const hint = doc.getElementById("aus-custom-hint");
+		if (customRangeBlocked(count)) {
+			if (hint) {
+				hint.textContent = `该范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小范围`;
+				hint.style.color = "var(--ds-red)";
+			}
+			toast("warning", `该日期范围共 ${count} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，请缩小日期范围`);
+			return;
+		}
+		customStart = start;
+		customEnd = end;
+		if (hint) {
+			hint.textContent = `范围内 ${count} 条记录`;
+			hint.style.color = "var(--ds-text-2)";
 		}
 		updatePickerLabel();
 		updateRangeHighlight();
 		renderStatsView();
 	};
-	if (startEl) startEl.onchange = apply;
-	if (endEl) endEl.onchange = apply;
-	if (applyBtn) applyBtn.onclick = apply;
+	if (startEl) startEl.onchange = () => {
+		apply();
+	};
+	if (endEl) endEl.onchange = () => {
+		apply();
+	};
+	if (applyBtn) applyBtn.onclick = () => {
+		apply();
+	};
 }
 function updatePickerLabel() {
 	const label = getDoc$8().getElementById("aus-range-label");
@@ -6478,9 +7248,10 @@ function renderModelPicker(modelsHist) {
 		html += `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:var(--aus-fs-base);${checked ? "background:var(--ds-card);font-weight:600;" : ""}"><input type="checkbox" data-model="${esc$3(m)}" ${checked ? "checked" : ""} class="aus-checkbox" /><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc$3(m)}</span></label>`;
 	}
 	if (!visibleModels.length) html += "<div style=\"padding:8px 10px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">" + (models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型") + "</div>";
-	const dropdownScrollTop = dropdown.scrollTop;
+	const keepScroll = isDropOpen(dropdown);
+	const dropdownScrollTop = keepScroll ? dropdown.scrollTop : 0;
 	dropdown.innerHTML = html;
-	dropdown.scrollTop = dropdownScrollTop;
+	if (keepScroll) dropdown.scrollTop = dropdownScrollTop;
 	const allInput = dropdown.querySelector("[data-model-all]");
 	if (allInput) allInput.onchange = () => {
 		selectedModels = [];
@@ -6671,6 +7442,11 @@ function bindPicker() {
 		doc.querySelectorAll("[data-range]").forEach((el) => {
 			el.onclick = () => {
 				const r = el.getAttribute("data-range");
+				if (r === "all" && lastStatsHistory.length && allRangeBlocked(lastStatsHistory.length)) {
+					paintRangeOptions(lastStatsHistory);
+					toast("warning", `共 ${lastStatsHistory.length} 条记录，超过 ${STATS_RANGE_ALL_LIMIT} 条上限，不能选择「全部」`);
+					return;
+				}
 				currentRange = r;
 				if (r !== "custom") {
 					customStart = "";
@@ -6821,9 +7597,10 @@ function renderChartSelectors() {
 	];
 	yHtml += `<div style="padding:2px 8px 2px;font-size:var(--aus-fs-xs);color:var(--ds-text-3);font-weight:600;">轴标签</div>`;
 	yHtml += `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:2px 6px 8px;align-items:center;"><span style="font-size:var(--aus-fs-xs);color:var(--ds-text-3);">左右轴合计 &gt; 2 时默认隐藏叠加</span>${axisOpts.map((a) => `<div data-axis-label="${a.v}" style="padding:4px 9px;border-radius:999px;border:1px solid var(--ds-border);font-size:var(--aus-fs-sm);cursor:pointer;${axisSel === a.v ? "background:var(--ds-card);font-weight:600;" : ""}">${a.l}</div>`).join("")}</div>`;
-	const yScrollTop = yDrop.scrollTop;
+	const keepYScroll = isDropOpen(yDrop);
+	const yScrollTop = keepYScroll ? yDrop.scrollTop : 0;
 	yDrop.innerHTML = yHtml;
-	yDrop.scrollTop = yScrollTop;
+	if (keepYScroll) yDrop.scrollTop = yScrollTop;
 	yDrop.querySelectorAll("input[data-ykey]").forEach((el) => {
 		el.onchange = () => {
 			const key = el.getAttribute("data-ykey");
@@ -7369,9 +8146,11 @@ function renderModelSummary(filtered) {
 	}).join("");
 }
 var cachedAllHistory = null;
+var cachedHistoryKeys = null;
 var allHistoryPromise = null;
 function invalidateStatsCache() {
 	cachedAllHistory = null;
+	cachedHistoryKeys = null;
 	lastStatsHistory = [];
 }
 try {
@@ -7382,15 +8161,18 @@ async function getHistoryForStats() {
 	const hot = getSelectedSave()?.history || [];
 	if (cachedAllHistory) {
 		const keyOf = historyRecordKey;
-		const seen = new Set(cachedAllHistory.map(keyOf));
+		const seen = cachedHistoryKeys || (cachedHistoryKeys = new Set(cachedAllHistory.map(keyOf)));
 		const fresh = hot.filter((h) => !seen.has(keyOf(h)));
-		if (fresh.length) cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a, b) => b.timestamp - a.timestamp);
+		if (fresh.length) {
+			for (const h of fresh) seen.add(keyOf(h));
+			cachedAllHistory = [...fresh, ...cachedAllHistory].sort((a, b) => b.timestamp - a.timestamp);
+		}
 		return cachedAllHistory;
 	}
 	if (allHistoryPromise) return allHistoryPromise;
 	allHistoryPromise = (async () => {
 		try {
-			const result = await repository.getAllHistory() || hot;
+			const result = await repository.getAllHistoryLite() || hot;
 			cachedAllHistory = result;
 			return result;
 		} catch {} finally {
@@ -7427,6 +8209,21 @@ async function renderStatsView() {
 	if (!getSelectedSave()) return;
 	const allHistory = await getHistoryForStats();
 	lastStatsHistory = allHistory;
+	if (currentRange === "all" && allRangeBlocked(allHistory.length)) {
+		currentRange = DEFAULT_RANGE;
+		toast("warning", `记录已超过 ${STATS_RANGE_ALL_LIMIT} 条，统计页「全部」已停用，已切换为近 30 天`);
+		updatePickerLabel();
+	} else if (currentRange === "custom" && customStart && customEnd) {
+		const { start, end } = getRangeDates();
+		const customCount = countEntriesInDayRange(allHistory, start, end);
+		if (customRangeBlocked(customCount)) {
+			currentRange = DEFAULT_RANGE;
+			customStart = "";
+			customEnd = "";
+			toast("warning", `自定义范围共 ${customCount} 条记录，超过 ${STATS_RANGE_CUSTOM_LIMIT} 条上限，已切换为近 30 天`);
+			updatePickerLabel();
+		}
+	}
 	const zoomSignature = currentZoomSignature();
 	if (zoomSignature !== lastZoomSignature) {
 		lastZoomSignature = zoomSignature;
@@ -7469,6 +8266,7 @@ async function renderStatsView() {
 	renderEndpointPicker(allHistory);
 	renderCredentialPicker$1(allHistory);
 	renderTypePicker();
+	paintRangeOptions(allHistory);
 	renderChartSelectors();
 	const statsViewEl = doc.querySelector("[data-view=\"stats\"]");
 	if (!(statsViewEl ? statsViewEl.style.display === "none" || statsViewEl.offsetParent === null : false)) {
@@ -9538,7 +10336,7 @@ async function renderForecastView() {
 	const token = ++renderToken$2;
 	let fullHist = [];
 	try {
-		fullHist = await repository.getAllHistory();
+		fullHist = await repository.getAllHistoryLite();
 	} catch {
 		fullHist = state$2.history || [];
 	}
@@ -10491,7 +11289,7 @@ async function renderWalletView() {
 	const host = doc.getElementById("aus-wallet");
 	if (!host) return;
 	const token = ++walletRenderToken;
-	const history = await repository.getAllHistory();
+	const history = await repository.getAllHistoryLite();
 	if (token !== walletRenderToken || !host.isConnected) return;
 	const wallets = repository.getWallets();
 	const ignored = repository.getIgnoredWalletIds();
@@ -10688,7 +11486,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance--j28Bbxs.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-DW2am1OM.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -11395,7 +12193,7 @@ async function renderChatManageView() {
 	rows$1 = computeChatStats(hot);
 	paintList$1(doc);
 	try {
-		const all = await repository.getAllHistory();
+		const all = await repository.getAllHistoryLite();
 		if (token !== renderToken$1) return;
 		if (!all || !all.length || all.length <= hot.length) return;
 		rows$1 = computeChatStats(all);
@@ -11691,7 +12489,7 @@ async function renderModelManageView() {
 	rows = modelUsageRows(hot);
 	paintList(doc);
 	try {
-		const all = await repository.getAllHistory();
+		const all = await repository.getAllHistoryLite();
 		if (token !== renderToken) return;
 		if (!all || !all.length || all.length <= hot.length) return;
 		rows = modelUsageRows(all);
@@ -12654,6 +13452,14 @@ async function buildFeedbackPack(input) {
 	const diagnostics = sanitizeJson({
 		history: historyDigest(),
 		capture: captureDigest(),
+		captureHealth: (() => {
+			try {
+				const diag = globalThis.__ausCapture?.diagnostics;
+				return typeof diag === "function" ? diag() : null;
+			} catch {
+				return null;
+			}
+		})(),
 		tap: tapDigest(),
 		tapSummary: tapSummary(),
 		console: consoleDigest(),
@@ -14218,6 +15024,42 @@ function originTextOf(entry) {
 	return "未识别";
 }
 //#endregion
+//#region src/ui/rate-text.ts
+/** 有效速率（>0 的整数），没有则 0 */
+function rateValueOf(entry) {
+	const value = Number(entry?.tokenRate);
+	if (!Number.isFinite(value) || value <= 0) return 0;
+	return Math.round(value);
+}
+/** 这个速率是不是估算出来的 */
+function isEstimatedRate(entry) {
+	if (!rateValueOf(entry)) return false;
+	return entry?.rateEstimated === "prefill" || entry?.rateEstimated === "duration";
+}
+/**
+* 速率的展示文本。
+* @param fallback 没有速率时显示什么（列表用「未测速」，详情非流式用「非流式」）
+*/
+function rateText(entry, fallback = "未测速") {
+	const value = rateValueOf(entry);
+	if (!value) return fallback;
+	return isEstimatedRate(entry) ? "≈" + value + " t/s" : value + " t/s";
+}
+/** 速率的悬浮说明：空字符串表示不需要 title */
+function rateTitle(entry) {
+	if (!rateValueOf(entry)) {
+		if (entry?.streamed === false) return "非流式请求没有可测的首字时间，若连耗时都缺失就无法估算";
+		return "本轮没有测到输出速率";
+	}
+	if (!isEstimatedRate(entry)) return "实测速率：输出 Token ÷ 生成窗口（总耗时 − 首字延迟）";
+	if (entry?.rateEstimated === "prefill") return "估算速率（旧版本口径）：已按同模型典型首字延迟扣除输入处理时间后计算";
+	return "估算速率：输出 Token（含思维链）÷（总耗时 − 首字延迟）；拿不到可信首字时按总耗时计算，分母含排队与输入处理，只能当下限";
+}
+/** 历史详情里的小标签文本（估算时返回「估算」，否则空串） */
+function rateBadgeText(entry) {
+	return isEstimatedRate(entry) ? "估算" : "";
+}
+//#endregion
 //#region src/ui/help-view.ts
 /** 完整使用文档（线上文档站）与隐私条款锚点，全站单一定义。 */
 var HELP_DOC_URL = "https://janmk1453.github.io/Api-Usage/";
@@ -14619,6 +15461,406 @@ function installBackDebug(target) {
 		w.document?.addEventListener?.("visibilitychange", () => backDebug("visibility", { vis: w.document.visibilityState }));
 	} catch {}
 	backDebug("init", { href: String(w.location?.href || "") });
+}
+//#endregion
+//#region src/ui/middle-ellipsis.ts
+/** 按用户可见字形切分：优先 Intl.Segmenter（组合 emoji 不拆），否则退到码点。 */
+function splitGraphemes(text) {
+	try {
+		const SegmenterCtor = Intl.Segmenter;
+		if (typeof SegmenterCtor === "function") {
+			const parts = [];
+			const iter = new SegmenterCtor(void 0, { granularity: "grapheme" }).segment(text);
+			for (const part of iter) parts.push(part.segment);
+			if (parts.length && parts.join("") === text) return parts;
+		}
+	} catch {}
+	return Array.from(text);
+}
+function middleEllipsis(text, maxWidth, measure, ellipsis = "…") {
+	if (!text) return "";
+	if (!Number.isFinite(maxWidth) || maxWidth <= 0) return "";
+	if (measure(text) <= maxWidth) return text;
+	const glyphs = splitGraphemes(text);
+	const dotsWidth = measure(ellipsis);
+	if (dotsWidth > maxWidth) return "";
+	if (glyphs.length < 2) return ellipsis;
+	const budget = maxWidth - dotsWidth;
+	if (!(budget > 0)) return ellipsis;
+	const headStr = (n) => glyphs.slice(0, n).join("");
+	const tailStr = (n) => glyphs.slice(glyphs.length - n).join("");
+	const maxCount = (fits) => {
+		let lo = 0;
+		let hi = glyphs.length;
+		while (lo < hi) {
+			const mid = Math.ceil((lo + hi) / 2);
+			if (fits(mid)) lo = mid;
+			else hi = mid - 1;
+		}
+		return lo;
+	};
+	let head = Math.min(maxCount((n) => measure(headStr(n)) <= budget / 2), glyphs.length - 1);
+	let headWidth = measure(headStr(head));
+	let tail = Math.min(maxCount((n) => headWidth + measure(tailStr(n)) <= budget), glyphs.length - head - 1);
+	if ((head === 0 || tail === 0) && glyphs.length >= 2 && measure(headStr(1)) + measure(tailStr(1)) <= budget) {
+		head = 1;
+		headWidth = measure(headStr(1));
+		tail = Math.min(maxCount((n) => headWidth + measure(tailStr(n)) <= budget), glyphs.length - head - 1);
+	}
+	let grew = true;
+	while (grew) {
+		grew = false;
+		if (head + tail < glyphs.length - 1 && measure(headStr(head + 1)) + measure(tailStr(tail)) <= budget) {
+			head++;
+			headWidth = measure(headStr(head));
+			grew = true;
+		}
+		if (head + tail < glyphs.length - 1 && headWidth + measure(tailStr(tail + 1)) <= budget) {
+			tail++;
+			grew = true;
+		}
+	}
+	let shown = headStr(head) + ellipsis + tailStr(tail);
+	let guard = 0;
+	while (measure(shown) > maxWidth && (head > 0 || tail > 0) && guard < glyphs.length) {
+		if (head >= tail) head--;
+		else tail--;
+		shown = headStr(head) + ellipsis + tailStr(tail);
+		guard++;
+	}
+	return measure(shown) <= maxWidth ? shown : ellipsis;
+}
+//#endregion
+//#region src/ui/history-card-model-fit.ts
+/**
+* 历史卡模型名的单行中间省略：
+* - 模型名与时间是两个独立 flex 子项，时间 flex-shrink:0，始终占着自己的位置；
+* - 模型名宽度不够时不再换行，而是按真实可用宽度截成「前段…后段」，保留名称首尾；
+* - title 仍是完整模型名，悬停能看全。
+*
+* CSS 的 text-overflow 只能省略尾部，所以截断必须在这里按实际字宽计算。
+*
+* 性能：每次切到历史页都会重绘列表，若逐卡挂探针、改一次文本量一次 DOM 宽度，
+* 每张卡都会让浏览器重新排版（30 张卡实测约 89 次 Layout，单次 rAF 卡住 190ms）。
+* 因此改为「一次批量读布局 → Canvas measureText 算省略 → 批量写文本 → 统一复核溢出」，
+* 只有 Canvas 不可用时才退回旧的 DOM 探针测量。
+*/
+var observedHost = null;
+var hostObserver = null;
+var pendingDoc = null;
+var fitWindow = null;
+var fitFrame = null;
+var fitTimer = null;
+var lastFitHost = null;
+var lastFitWidth = -1;
+/** 标题行里扣掉角标与时间后，模型名实际能用的宽度。只在批量只读阶段调用。 */
+function availableModelWidth(row, model, win) {
+	if (row.clientWidth <= 0) return 0;
+	const rowStyle = win.getComputedStyle(row);
+	if (rowStyle.display === "none" || rowStyle.visibility === "hidden") return 0;
+	const padLeft = parseFloat(rowStyle.paddingLeft) || 0;
+	const padRight = parseFloat(rowStyle.paddingRight) || 0;
+	const gap = parseFloat(rowStyle.columnGap) || parseFloat(rowStyle.gap) || 0;
+	let used = 0;
+	let sideItems = 0;
+	for (const child of Array.from(row.children)) {
+		if (child === model) continue;
+		const side = child;
+		const style = win.getComputedStyle(side);
+		if (style.display === "none" || style.visibility === "hidden") continue;
+		const width = side.getBoundingClientRect().width;
+		if (!(width > 0)) continue;
+		used += width;
+		sideItems++;
+	}
+	return row.clientWidth - padLeft - padRight - used - gap * sideItems;
+}
+/** Canvas 的 font 用标准简写：显式拼出字重 / 字号 / 字体族，避免把 line-height 塞进简写后解析失败。 */
+function modelFont(style) {
+	const parts = [];
+	if (style.fontStyle && style.fontStyle !== "normal") parts.push(style.fontStyle);
+	if (style.fontWeight) parts.push(style.fontWeight);
+	if (style.fontSize) parts.push(style.fontSize);
+	if (style.fontFamily) parts.push(style.fontFamily);
+	return parts.join(" ") || "10px sans-serif";
+}
+function createMeasureContext(doc) {
+	try {
+		const canvas = doc.createElement("canvas");
+		return typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+	} catch {
+		return null;
+	}
+}
+function applyCanvasFont(ctx, target) {
+	ctx.font = target.font;
+	try {
+		ctx.letterSpacing = target.letterSpacing === "normal" ? "0px" : target.letterSpacing;
+	} catch {}
+	try {
+		ctx.wordSpacing = target.wordSpacing === "normal" ? "0px" : target.wordSpacing;
+	} catch {}
+}
+/** 拿不到 2D 上下文时的兜底：沿用探针测量，保功能不变。 */
+function fitTargetsWithProbe(doc, targets) {
+	for (const target of targets) {
+		const { model, row, full, available } = target;
+		const probe = doc.createElement("span");
+		probe.setAttribute("aria-hidden", "true");
+		probe.style.cssText = "position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
+		row.appendChild(probe);
+		try {
+			const measure = (text) => {
+				probe.textContent = text;
+				return probe.getBoundingClientRect().width;
+			};
+			let budget = Math.max(0, available - 1);
+			let shown = middleEllipsis(full, budget, measure);
+			model.textContent = shown;
+			for (let guard = 0; guard < 4 && model.scrollWidth > model.clientWidth; guard++) {
+				budget = Math.max(0, budget - Math.max(1, model.scrollWidth - model.clientWidth));
+				shown = middleEllipsis(full, budget, measure);
+				model.textContent = shown;
+			}
+		} finally {
+			try {
+				probe.remove();
+			} catch {
+				try {
+					row.removeChild(probe);
+				} catch {}
+			}
+		}
+	}
+}
+/** 重绘后、尺寸变化时调用：把所有历史卡的模型名按当前宽度重新拟合一次。 */
+function fitHistoryCardModelNames(doc) {
+	const win = doc.defaultView;
+	if (!win) return;
+	const host = doc.getElementById("aus-history");
+	lastFitHost = host;
+	lastFitWidth = host ? host.clientWidth : -1;
+	let models;
+	try {
+		models = doc.querySelectorAll(".aus-history-card-model");
+	} catch {
+		return;
+	}
+	const ctx = createMeasureContext(doc);
+	const targets = [];
+	const emptyModels = [];
+	for (const node of Array.from(models)) try {
+		const model = node;
+		const row = model.parentElement;
+		if (!row || !model.isConnected) continue;
+		const full = model.getAttribute("title") || "";
+		if (!full) {
+			if (model.textContent) emptyModels.push(model);
+			continue;
+		}
+		const available = availableModelWidth(row, model, win);
+		if (!(available > 0)) continue;
+		const style = win.getComputedStyle(model);
+		targets.push({
+			model,
+			row,
+			full,
+			available,
+			budget: Math.max(0, available - 1),
+			font: modelFont(style),
+			letterSpacing: style.letterSpacing || "normal",
+			wordSpacing: style.wordSpacing || "normal"
+		});
+	} catch {}
+	for (const model of emptyModels) try {
+		model.textContent = "";
+	} catch {}
+	if (!targets.length) return;
+	if (!ctx) {
+		fitTargetsWithProbe(doc, targets);
+		return;
+	}
+	const widthCache = /* @__PURE__ */ new Map();
+	const measureByStyle = /* @__PURE__ */ new Map();
+	const measureFor = (target) => {
+		const styleKey = target.font + "|" + target.letterSpacing + "|" + target.wordSpacing;
+		let measure = measureByStyle.get(styleKey);
+		if (!measure) {
+			applyCanvasFont(ctx, target);
+			measure = (text) => {
+				const cacheKey = styleKey + "\0" + text;
+				const hit = widthCache.get(cacheKey);
+				if (hit !== void 0) return hit;
+				const width = ctx.measureText(text).width;
+				widthCache.set(cacheKey, width);
+				return width;
+			};
+			measureByStyle.set(styleKey, measure);
+		}
+		applyCanvasFont(ctx, target);
+		return measure;
+	};
+	const active = [];
+	for (const target of targets) try {
+		const measure = measureFor(target);
+		target.budget = Math.max(0, target.available - 1);
+		const shown = middleEllipsis(target.full, target.budget, measure);
+		active.push(target);
+		if (target.model.textContent !== shown) target.model.textContent = shown;
+	} catch {}
+	for (let guard = 0; guard < 4; guard++) {
+		const overflowing = [];
+		for (const target of active) try {
+			const overflow = target.model.scrollWidth - target.model.clientWidth;
+			if (overflow > 0) overflowing.push({
+				target,
+				overflow
+			});
+		} catch {}
+		if (!overflowing.length) break;
+		for (const { target, overflow } of overflowing) try {
+			target.budget = Math.max(0, target.budget - Math.max(1, overflow));
+			const shown = middleEllipsis(target.full, target.budget, measureFor(target));
+			if (target.model.textContent !== shown) target.model.textContent = shown;
+		} catch {}
+	}
+}
+function scheduleHistoryCardModelFit(doc) {
+	pendingDoc = doc;
+	if (fitFrame != null || fitTimer != null) return;
+	const win = doc.defaultView;
+	fitWindow = win;
+	const raf = win && typeof win.requestAnimationFrame === "function" ? win.requestAnimationFrame.bind(win) : null;
+	if (raf) fitFrame = raf(() => {
+		fitFrame = null;
+		const target = pendingDoc;
+		pendingDoc = null;
+		if (target) try {
+			fitHistoryCardModelNames(target);
+		} catch {}
+	});
+	else fitTimer = setTimeout(() => {
+		fitTimer = null;
+		const target = pendingDoc;
+		pendingDoc = null;
+		if (target) try {
+			fitHistoryCardModelNames(target);
+		} catch {}
+	}, 16);
+}
+/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠），首次拟合延到下一帧。
+* 刚写完 innerHTML 同步量 30 行会反复触发布局；延后一帧既不改观感，也把读取集中到同一次布局后。 */
+function bindHistoryCardModelFit(doc) {
+	const host = doc.getElementById("aus-history");
+	if (!host) return;
+	if (hostObserver && observedHost !== host) {
+		try {
+			hostObserver.disconnect();
+		} catch {}
+		hostObserver = null;
+		observedHost = null;
+		lastFitHost = null;
+		lastFitWidth = -1;
+	}
+	if (!hostObserver) {
+		const RO = typeof ResizeObserver === "function" ? ResizeObserver : doc.defaultView?.ResizeObserver;
+		if (typeof RO === "function") try {
+			hostObserver = new RO(() => {
+				const observed = observedHost;
+				try {
+					if (observed && observed === lastFitHost && observed.clientWidth === lastFitWidth) return;
+				} catch {}
+				scheduleHistoryCardModelFit(doc);
+			});
+			observedHost = host;
+			hostObserver.observe(host);
+		} catch {
+			hostObserver = null;
+			observedHost = null;
+		}
+	}
+	scheduleHistoryCardModelFit(doc);
+}
+/** 扩展卸载/重载时解除观察与待执行帧，避免旧面板宿主被观察器留着。 */
+function disposeHistoryCardModelFit() {
+	try {
+		hostObserver?.disconnect();
+	} catch {}
+	hostObserver = null;
+	observedHost = null;
+	if (fitFrame != null) try {
+		fitWindow?.cancelAnimationFrame(fitFrame);
+	} catch {}
+	if (fitTimer != null) try {
+		clearTimeout(fitTimer);
+	} catch {}
+	fitFrame = null;
+	fitTimer = null;
+	fitWindow = null;
+	pendingDoc = null;
+	lastFitHost = null;
+	lastFitWidth = -1;
+}
+//#endregion
+//#region src/ui/view-enter.ts
+/**
+* 页面切换入场动画：优先走 Web Animations API。
+*
+* 旧实现移除并重新添加 CSS class 后读 offsetWidth，靠强制同步排版重启动画；
+* 每次切页都会因此在主线程里多做一轮样式/布局。WAAPI 不需要读布局，
+* 且同一元素再次切入时取消旧动画即可从头播放。
+* 只读 CSS 动画 class 保留给不支持 Element.animate 的旧内核兜底。
+*/
+var running = /* @__PURE__ */ new WeakMap();
+var ENTER_KEYFRAMES = [{
+	opacity: 0,
+	transform: "translate3d(0, 6px, 0)"
+}, {
+	opacity: 1,
+	transform: "none"
+}];
+var ENTER_TIMING = {
+	duration: 220,
+	easing: "cubic-bezier(0.22, 0.61, 0.36, 1)"
+};
+function playViewEnter(el) {
+	if (!el) return;
+	const previous = running.get(el);
+	if (previous) {
+		running.delete(el);
+		try {
+			previous.cancel?.();
+		} catch {}
+	}
+	try {
+		const view = el.ownerDocument?.defaultView;
+		if (view && typeof view.matchMedia === "function" && view.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			el.classList.remove("aus-view-in");
+			return;
+		}
+		let animation = null;
+		try {
+			if (typeof el.animate === "function") animation = el.animate(ENTER_KEYFRAMES, ENTER_TIMING);
+		} catch {
+			animation = null;
+		}
+		try {
+			el.classList.remove("aus-view-in");
+		} catch {}
+		if (animation) {
+			running.set(el, animation);
+			const done = () => {
+				if (running.get(el) === animation) running.delete(el);
+			};
+			try {
+				if (animation.finished && typeof animation.finished.then === "function") animation.finished.then(done, done);
+			} catch {}
+			return;
+		}
+		el.classList.remove("aus-view-in");
+		el.offsetWidth;
+		el.classList.add("aus-view-in");
+	} catch {}
 }
 //#endregion
 //#region src/ui/back-guard.ts
@@ -15496,6 +16738,21 @@ var modelManageOrigin = "stats";
 /** 当前导航高亮键：窄屏二级页归到「设置」，桌面为视图本身 */
 var currentNavKey = "overview";
 var collapsed = false;
+/** 只渲染当前页：切页时本来就重画目标页，数据刷新没必要把隐藏的历史 / 图表一起重建。 */
+function renderAppView(doc, view) {
+	if (view === "overview") renderOverview();
+	else if (view === "stats") renderStatsView();
+	else if (view === "forecast") Promise.resolve(renderForecastView()).catch(() => {});
+	else if (view === "wallet") Promise.resolve(renderWalletView()).catch(() => {});
+	else if (view === "history") {
+		const s = getSelectedSave();
+		if (s) renderHistory(doc, s);
+	} else if (view === "chat-manage") Promise.resolve(renderChatManageView()).catch(() => {});
+	else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
+	else if (view === "tap") renderTapView();
+	else if (view === "log") renderLogView();
+	else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
+}
 function refreshUI() {
 	try {
 		if (!panelOpen) return;
@@ -15524,15 +16781,7 @@ function refreshUI() {
 			if (headFull) tokEl.title = headFull + " tokens";
 			else tokEl.removeAttribute("title");
 		}
-		renderHistory(doc, s);
-		renderOverview();
-		renderStatsView();
-		try {
-			renderForecastView();
-		} catch {}
-		try {
-			renderWalletView();
-		} catch {}
+		renderAppView(doc, currentView);
 	} catch {}
 }
 /**
@@ -15556,10 +16805,19 @@ var HISTORY_PAGE_SIZE = 30;
 var historyFullCache = null;
 var historyCacheScope = "";
 var historyLoading = false;
+/** 全量加载代际：筛选 / 切对话 / 数据更新后旧请求的结果直接丢弃 */
+var historyLoadSeq = 0;
+/** 按全量数据数组身份缓存的筛选项索引，切回历史页时不重复遍历与排序 */
+var historyFilterIndexCache = null;
+/** 当前这次渲染得到的筛选项与标签状态；下拉浮层点击打开时才生成选项 DOM */
+var historyFilterMenuState = null;
 var invalidateHistoryCache = () => {
 	historyFullCache = null;
 	historyCacheScope = "";
-	historyPage = 1;
+	historyFilterIndexCache = null;
+	historyFilterMenuState = null;
+	historyLoadSeq += 1;
+	historyLoading = false;
 };
 var historyFilters = {
 	requestType: STATS_FILTER_ALL,
@@ -15667,26 +16925,88 @@ function renderHistoryFilterDropdown(kind, selected, options, emptyText, onSelec
 		element.onclick = () => onSelect(element.getAttribute("data-history-value") || "__all__");
 	});
 }
+function historyFilterIndexFor(history) {
+	if (historyFilterIndexCache && historyFilterIndexCache.base === history) return historyFilterIndexCache;
+	const base = history || [];
+	const index = {
+		base,
+		models: Array.from(new Set(base.map((entry) => String(entry?.model || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "zh-CN")).map((id) => ({
+			id,
+			label: id
+		})),
+		chatOptions: getHistoryChatOptions(base),
+		endpoints: getEndpointFilterOptions(base),
+		credentialsByEndpoint: /* @__PURE__ */ new Map()
+	};
+	historyFilterIndexCache = index;
+	return index;
+}
+/** 把某一维的选项真正写进浮层；只在按钮点开时调用（此前每次列表渲染都要为 5 个隐藏浮层写全量选项并绑定事件）。 */
+function paintHistoryFilterDropdown(kind) {
+	const state = historyFilterMenuState;
+	if (!state) return;
+	const onSelect = (value) => selectHistoryFilter(kind, value);
+	if (kind === "requestType") {
+		renderHistoryFilterDropdown(kind, historyFilters.requestType, REQUEST_TYPE_OPTIONS, "暂无记录", onSelect);
+		return;
+	}
+	if (kind === "model") {
+		renderHistoryFilterDropdown(kind, historyFilters.model, state.visibleModels, state.models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型", onSelect);
+		return;
+	}
+	if (kind === "chat") {
+		renderHistoryFilterDropdown(kind, historyFilters.chat, state.chats, state.chatOptions.length ? "对话已全部隐藏（可在「对话展示管理」中恢复）" : "暂无对话", onSelect, [{
+			id: STATS_FILTER_CURRENT_CHAT,
+			label: "当前对话",
+			title: state.currentChatId ? `按当前对话筛选：${state.currentChatId}` : "当前没有打开的对话"
+		}]);
+		return;
+	}
+	if (kind === "endpoint") {
+		renderHistoryFilterDropdown(kind, historyFilters.endpoint, state.endpoints, "暂无接入记录", onSelect);
+		return;
+	}
+	renderHistoryFilterDropdown(kind, historyFilters.credential, state.credentials, "暂无密钥记录", onSelect);
+}
+function selectHistoryFilter(kind, value) {
+	historyFilters[kind] = value;
+	if (kind === "endpoint") historyFilters.credential = STATS_FILTER_ALL;
+	historyPage = 1;
+	closeHistoryFilterDropdownsInstant();
+	const doc = getDoc$1();
+	afterNextPaint(() => renderHistory(doc, getSelectedSave()));
+}
 function renderHistoryFilters(history) {
 	historyFilterBase = history || [];
 	const doc = getDoc$1();
-	const models = Array.from(new Set(historyFilterBase.map((entry) => String(entry?.model || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "zh-CN")).map((id) => ({
-		id,
-		label: id
-	}));
+	const index = historyFilterIndexFor(historyFilterBase);
+	const models = index.models;
 	if (historyFilters.model !== "__all__" && !models.some((option) => option.id === historyFilters.model)) historyFilters.model = STATS_FILTER_ALL;
 	const visibleModels = filterModelPickerRows(models, (option) => option.id);
-	const chatOptions = getHistoryChatOptions(historyFilterBase);
+	const chatOptions = index.chatOptions;
 	if (historyFilters.chat !== "__all__" && historyFilters.chat !== "__current_chat__" && !chatOptions.some((option) => option.id === historyFilters.chat)) historyFilters.chat = STATS_FILTER_ALL;
 	const currentChatId = getCurrentChatIdForStore();
 	const chats = filterPickerRows(chatOptions, (option) => option.id);
-	const endpoints = getEndpointFilterOptions(historyFilterBase);
+	const endpoints = index.endpoints;
 	if (historyFilters.endpoint !== "__all__" && !endpoints.some((option) => option.id === historyFilters.endpoint)) {
 		historyFilters.endpoint = STATS_FILTER_ALL;
 		historyFilters.credential = STATS_FILTER_ALL;
 	}
-	const credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+	let credentials = index.credentialsByEndpoint.get(historyFilters.endpoint);
+	if (!credentials) {
+		credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+		index.credentialsByEndpoint.set(historyFilters.endpoint, credentials);
+	}
 	if (historyFilters.credential !== "__all__" && !credentials.some((option) => option.id === historyFilters.credential)) historyFilters.credential = STATS_FILTER_ALL;
+	historyFilterMenuState = {
+		models,
+		visibleModels,
+		chatOptions,
+		chats,
+		endpoints,
+		credentials,
+		currentChatId
+	};
 	const labelMap = {
 		requestType: requestTypeLabel(historyFilters.requestType),
 		model: historyFilters.model === "__all__" ? "全部" : historyFilters.model,
@@ -15706,42 +17026,11 @@ function renderHistoryFilters(history) {
 			label.textContent = labelMap[kind];
 			label.title = labelMap[kind];
 		}
+		const dropdown = doc.getElementById(historyFilterId(kind, "dropdown"));
+		if (!dropdown) continue;
+		if (dropdown.style.display === "block") paintHistoryFilterDropdown(kind);
+		else dropdown.innerHTML = "";
 	}
-	renderHistoryFilterDropdown("requestType", historyFilters.requestType, REQUEST_TYPE_OPTIONS, "暂无记录", (value) => {
-		historyFilters.requestType = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("model", historyFilters.model, visibleModels, models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型", (value) => {
-		historyFilters.model = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("chat", historyFilters.chat, chats, chatOptions.length ? "对话已全部隐藏（可在「对话展示管理」中恢复）" : "暂无对话", (value) => {
-		historyFilters.chat = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	}, [{
-		id: STATS_FILTER_CURRENT_CHAT,
-		label: "当前对话",
-		title: currentChatId ? `按当前对话筛选：${currentChatId}` : "当前没有打开的对话"
-	}]);
-	renderHistoryFilterDropdown("endpoint", historyFilters.endpoint, endpoints, "暂无接入记录", (value) => {
-		historyFilters.endpoint = value;
-		historyFilters.credential = STATS_FILTER_ALL;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("credential", historyFilters.credential, credentials, "暂无密钥记录", (value) => {
-		historyFilters.credential = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
 	writeFilterPrefs({ history: {
 		requestType: historyFilters.requestType,
 		model: historyFilters.model,
@@ -15784,6 +17073,7 @@ function bindHistoryFilters(doc) {
 			closeHistoryFilterDropdowns();
 			if (!willOpen) return;
 			renderHistoryFilters(historyFilterBase);
+			paintHistoryFilterDropdown(kind);
 			dropdown.style.display = "block";
 			positionFilterDropdown(button, dropdown);
 		};
@@ -15852,6 +17142,12 @@ function cancelHistoryDetailClose(doc) {
 		doc.getElementById("aus-content-body")?.classList.remove("is-closing");
 	} catch {}
 }
+/**
+* 入口按钮原本的三项内联样式。历史卡上有两枚入口——「详情」是黑底白字、
+* 「对比」是白底描边，收起时按原样还回去，不能统一刷成黑底（否则点过一次
+* 对比，那枚按钮就永远黑着）。列表重绘会换掉节点，WeakMap 随旧节点一起回收。
+*/
+var detailEntryStyle = /* @__PURE__ */ new WeakMap();
 /** 真正收尾：把面板搬回列表原位、恢复内联样式与按钮文案，再清状态。 */
 function finishHistoryDetailClose(doc) {
 	cancelHistoryDetailClose(doc);
@@ -15872,10 +17168,17 @@ function finishHistoryDetailClose(doc) {
 	}
 	const btn = activeHistoryDetailBtn;
 	if (btn && btn.isConnected) {
-		btn.textContent = "详情";
-		btn.style.background = "var(--ds-black)";
-		btn.style.color = "var(--ds-black-text)";
-		btn.style.borderColor = "var(--ds-black)";
+		btn.textContent = btn.getAttribute("data-label") || "详情";
+		const saved = detailEntryStyle.get(btn);
+		if (saved) {
+			btn.style.background = saved.background;
+			btn.style.color = saved.color;
+			btn.style.borderColor = saved.borderColor;
+		} else {
+			btn.style.background = "var(--ds-black)";
+			btn.style.color = "var(--ds-black-text)";
+			btn.style.borderColor = "var(--ds-black)";
+		}
 	}
 	resetHistoryDetailState(doc);
 }
@@ -15886,6 +17189,10 @@ function finishHistoryDetailClose(doc) {
 function closeHistoryDetail(doc, immediate = false) {
 	if (!activeHistoryDetailPanel) {
 		resetHistoryDetailState(doc);
+		return;
+	}
+	if (immediate) {
+		finishHistoryDetailClose(doc);
 		return;
 	}
 	if (historyDetailClosing) return;
@@ -15916,7 +17223,69 @@ function closeHistoryDetail(doc, immediate = false) {
 		settle();
 	}
 }
-function openHistoryDetail(doc, panel, btn) {
+/**
+* 切换详情 Tab：选中态、内容显隐、惰性填充三件事的唯一实现。
+* 打开抽屉时也要能直接落到「对比」，所以不能只写在 Tab 的点击回调里。
+*/
+function activateDetailTab(doc, root, tab, ts) {
+	const name = tab || "req";
+	root.querySelectorAll(".aus-tab-btn").forEach((b) => b.removeAttribute("data-active"));
+	const active = root.querySelector(".aus-tab-btn[data-tab=\"" + name + "\"]");
+	if (active) active.setAttribute("data-active", "1");
+	root.querySelectorAll(".aus-tab-content").forEach((c) => {
+		c.style.display = "none";
+	});
+	const target = root.querySelector("[data-content=\"" + name + "-" + ts + "\"]");
+	if (target) target.style.display = "block";
+	fillDetailTab(doc, root, name, ts);
+}
+/**
+* 按入口定位抽屉的滚动位置，每次打开都重新算，不继承上一次的滚动位置。
+* 滚动容器是 #aus-history-detail-body，上半屏全是 16 个字段的卡片：
+* 「详情」落在顶部（四块基础信息），其余 Tab（历史卡的「对比」）把 Tab 栏贴到容器顶部。
+*/
+function positionDetailScroll(doc, panel, tab) {
+	const body = doc.getElementById("aus-history-detail-body");
+	if (!body) return;
+	if (!tab || tab === "req") {
+		try {
+			body.scrollTop = 0;
+		} catch {}
+		return;
+	}
+	const tabs = panel.querySelector(".aus-dt-tabs");
+	if (!tabs) return;
+	const apply = () => {
+		if (!tabs.isConnected) return;
+		const delta = tabs.getBoundingClientRect().top - body.getBoundingClientRect().top;
+		if (!Number.isFinite(delta)) return;
+		const next = Math.max(0, body.scrollTop + delta - 2);
+		if (Math.abs(next - body.scrollTop) > 1) body.scrollTop = next;
+	};
+	try {
+		body.scrollTop = 0;
+	} catch {}
+	apply();
+	try {
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(apply));
+		else setTimeout(apply, 16);
+	} catch {}
+	try {
+		setTimeout(apply, 260);
+	} catch {}
+	try {
+		if (typeof ResizeObserver === "function") {
+			const ro = new ResizeObserver(() => apply());
+			ro.observe(panel);
+			setTimeout(() => {
+				try {
+					ro.disconnect();
+				} catch {}
+			}, 1200);
+		}
+	} catch {}
+}
+function openHistoryDetail(doc, panel, btn, tab = "req") {
 	const ts = btn.getAttribute("data-ts") || "";
 	if (activeHistoryDetailTs === ts && activeHistoryDetailPanel === panel) {
 		closeHistoryDetail(doc, true);
@@ -15951,13 +17320,19 @@ function openHistoryDetail(doc, panel, btn) {
 		sub.style.display = recordTime ? "" : "none";
 	}
 	btn.textContent = "收起";
+	if (!detailEntryStyle.has(btn)) detailEntryStyle.set(btn, {
+		background: btn.style.background,
+		color: btn.style.color,
+		borderColor: btn.style.borderColor
+	});
 	btn.style.background = "var(--ds-card-inner)";
 	btn.style.color = "var(--ds-text)";
 	btn.style.borderColor = "var(--ds-black)";
 	drawer.style.display = "flex";
 	const content = doc.getElementById("aus-content-body");
 	if (content) content.classList.add("has-history-detail");
-	fillDetailTab(doc, panel, "req", ts);
+	activateDetailTab(doc, panel, tab, ts);
+	positionDetailScroll(doc, panel, tab);
 	syncHistoryDetailInteraction(doc);
 }
 /**
@@ -16249,7 +17624,8 @@ var DETAIL_TAB_RENDERERS = {
 	req: renderRequestTab,
 	res: renderResponseTab,
 	raw: renderUsageTab,
-	msg: renderMessagesTab
+	msg: renderMessagesTab,
+	diff: renderCompareTab
 };
 /** 按 Tab 惰性填充内容：同一个槽只填一次，重复切 Tab 直接复用已有 DOM */
 async function fillDetailTab(doc, root, tab, ts) {
@@ -16306,9 +17682,155 @@ function keepMainScrollPosition(doc, fn) {
 		setTimeout(restore, 0);
 	}
 }
+/** 单条历史记录的隐藏详情 HTML：只在用户点开「详情 / 对比」时按需构建，切页/重绘列表不再解析 30 份详情。 */
+function historyDetailPanelHTML(h) {
+	const total = h.total_tokens || 1;
+	const hp = (h.cache_hit_tokens || 0) / total * 100;
+	const mp = (h.cache_miss_tokens || 0) / total * 100;
+	const op = (h.completion_tokens || 0) / total * 100;
+	const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
+	const fmtMoney = (v, d = 4) => {
+		try {
+			return formatMoney(v || 0, d);
+		} catch {
+			return "¥" + (v || 0).toFixed(d) + " CNY";
+		}
+	};
+	const c6 = fmtMoney(h.cost || 0, 6);
+	const in6 = fmtMoney(h.input_cost || 0, 6);
+	const out6 = fmtMoney(h.output_cost || 0, 6);
+	const tokUnit = tokenUnitOf(state$2.settings);
+	const tok = (v) => formatToken(v, tokUnit);
+	const badge = historyBadgeOf(h);
+	const isEstimated = isEstimatedEntry(h);
+	const estTag = isEstimated ? "<span style=\"margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);\">估算</span>" : "";
+	const recordStateText = badge.kind === "interrupted-user" ? isEstimated ? "用户中断（token 为本地估算）" : "用户中断（已记录输出）" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断（token 为本地估算）" : "上游中断（已记录输出）" : isEstimated ? "本地估算（上游未返回用量）" : "正常（上游用量）";
+	const recordDate = new Date(h.timestamp);
+	const recordDateText = recordDate.toLocaleDateString("zh-CN");
+	const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
+	return `
+      <div class="aus-detail-panel" data-detail="${h.timestamp}" style="display:none;">
+              <div class="aus-dt-row">
+                <section class="aus-dt-block">
+                  <div class="aus-dt-head">基础信息</div>
+                  <div class="aus-dt-grid">
+                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">模型</span><span class="aus-dt-val">${esc$3(h.model || "—")}${h.modelFallback ? "<span style=\"margin-left:4px;color:var(--ds-text-3);font-size:var(--aus-fs-xs);\">（请求未带模型名，兜底取值）</span>" : ""}</span></div>
+                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">请求来源</span><span class="aus-dt-val">${esc$3(originTextOf(h))}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">记录状态</span><span class="aus-dt-val">${esc$3(recordStateText)}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">时段</span><span class="aus-dt-val">${h.priceType === "new-peak" || h.priceType === "wallet-peak" ? "高峰" : h.priceType === "new-offpeak" || h.priceType === "wallet-offpeak" ? "非高峰" : h.priceType === "unpriced" ? "待定价" : "旧价格"}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">计价来源</span><span class="aus-dt-val">${esc$3(pricingSourceLabel(h.pricingSource))}</span></div>
+                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">钱包</span><span class="aus-dt-val">${esc$3(repository.getWallet(String(h.walletId || ""))?.name || h.endpointLabel || "未归属钱包")}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">日期</span><span class="aus-dt-val">${esc$3(recordDateText)}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">时间</span><span class="aus-dt-val">${esc$3(recordTimeText)}</span></div>
+                  </div>
+                </section>
+                <section class="aus-dt-block">
+                  <div class="aus-dt-head">性能</div>
+                  <div class="aus-dt-grid">
+                    <div class="aus-dt-item"><span class="aus-dt-label">耗时</span><span class="aus-dt-val">${((h.duration || 0) / 1e3).toFixed(1)}s</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">首字延迟</span><span class="aus-dt-val">${(h.ttft || 0) > 0 ? ((h.ttft || 0) / 1e3).toFixed(1) + "s" : "—"}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">速率</span><span class="aus-dt-val" style="color:${(h.tokenRate || 0) > 0 ? "var(--ds-green)" : "var(--ds-text-3)"};" title="${esc$3(rateTitle(h))};">${rateText(h, h.streamed === false ? "非流式" : "—")}${rateBadgeText(h) ? `<span style="margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-card);color:var(--ds-text-2);">${rateBadgeText(h)}</span>` : ""}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">思维链耗时</span><span class="aus-dt-val">${(h.thinkTime || 0) > 0 ? ((h.thinkTime || 0) / 1e3).toFixed(1) + "s" : "—"}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">思维链占比</span><span class="aus-dt-val">${(() => {
+		const comp = h.completion_tokens || 0, th = h.thinkTokens || 0;
+		if (!comp || !th) return "—";
+		return (th / comp * 100).toFixed(1) + "%";
+	})()}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">是否截断</span><span class="aus-dt-val" style="color:${isTruncatedOf(h) ? "var(--ds-red)" : "var(--ds-text)"};">${isTruncatedOf(h) ? "是 (" + esc$3(h.finishReason || "length") + ")" : "否"}</span></div>
+                  </div>
+                </section>
+              </div>
+              <div class="aus-dt-row">
+                <section class="aus-dt-block">
+                  <div class="aus-dt-head">Token 消耗</div>
+                  <div class="aus-dt-bar" title="命中 ${hps}% · 未命中 ${mps}% · 输出 ${ops}%">
+                    <div style="width:${hp}%;background:var(--aus-token-hit);"></div>
+                    <div style="width:${mp}%;background:var(--aus-token-miss);"></div>
+                    <div style="width:${op}%;background:var(--aus-token-output);"></div>
+                  </div>
+                  <div class="aus-dt-grid">
+                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span>缓存命中</span><span class="aus-dt-val">${tok(h.cache_hit_tokens || 0)}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span>缓存未命中</span><span class="aus-dt-val">${tok(h.cache_miss_tokens || 0)}${estTag}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span>输出 Token</span><span class="aus-dt-val">${tok(h.completion_tokens || 0)}${estTag}</span></div>
+                    <div class="aus-dt-item"><span class="aus-dt-label">总 Token</span><span class="aus-dt-val is-strong">${tok(h.total_tokens || 0)}${estTag}</span></div>
+                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">思维链 Token</span><span class="aus-dt-val">${tok(h.thinkTokens || 0)}</span></div>
+                  </div>
+                </section>
+                <section class="aus-dt-block">
+                  <div class="aus-dt-head">费用明细</div>
+                  <div class="aus-dt-cost">
+                    <div class="aus-dt-cost-row"><span class="aus-dt-label">输入费用</span><span class="aus-dt-cost-val">${in6}</span></div>
+                    <div class="aus-dt-cost-row"><span class="aus-dt-label">输出费用</span><span class="aus-dt-cost-val">${out6}</span></div>
+                    <div class="aus-dt-cost-row is-total"><span>总费用</span><span class="aus-dt-cost-val">${c6}</span></div>
+                  </div>
+                </section>
+              </div>
+              <div class="aus-dt-tabs" role="tablist">
+                <button class="aus-tab-btn" data-tab="req" data-ts="${h.timestamp}" data-active="1" role="tab">请求参数</button>
+                <button class="aus-tab-btn" data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>
+                <button class="aus-tab-btn" data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>
+                <button class="aus-tab-btn" data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>
+                <button class="aus-tab-btn" data-tab="diff" data-ts="${h.timestamp}" role="tab">对比</button>
+                <button class="aus-dt-wide-btn" type="button" data-ts="${h.timestamp}" title="把详情抽屉加宽，方便看长 JSON">加宽</button>
+              </div>
+              <div class="aus-tab-content aus-dt-docs" data-content="req-${h.timestamp}" style="display:block;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="res-${h.timestamp}" style="display:none;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="raw-${h.timestamp}" style="display:none;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
+              <div class="aus-tab-content aus-dt-docs" data-content="diff-${h.timestamp}" style="display:none;"></div>
+      </div>
+  `;
+}
+/** 当前已渲染列表的轻量记录索引：懒创建详情面板时按 timestamp 取回整条记录。 */
+var historyRenderedEntries = /* @__PURE__ */ new Map();
+function bindHistoryDetailPanel(doc, panel) {
+	panel.querySelectorAll(".aus-tab-btn").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const el = btn;
+			const ts = el.getAttribute("data-ts") || "";
+			const tab = el.getAttribute("data-tab") || "req";
+			const root = el.closest(".aus-detail-panel");
+			if (!root) return;
+			activateDetailTab(doc, root, tab, ts);
+		});
+	});
+	panel.querySelectorAll(".aus-dt-wide-btn").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const drawer = doc.getElementById("aus-history-detail");
+			if (!drawer) return;
+			if (drawer.getAttribute("data-wide") === "1") {
+				drawer.removeAttribute("data-wide");
+				btn.removeAttribute("data-active");
+			} else {
+				drawer.setAttribute("data-wide", "1");
+				btn.setAttribute("data-active", "1");
+			}
+		});
+	});
+}
+/** 打开详情前才把面板补进对应历史卡；已创建（收起过）的复用同一节点。 */
+function ensureHistoryDetailPanel(doc, ts) {
+	const host = doc.getElementById("aus-history");
+	if (!host) return null;
+	const card = host.querySelector(".aus-history-card[data-history-ts=\"" + ts + "\"]");
+	if (!card) return null;
+	let panel = card.querySelector("[data-detail=\"" + ts + "\"]");
+	if (panel) return panel;
+	const entry = historyRenderedEntries.get(String(ts));
+	if (!entry) return null;
+	try {
+		card.insertAdjacentHTML("beforeend", historyDetailPanelHTML(entry));
+	} catch {
+		return null;
+	}
+	panel = card.querySelector("[data-detail=\"" + ts + "\"]");
+	if (panel) bindHistoryDetailPanel(doc, panel);
+	return panel;
+}
 function renderHistoryInner(doc, fullHist) {
 	const host = doc.getElementById("aus-history");
 	if (!host) return;
+	historyRenderedEntries.clear();
 	const reopenDetailTs = activeHistoryDetailTs;
 	resetHistoryDetailState(doc, true);
 	clearDetailCache();
@@ -16350,11 +17872,7 @@ function renderHistoryInner(doc, fullHist) {
 			}
 		};
 		const c4 = fmtMoney(h.cost || 0, 4);
-		const c6 = fmtMoney(h.cost || 0, 6);
-		const in6 = fmtMoney(h.input_cost || 0, 6);
-		const out6 = fmtMoney(h.output_cost || 0, 6);
 		const tokUnit = tokenUnitOf(state$2.settings);
-		const tok = (v) => formatToken(v, tokUnit);
 		const tokT = (v) => {
 			const full = tokenTitle(v, tokUnit);
 			return full ? `<span title="${full} tokens">${formatToken(v, tokUnit)}</span>` : formatToken(v, tokUnit);
@@ -16375,19 +17893,18 @@ function renderHistoryInner(doc, fullHist) {
 			agentTurnCount > 0 ? agentTurnCount + " 个模型回合" : "",
 			agentStatusLabels[agentStatusKey] || ""
 		].filter(Boolean).join(" · ") : "常规对话";
-		const estTag = isEstimated ? "<span style=\"margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);\">估算</span>" : "";
-		const recordStateText = badge.kind === "interrupted-user" ? isEstimated ? "用户中断（token 为本地估算）" : "用户中断（已记录输出）" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断（token 为本地估算）" : "上游中断（已记录输出）" : isEstimated ? "本地估算（上游未返回用量）" : "正常（上游用量）";
 		const sourceBadge = sourceBadgeOf(h);
 		const sourceBadgeHTML = sourceBadge ? `<span class="aus-source-badge" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${sourceBadge.background};color:${sourceBadge.color};" title="${esc$3(sourceBadge.title)}">${esc$3(sourceBadge.text)}</span>` : "";
 		const stateBadgeHTML = shouldShowStateBadge(badge, !!sourceBadge) ? `<span class="aus-origin-badge" title="${esc$3(originTitle)}" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${badge.background};color:${badge.color};">${esc$3(badge.text)}</span>` : "";
 		const recordDate = new Date(h.timestamp);
 		const recordDateText = recordDate.toLocaleDateString("zh-CN");
 		const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
+		historyRenderedEntries.set(String(h.timestamp), h);
 		return `
-    <div style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
+    <div class="aus-history-card" data-history-ts="${h.timestamp}" style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
       <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
         <div class="aus-history-card-main" style="min-width:0;flex:1;">
-          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc$3(h.model)} · ${esc$3(localTimeHM(h.timestamp))}</span></div>
+          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span class="aus-history-card-model" title="${esc$3(h.model)}">${esc$3(h.model)}</span><span class="aus-history-card-time">· ${esc$3(localTimeHM(h.timestamp))}</span></div>
           <div style="color:var(--ds-text-2);margin-top:2px;">${tokT(h.prompt_tokens || 0)} in · ${tokT(h.completion_tokens || 0)} out · <span title="${esc$3(rateTitle(h))}">${rateText(h)}</span></div>
         </div>
         <div class="aus-history-card-actions" style="text-align:right;flex-shrink:0;margin-left:8px;display:flex;gap:6px;align-items:center;">
@@ -16395,9 +17912,8 @@ function renderHistoryInner(doc, fullHist) {
             <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button class="aus-compare-old" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">旧</button>
-            <button class="aus-compare-new" data-ts="${h.timestamp}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">新</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
           </div>
         </div>
       </div>
@@ -16414,77 +17930,12 @@ function renderHistoryInner(doc, fullHist) {
         </div>
         <span style="color:var(--ds-text-2);">${tokT(total)}t</span>
       </div>
-      <div class="aus-detail-panel" data-detail="${h.timestamp}" style="display:none;">
-              <div class="aus-dt-row">
-                <section class="aus-dt-block">
-                  <div class="aus-dt-head">基础信息</div>
-                  <div class="aus-dt-grid">
-                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">模型</span><span class="aus-dt-val">${esc$3(h.model || "—")}${h.modelFallback ? "<span style=\"margin-left:4px;color:var(--ds-text-3);font-size:var(--aus-fs-xs);\">（请求未带模型名，兜底取值）</span>" : ""}</span></div>
-                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">请求来源</span><span class="aus-dt-val">${esc$3(originTextOf(h))}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">记录状态</span><span class="aus-dt-val">${esc$3(recordStateText)}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">时段</span><span class="aus-dt-val">${h.priceType === "new-peak" || h.priceType === "wallet-peak" ? "高峰" : h.priceType === "new-offpeak" || h.priceType === "wallet-offpeak" ? "非高峰" : h.priceType === "unpriced" ? "待定价" : "旧价格"}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">计价来源</span><span class="aus-dt-val">${esc$3(pricingSourceLabel(h.pricingSource))}</span></div>
-                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">钱包</span><span class="aus-dt-val">${esc$3(repository.getWallet(String(h.walletId || ""))?.name || h.endpointLabel || "未归属钱包")}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">日期</span><span class="aus-dt-val">${esc$3(recordDateText)}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">时间</span><span class="aus-dt-val">${esc$3(recordTimeText)}</span></div>
-                  </div>
-                </section>
-                <section class="aus-dt-block">
-                  <div class="aus-dt-head">性能</div>
-                  <div class="aus-dt-grid">
-                    <div class="aus-dt-item"><span class="aus-dt-label">耗时</span><span class="aus-dt-val">${((h.duration || 0) / 1e3).toFixed(1)}s</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">首字延迟</span><span class="aus-dt-val">${(h.ttft || 0) > 0 ? ((h.ttft || 0) / 1e3).toFixed(1) + "s" : "—"}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">速率</span><span class="aus-dt-val" style="color:${(h.tokenRate || 0) > 0 ? "var(--ds-green)" : "var(--ds-text-3)"};" title="${esc$3(rateTitle(h))};">${rateText(h, h.streamed === false ? "非流式" : "—")}${rateBadgeText(h) ? `<span style="margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-card);color:var(--ds-text-2);">${rateBadgeText(h)}</span>` : ""}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">思维链耗时</span><span class="aus-dt-val">${(h.thinkTime || 0) > 0 ? ((h.thinkTime || 0) / 1e3).toFixed(1) + "s" : "—"}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">思维链占比</span><span class="aus-dt-val">${(() => {
-			const comp = h.completion_tokens || 0, th = h.thinkTokens || 0;
-			if (!comp || !th) return "—";
-			return (th / comp * 100).toFixed(1) + "%";
-		})()}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">是否截断</span><span class="aus-dt-val" style="color:${isTruncatedOf(h) ? "var(--ds-red)" : "var(--ds-text)"};">${isTruncatedOf(h) ? "是 (" + esc$3(h.finishReason || "length") + ")" : "否"}</span></div>
-                  </div>
-                </section>
-              </div>
-              <div class="aus-dt-row">
-                <section class="aus-dt-block">
-                  <div class="aus-dt-head">Token 消耗</div>
-                  <div class="aus-dt-bar" title="命中 ${hps}% · 未命中 ${mps}% · 输出 ${ops}%">
-                    <div style="width:${hp}%;background:var(--aus-token-hit);"></div>
-                    <div style="width:${mp}%;background:var(--aus-token-miss);"></div>
-                    <div style="width:${op}%;background:var(--aus-token-output);"></div>
-                  </div>
-                  <div class="aus-dt-grid">
-                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span>缓存命中</span><span class="aus-dt-val">${tok(h.cache_hit_tokens || 0)}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span>缓存未命中</span><span class="aus-dt-val">${tok(h.cache_miss_tokens || 0)}${estTag}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span>输出 Token</span><span class="aus-dt-val">${tok(h.completion_tokens || 0)}${estTag}</span></div>
-                    <div class="aus-dt-item"><span class="aus-dt-label">总 Token</span><span class="aus-dt-val is-strong">${tok(h.total_tokens || 0)}${estTag}</span></div>
-                    <div class="aus-dt-item is-wide"><span class="aus-dt-label">思维链 Token</span><span class="aus-dt-val">${tok(h.thinkTokens || 0)}</span></div>
-                  </div>
-                </section>
-                <section class="aus-dt-block">
-                  <div class="aus-dt-head">费用明细</div>
-                  <div class="aus-dt-cost">
-                    <div class="aus-dt-cost-row"><span class="aus-dt-label">输入费用</span><span class="aus-dt-cost-val">${in6}</span></div>
-                    <div class="aus-dt-cost-row"><span class="aus-dt-label">输出费用</span><span class="aus-dt-cost-val">${out6}</span></div>
-                    <div class="aus-dt-cost-row is-total"><span>总费用</span><span class="aus-dt-cost-val">${c6}</span></div>
-                  </div>
-                </section>
-              </div>
-              <div class="aus-dt-tabs" role="tablist">
-                <button class="aus-tab-btn" data-tab="req" data-ts="${h.timestamp}" data-active="1" role="tab">请求参数</button>
-                <button class="aus-tab-btn" data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>
-                <button class="aus-tab-btn" data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>
-                <button class="aus-tab-btn" data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>
-                <button class="aus-dt-wide-btn" type="button" data-ts="${h.timestamp}" title="把详情抽屉加宽，方便看长 JSON">加宽</button>
-              </div>
-              <div class="aus-tab-content aus-dt-docs" data-content="req-${h.timestamp}" style="display:block;"></div>
-              <div class="aus-tab-content aus-dt-docs" data-content="res-${h.timestamp}" style="display:none;"></div>
-              <div class="aus-tab-content aus-dt-docs" data-content="raw-${h.timestamp}" style="display:none;"></div>
-              <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
-      </div>
     </div>
   `;
 	}).join("") + pagerBottom;
+	try {
+		bindHistoryCardModelFit(doc);
+	} catch {}
 	const bindPager = (id) => {
 		const b = doc.getElementById(id);
 		if (!b) return;
@@ -16500,51 +17951,25 @@ function renderHistoryInner(doc, fullHist) {
 	bindPager("aus-history-next");
 	bindPager("aus-history-prev-b");
 	bindPager("aus-history-next-b");
-	host.querySelectorAll(".aus-detail-toggle").forEach((btn) => {
+	host.querySelectorAll(".aus-detail-toggle, .aus-compare-open").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			const ts = btn.getAttribute("data-ts");
-			if (activeHistoryDetailBtn === btn && activeHistoryDetailPanel) {
+			const el = btn;
+			const ts = el.getAttribute("data-ts");
+			if (activeHistoryDetailBtn === el && activeHistoryDetailPanel) {
 				closeHistoryDetail(doc);
 				return;
 			}
-			const panel = host.querySelector(`[data-detail="${ts}"]`);
+			if (activeHistoryDetailPanel) closeHistoryDetail(doc, true);
+			const panel = ensureHistoryDetailPanel(doc, ts || "");
 			if (!panel) return;
-			openHistoryDetail(doc, panel, btn);
-		});
-	});
-	host.querySelectorAll(".aus-tab-btn").forEach((btn) => {
-		btn.addEventListener("click", () => {
-			const ts = btn.getAttribute("data-ts");
-			const tab = btn.getAttribute("data-tab");
-			const root = btn.closest(".aus-detail-panel");
-			if (!root) return;
-			root.querySelectorAll(".aus-tab-btn").forEach((b) => b.removeAttribute("data-active"));
-			btn.setAttribute("data-active", "1");
-			root.querySelectorAll(".aus-tab-content").forEach((c) => {
-				c.style.display = "none";
-			});
-			const target = root.querySelector(`[data-content="${tab}-${ts}"]`);
-			if (target) target.style.display = "block";
-			fillDetailTab(doc, root, String(tab || "req"), String(ts || ""));
-		});
-	});
-	host.querySelectorAll(".aus-dt-wide-btn").forEach((btn) => {
-		btn.addEventListener("click", () => {
-			const drawer = doc.getElementById("aus-history-detail");
-			if (!drawer) return;
-			if (drawer.getAttribute("data-wide") === "1") {
-				drawer.removeAttribute("data-wide");
-				btn.removeAttribute("data-active");
-			} else {
-				drawer.setAttribute("data-wide", "1");
-				btn.setAttribute("data-active", "1");
-			}
+			openHistoryDetail(doc, panel, el, el.getAttribute("data-open-tab") || "req");
 		});
 	});
 	if (reopenDetailTs) {
-		const panel = host.querySelector(`[data-detail="${reopenDetailTs}"]`);
 		const btn = host.querySelector(`.aus-detail-toggle[data-ts="${reopenDetailTs}"]`);
-		if (panel && btn) openHistoryDetail(doc, panel, btn);
+		if (!btn) return;
+		const panel = ensureHistoryDetailPanel(doc, reopenDetailTs);
+		if (panel) openHistoryDetail(doc, panel, btn);
 	}
 }
 /**
@@ -16587,8 +18012,7 @@ function renderHistory(doc, s) {
 	} catch {}
 	if (!hist.length) {
 		historyPage = 1;
-		historyFullCache = null;
-		historyCacheScope = "";
+		invalidateHistoryCache();
 		host.innerHTML = scope === "current" ? "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;\">当前对话暂无记录<br/><span style=\"font-size:var(--aus-fs-sm);\">已按“当前对话”过滤，旧记录（未关联对话）仅在“全部历史”中可见</span><br/><button id=\"aus-history-scope-switch\" style=\"margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);font-size:var(--aus-fs-sm);cursor:pointer;\">切换为全部历史</button></div>" : "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">暂无历史记录</div>";
 		const btn = doc.getElementById("aus-history-scope-switch");
 		if (btn) btn.onclick = () => {
@@ -16615,17 +18039,33 @@ function renderHistory(doc, s) {
 		historyPage = 1;
 		historyCacheScope = scopeKey;
 		historyFullCache = null;
+		historyFilterIndexCache = null;
+		historyFilterMenuState = null;
+		historyLoadSeq += 1;
+		historyLoading = false;
 	}
 	let fullForRender = hist;
 	if (historyFullCache && historyFullCache.length > hist.length) fullForRender = historyFullCache;
+	else if (historyFullCache === null) try {
+		const snapshot = repository.peekAllHistoryLite();
+		if (snapshot) {
+			let full = snapshot;
+			if (scope === "current" && curChatId) full = snapshot.filter((h) => h.chatId === curChatId);
+			historyFullCache = full;
+			fullForRender = full;
+		}
+	} catch {}
 	renderHistoryFilters(fullForRender);
 	renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));
+	if (historyFullCache !== null && fullForRender === historyFullCache) return;
 	if (historyLoading) return;
 	if (!(hist.length >= HISTORY_PAGE_SIZE || historyFullCache !== null || fullForRender.length >= HISTORY_PAGE_SIZE) && hist.length < HISTORY_PAGE_SIZE) return;
+	const loadSeq = ++historyLoadSeq;
 	historyLoading = true;
 	(async () => {
 		try {
-			const all = await repository.getAllHistory();
+			const all = await repository.getAllHistoryLite();
+			if (loadSeq !== historyLoadSeq) return;
 			if (!all || !all.length) return;
 			let full = all;
 			try {
@@ -16633,24 +18073,25 @@ function renderHistory(doc, s) {
 			} catch {}
 			if (full.length <= hist.length) return;
 			historyFullCache = full;
-			keepMainScrollPosition(doc, () => {
+			const pn = doc.getElementById("aus-panel");
+			if (currentView === "history" && pn && pn.style.display !== "none") keepMainScrollPosition(doc, () => {
 				renderHistoryFilters(full);
 				renderHistoryInner(doc, filteredHistoryForDisplay(full));
 			});
 		} catch {
-			try {
+			if (loadSeq === historyLoadSeq) try {
 				renderColdReadWarn(doc);
 			} catch {}
 		} finally {
-			historyLoading = false;
+			if (loadSeq === historyLoadSeq) historyLoading = false;
 		}
 	})();
 }
-function syncTopbarState(doc) {
+function syncTopbarState(doc, knownTop) {
 	try {
 		const main = doc.getElementById("aus-main");
 		if (!main) return;
-		const on = main.scrollTop > 4 ? "1" : "0";
+		const on = (typeof knownTop === "number" ? knownTop : main.scrollTop) > 4 ? "1" : "0";
 		for (const id of ["aus-page-header", "aus-mobile-header"]) {
 			const bar = doc.getElementById(id);
 			if (bar && bar.getAttribute("data-scrolled") !== on) bar.setAttribute("data-scrolled", on);
@@ -16945,19 +18386,6 @@ function prefersReducedMotion() {
 	}
 }
 /**
-* 页面切换入场动画（桌面与窄屏共用，观感对齐遥测看板的 pageIn）。
-* 移除 class + 强制一次回流，保证连续切换（哪怕切回同一页）都能重新播放。
-* prefers-reduced-motion 由 style.css 的 `animation:none` 兜底，这里不做判断。
-*/
-function playViewEnter(el) {
-	if (!el) return;
-	try {
-		el.classList.remove("aus-view-in");
-		el.offsetWidth;
-		el.classList.add("aus-view-in");
-	} catch {}
-}
-/**
 * 底栏指示胶囊的兜底尺寸：实际以 #aus-bottom-indicator 量到的 offsetWidth/Height 为准
 * （极短横屏会把胶囊压小），量不到时才回退这两个值，改动须与 style.css 同步。
 */
@@ -17214,7 +18642,7 @@ function switchView(view, opts) {
 			scroller.scrollLeft = 0;
 		}
 	} catch {}
-	syncTopbarState(doc);
+	syncTopbarState(doc, 0);
 	paintNavState(doc, bottom, bottom);
 	const titleText = viewTitle(view);
 	const titleEl = doc.getElementById("aus-page-title");
@@ -17224,18 +18652,7 @@ function switchView(view, opts) {
 	const renderTargetView = () => {
 		if (currentView !== view) return;
 		try {
-			if (view === "overview") renderOverview();
-			else if (view === "stats") renderStatsView();
-			else if (view === "forecast") Promise.resolve(renderForecastView()).catch(() => {});
-			else if (view === "wallet") Promise.resolve(renderWalletView()).catch(() => {});
-			else if (view === "history") {
-				const s = getSelectedSave();
-				if (s) renderHistory(doc, s);
-			} else if (view === "chat-manage") Promise.resolve(renderChatManageView()).catch(() => {});
-			else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
-			else if (view === "tap") renderTapView();
-			else if (view === "log") renderLogView();
-			else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
+			renderAppView(doc, view);
 		} catch {}
 	};
 	const animateIn = view !== prevView;
@@ -17747,7 +19164,6 @@ function createPanel() {
               <div id="aus-history-filter-reset" class="aus-filter-reset" title="重置筛选" aria-label="重置筛选" style="display:flex;align-items:center;gap:6px;border:1px solid var(--ds-border);border-radius:999px;background:transparent;color:var(--ds-text-2);cursor:pointer;margin-left:auto;">${icon("refresh", 14)}<span>重置筛选</span></div>
               <button id="aus-history-log-btn" type="button" class="aus-pill" title="问题反馈：查看最近一轮请求的标头、正文与响应元数据（与设置页「问题反馈」是同一页）">反馈</button>
             </div>
-            <div id="aus-diff" class="ds-card" style="margin-bottom:var(--aus-block-gap, 12px);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">缓存断点</span><button id="aus-diff-fullscreen" style="padding:4px 8px;border:1px solid var(--ds-border);border-radius:6px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">全屏</button></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">在历史中各选一条 旧/新 对比，橙/绿高亮即发散点</div></div>
             <div id="aus-history"></div>
           </div>
           <div data-view="settings" style="display:none;">
@@ -17829,7 +19245,7 @@ function createPanel() {
 	doc.body.appendChild(overlay);
 	doc.body.appendChild(panel);
 	try {
-		import("./update-fKBm_L4f.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
+		import("./update-BlYAQBe1.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
 	} catch {}
 	try {
 		applyTheme(theme);
@@ -17997,7 +19413,7 @@ function createPanel() {
 		initForecastView();
 	} catch {}
 	try {
-		import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => {
+		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
 			const branchBtn = doc.getElementById("aus-update-branch-btn");
 			const branchLabel = doc.getElementById("aus-update-branch-label");
 			const branchDrop = doc.getElementById("aus-update-branch-dropdown");
@@ -18036,7 +19452,7 @@ function createPanel() {
 		if (updBtn) updBtn.onclick = () => {
 			updBtn.textContent = "检查中…";
 			updBtn.setAttribute("disabled", "");
-			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
+			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
 				updBtn.textContent = "检查更新";
 				updBtn.removeAttribute("disabled");
 			}));
@@ -18046,7 +19462,7 @@ function createPanel() {
 			if (runUpdBtn.hasAttribute("disabled")) return;
 			runUpdBtn.textContent = "更新中…";
 			runUpdBtn.setAttribute("disabled", "");
-			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
+			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
 				if (res.ok && res.changed) {
 					const bannerEl = doc.getElementById("aus-update-banner");
 					if (bannerEl) {
@@ -18226,6 +19642,9 @@ function resetPanelState() {
 	try {
 		disposeChartFullscreen();
 	} catch {}
+	try {
+		disposeHistoryCardModelFit();
+	} catch {}
 	panelCreated = false;
 	panelOpen = false;
 	try {
@@ -18235,7 +19654,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-CSk_KSMw.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-Cvg_OPn2.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -18275,10 +19694,10 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
-		import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => {
+		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
 			m.syncUpdateIndicators?.();
 			m.maybeAutoCheck();
 		});
@@ -19012,7 +20431,7 @@ function onEscapeKey(e) {
 }
 function onPageHide() {
 	try {
-		import("./persistence-BmzJp2Zz.js").then((n) => n.g).then((m) => m.flushSaveHot()).catch(() => {});
+		import("./persistence-kHMQTzyt.js").then((n) => n.g).then((m) => m.flushSaveHot()).catch(() => {});
 	} catch {}
 }
 function cleanupRuntimeBindings() {
@@ -19063,13 +20482,13 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -19083,13 +20502,13 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BPJEDXOB.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -19161,10 +20580,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -19180,20 +20599,20 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance--j28Bbxs.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-DW2am1OM.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
-		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).stopRateTimer?.();
+		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
 async function onInstall() {
 	log.debug("installed");
 	try {
-		const { loadHot } = await import("./persistence-BmzJp2Zz.js").then((n) => n.g);
+		const { loadHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		await loadHot();
 	} catch {}
 }
@@ -19203,7 +20622,7 @@ async function onUpdate() {
 async function onDelete() {
 	log.debug("deleted");
 	try {
-		const { flushSaveHot } = await import("./persistence-BmzJp2Zz.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
@@ -19221,12 +20640,12 @@ async function onDelete() {
 async function onClean() {
 	log.debug("cleaning");
 	try {
-		const { flushSaveHot } = await import("./persistence-BmzJp2Zz.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
 	try {
-		const { wipeAllExtensionData } = await import("./wipe-data-CgOrSLwh.js");
+		const { wipeAllExtensionData } = await import("./wipe-data-BgBrpjdy.js");
 		const report = await wipeAllExtensionData();
 		log.debug("cleaned", report);
 	} catch (err) {
@@ -19239,25 +20658,25 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-VbTx4Fp5.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-0r4x_iH0.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance--j28Bbxs.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-DW2am1OM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
-		import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
 	log.debug("disabled");
 	try {
-		const { flushSaveHot } = await import("./persistence-BmzJp2Zz.js").then((n) => n.g);
+		const { flushSaveHot } = await import("./persistence-kHMQTzyt.js").then((n) => n.g);
 		flushSaveHot();
 	} catch {}
 	await teardownRuntime();
@@ -19282,7 +20701,7 @@ async function init() {
 	ensureStyleScope();
 	try {
 		setTimeout(() => {
-			import("./update-fKBm_L4f.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
+			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
 		}, 3e3);
 	} catch {}
 	try {
@@ -19297,19 +20716,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance--j28Bbxs.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-DW2am1OM.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
-		(await import("./currency-WNr8ECMS.js").then((n) => n.n)).restartRateTimer?.();
+		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-BquwnXD5.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-54mOH6rM.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DGwOsT_E.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -19337,7 +20756,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

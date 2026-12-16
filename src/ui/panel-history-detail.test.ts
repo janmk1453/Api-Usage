@@ -55,14 +55,37 @@ describe('历史记录详情：Tab 栏', () => {
     expect(panelCode).toContain('data-tab="res" data-ts="${h.timestamp}" role="tab">完整响应</button>');
     expect(panelCode).toContain('data-tab="raw" data-ts="${h.timestamp}" role="tab">Raw 用量</button>');
     expect(panelCode).toContain('data-tab="msg" data-ts="${h.timestamp}" role="tab">消息内容</button>');
+    expect(panelCode).toContain('data-tab="diff" data-ts="${h.timestamp}" role="tab">对比</button>');
     expect(panelCode).not.toContain('请求参数（Request）');
   });
 
   it('选中态交给 CSS 属性，不再逐颗写 inline 颜色', () => {
     expect(panelCode).toContain("root.querySelectorAll('.aus-tab-btn').forEach((b: any) => b.removeAttribute('data-active'));");
-    expect(panelCode).toContain("(btn as HTMLElement).setAttribute('data-active', '1');");
+    expect(panelCode).toContain("if (active) active.setAttribute('data-active', '1');");
     expect(panelCode).not.toContain("b.style.background = 'var(--ds-card-inner)'");
     expect(panelCode).not.toContain("b.style.borderColor = 'var(--ds-orange)'");
+  });
+
+  it('历史卡的「对比」按钮直接落到对比 Tab，与「详情」共用同一个抽屉', () => {
+    expect(panelCode).toContain('data-open-tab="diff"');
+    expect(panelCode).toContain('data-open-tab="req"');
+    expect(panelCode).toContain('activateDetailTab(doc, panel, tab, ts);');
+  });
+
+  it('进对比页时抽屉滚到 Tab 栏，入口按钮样式按原样还回去', () => {
+    expect(panelCode).toContain('positionDetailScroll(doc, panel, tab);');
+    expect(panelCode).toContain('const detailEntryStyle = new WeakMap<HTMLElement,');
+    expect(panelCode).toContain('const saved = detailEntryStyle.get(btn);');
+    expect(panelCode).toContain('btn.style.background = saved.background;');
+    // 收起时不能无条件刷黑底：那会把白底描边的「对比」按钮染黑，且再也回不来
+    expect(panelCode).toContain('if (saved) {');
+  });
+
+  it('每次打开都按入口重新定位滚动位置，不继承上一次', () => {
+    // 点「详情」必须回到顶部：不重置的话，从对比页退出再点详情会停在对比区
+    expect(panelCode).toContain("if (!tab || tab === 'req') {");
+    expect(panelCode).toContain('try { body.scrollTop = 0; } catch {}');
+    expect(panelCode).toContain('ro.observe(panel);');
   });
 });
 

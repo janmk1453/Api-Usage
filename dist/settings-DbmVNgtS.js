@@ -1,17 +1,15 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
-import { i as state } from "./store-NBl_hgTZ.js";
-import { a as HIDDEN_PRICING_MODELS, l as PRICING, p as WEBDAV_SYNC_FILE, r as DEFAULT_PEAK_HOURS } from "./pricing-Bc-qEvy8.js";
+import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./currency-DshRS2Oj.js";
+import { C as DEFAULT_PEAK_HOURS, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, j as WEBDAV_SYNC_FILE, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { o as detailStorageStats } from "./detail-store-CqNNEAWB.js";
-import { _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, p as isMigrationBackupKey, y as saveHot } from "./persistence-BmzJp2Zz.js";
-import { C as mergeWalletCollections, a as decryptKey, f as getPricing$1, o as encryptKey, p as isDeepSeekOfficialModel, t as repository, u as calcCost } from "./repository-BPKAVZ6t.js";
+import { o as detailStorageStats } from "./detail-store-BHnwe589.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-bETRTRse.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
-import { a as getDisplayCurrency, r as fetchLiveRate } from "./currency-WNr8ECMS.js";
-import { r as recalcAllCosts } from "./interception-VbTx4Fp5.js";
-import { i as saveApiKey } from "./balance--j28Bbxs.js";
+import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
+import { r as recalcAllCosts } from "./interception-0r4x_iH0.js";
+import { i as saveApiKey } from "./balance-DW2am1OM.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels } from "./pricing-sync-Cg4_KvBU.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-BquwnXD5.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23,137 +21,6 @@ function switchHTML(id, opts = {}) {
 	const aria = opts.ariaLabel ? ` aria-label="${escAttr(opts.ariaLabel)}"` : "";
 	const data = opts.data ? Object.keys(opts.data).map((key) => ` ${escAttr(key)}="${escAttr(String(opts.data[key]))}"`).join("") : "";
 	return `<label class="${cls}"><input type="checkbox" id="${escAttr(id)}" role="switch"${checked}${disabled}${aria}${data} /><span class="aus-switch-track" aria-hidden="true"></span><span class="aus-switch-thumb" aria-hidden="true"></span></label>`;
-}
-//#endregion
-//#region src/services/host-proxy.ts
-/**
-* TauriTavern ≥ 2.5.0 的 `/proxy/<URL>` 同源反代（免 CORS 代理）。
-*
-* 事实基线（已对 TauriTavern v2.5.1 源码逐文件核实）：
-* - 路由在 `src/tauri/main/routes/cors-proxy-routes.js`：`router.all('/proxy/*', handler, { body: 'none' })`，
-*   目标 = `decodeURIComponent(wildcard) + url.search`，所以整段 `encodeURIComponent` 才安全（裸 URL 自带 query 会串味）。
-* - 宿主用「页面请求的 method / 请求头 / 正文字节」去请求目标，只剔除自己的 `X-CSRF-Token`；
-*   状态码、响应头、正文原样回传，正文边到达边读。请求由 Rust reqwest 发出，浏览器侧完全同源。
-* - 每个目标来源（scheme+host+port）首次使用弹一次宿主原生授权框，确认后持久化到
-*   `<app_root>/security/user-endpoint-grants.json`；取消时 Rust 返回 `CommandError::Cancelled`，
-*   因该变体不在宿主的 KINDS 表里，页面看到的是 HTTP 500 + 纯文本消息。
-* - 只接受 http/https、禁 userinfo、丢 fragment、重定向最多 5 跳且必须同源、只有 30s 连接超时没有总超时。
-*
-* 判定口径：**必须看 `/version` 的 `tauriVersion`**，不能用 `abiVersion`（2.4.0 一直用到 2.5.x 都是 2），
-* 也不能靠「试一次 /proxy 看是否 404」——上游 SillyTavern 打开 `enableCorsProxy` 时同样有 `/proxy`。
-* 探测失败时调用方回退直连，行为与没有本能力时完全一致。
-*/
-var PROXY_PATH = "/proxy";
-var MIN_TAURI_TAVERN_VERSION = "2.5.0";
-/** 宿主启动早期 `/version` 可能还没就绪，别让同步卡在这里 */
-var VERSION_PROBE_TIMEOUT_MS = 8e3;
-/** 探测异常（超时 / 未就绪）允许下次重试，但最多这么多次，避免每次同步都白跑一趟 */
-var MAX_PROBE_ATTEMPTS = 3;
-/** 已确定的前缀（`''` = 直连）；`null` 表示还没探测出结论 */
-var resolved = null;
-var probing = null;
-var attempts = 0;
-/** `a >= b` 的极简版本比较：只认开头的数字段，预发布后缀一律忽略。 */
-function versionAtLeast(a, b) {
-	const parts = (raw) => {
-		const out = [];
-		const segments = String(raw || "").trim().replace(/^v/i, "").split(/[.+-]/);
-		for (const seg of segments) {
-			const value = parseInt(seg, 10);
-			if (!Number.isFinite(value)) break;
-			out.push(value);
-		}
-		return out;
-	};
-	const pa = parts(a);
-	const pb = parts(b);
-	const len = Math.max(pa.length, pb.length);
-	for (let i = 0; i < len; i += 1) {
-		const x = pa[i] || 0;
-		const y = pb[i] || 0;
-		if (x !== y) return x > y;
-	}
-	return true;
-}
-/** 读宿主 `/version` 的 `tauriVersion`（TauriTavern 自身版本；上游 ST 没有该字段）。 */
-async function readTauriTavernVersion() {
-	const ctx = globalThis?.SillyTavern?.getContext?.();
-	const headers = typeof ctx?.getRequestHeaders === "function" ? ctx.getRequestHeaders() : void 0;
-	let timer = null;
-	let controller = null;
-	try {
-		controller = typeof AbortController === "function" ? new AbortController() : null;
-		if (controller) timer = setTimeout(() => {
-			try {
-				controller.abort();
-			} catch {}
-		}, VERSION_PROBE_TIMEOUT_MS);
-		const res = await fetch("/version", {
-			headers,
-			credentials: "same-origin",
-			...controller ? { signal: controller.signal } : {}
-		});
-		if (!res?.ok) return "";
-		const text = await res.text();
-		try {
-			const data = JSON.parse(text);
-			return typeof data?.tauriVersion === "string" ? data.tauriVersion.trim() : "";
-		} catch {
-			return "";
-		}
-	} catch {
-		return "";
-	} finally {
-		if (timer) clearTimeout(timer);
-	}
-}
-/**
-* 探测一次 TauriTavern 的内置代理前缀，返回 `'/proxy'` 或 `''`。
-* 并发调用共享同一次探测；结论一旦确定（非 TT / 版本不够 / 可用）就不再重复探测。
-*/
-function ensureHostProxy() {
-	if (resolved !== null) return Promise.resolve(resolved);
-	if (probing) return probing;
-	if (attempts >= MAX_PROBE_ATTEMPTS) return Promise.resolve("");
-	attempts += 1;
-	const task = (async () => {
-		try {
-			if (!isTauriTavern()) {
-				resolved = "";
-				return "";
-			}
-			const version = await readTauriTavernVersion();
-			if (!version) return "";
-			if (!versionAtLeast(version, MIN_TAURI_TAVERN_VERSION)) {
-				resolved = "";
-				return "";
-			}
-			resolved = PROXY_PATH;
-			return PROXY_PATH;
-		} catch {
-			return "";
-		}
-	})();
-	probing = task;
-	task.then(() => {
-		if (probing === task) probing = null;
-	});
-	return task;
-}
-/** 同步读已探测到的前缀；未探测或不可用时返回 `''`。 */
-function hostProxyPrefix() {
-	return resolved || "";
-}
-/**
-* 把目标 URL 包成代理形式。
-* - 前缀含 `?`（用户自建的 `http://host/proxy?url=` 形态）：直接追加编码后的目标；
-* - 否则按 `/proxy` + `/<encodeURIComponent(目标)>` 拼接，与 TauriTavern 的 `/proxy/*` 路由一致。
-*/
-function wrapWithProxy(proxy, target) {
-	const prefix = String(proxy || "").trim();
-	if (!prefix) return target;
-	if (prefix.indexOf("?") !== -1) return prefix + encodeURIComponent(target);
-	return prefix.replace(/\/+$/, "") + "/" + encodeURIComponent(target);
 }
 //#endregion
 //#region src/services/webdav-error.ts
@@ -214,7 +81,8 @@ function realUrl() {
 	return u;
 }
 function reqUrl(u) {
-	return wrapWithProxy((state.settings.webdav?.proxy || "").trim() || hostProxyPrefix(), u);
+	const proxy = (state.settings.webdav?.proxy || "").trim() || hostProxyPrefix();
+	return wrapWithProxy(proxy, u);
 }
 function dirs() {
 	const cfg = state.settings.webdav || {};
@@ -568,7 +436,7 @@ var boundHandler = null;
 /**
 * 主题实际变化后需要重绘的动态内容。
 * ECharts 的配色在绘制时就已固化进 option，不随 CSS 变量更新，必须重建实例再重绘；
-* 热力图等内联色值同理。refreshUI 会在面板打开时重绘 概览/统计/预测/钱包 四个视图。
+* 热力图等内联色值同理。refreshTheme 在面板打开时重绘当前视图，其余视图在切换进入时按新主题重绘。
 */
 function repaintDynamic() {
 	try {
@@ -903,6 +771,70 @@ async function readDetailStorage(timeoutMs) {
 	}
 }
 /** 热数据：酒馆 extensionSettings 中被序列化的 JSON 体积（UTF-8 估算） */
+async function readV2Storage(timeoutMs) {
+	try {
+		const idb = globalThis.indexedDB;
+		if (!idb || typeof idb.open !== "function") return [];
+		if (typeof idb.databases !== "function") return [];
+		const list = await idb.databases();
+		if (!Array.isArray(list) || !list.some((d) => d && d.name === "api_usage_stat_db_v2")) return [];
+		const db = await new Promise((resolve) => {
+			let settled = false;
+			const done = (value) => {
+				if (!settled) {
+					settled = true;
+					resolve(value);
+				}
+			};
+			try {
+				const req = idb.open(HISTORY_DB_NAME);
+				req.onsuccess = (e) => done(e.target.result);
+				req.onerror = () => done(null);
+				setTimeout(() => done(null), timeoutMs);
+			} catch {
+				done(null);
+			}
+		});
+		if (!db) return [];
+		try {
+			const sample = async (storeName) => {
+				const store = db.transaction([storeName], "readonly").objectStore(storeName);
+				const count = await new Promise((res) => {
+					const req = store.count();
+					req.onsuccess = () => res(Number(req.result) || 0);
+					req.onerror = () => res(0);
+				});
+				const rows = await new Promise((res) => {
+					const req = store.getAll(null, 100);
+					req.onsuccess = () => res(req.result || []);
+					req.onerror = () => res([]);
+				});
+				let avg = 0;
+				for (const row of rows) avg += utf8Bytes(JSON.stringify(row));
+				if (rows.length) avg /= rows.length;
+				return {
+					count,
+					bytes: Math.round(avg * count)
+				};
+			};
+			const records = await sample(RECORDS_STORE);
+			const stats = await sample(STATS_STORE);
+			if (!records.count && !stats.count) return [];
+			return [{
+				key: "idb-v2",
+				label: "历史记录（v2 分片库）",
+				bytes: records.bytes + stats.bytes,
+				detail: `${records.count} 条记录 + ${stats.count} 条统计行，按采样估算`
+			}];
+		} finally {
+			try {
+				db.close();
+			} catch {}
+		}
+	} catch {
+		return [];
+	}
+}
 function estimateHotBytes(settings) {
 	if (settings == null) return 0;
 	try {
@@ -940,6 +872,9 @@ async function collectStorageReport(opts = {}) {
 		} catch {}
 	}
 	items.push(...idbItems);
+	try {
+		items.push(...await readV2Storage(800));
+	} catch {}
 	try {
 		items.push(...await readDetailStorage(600));
 	} catch {}
@@ -1153,25 +1088,38 @@ function bindStorageUsageCard(doc) {
 }
 //#endregion
 //#region src/services/debug.ts
-function generateDebugBatch() {
+/**
+* 调试模式：生成一批模拟记录。
+*
+* v2 存储下 `state.history` 只是最近 200 条的旧版降级镜像，直接往里 unshift 会被镜像裁剪，
+* 也会被随后的整库重算覆盖——「点了生成却看不到数据」就是这么来的。
+* 所以这里只负责造数据，落库、统计投影与聚合一律交给 repository.addEntriesBatch。
+*/
+async function generateDebugBatch() {
 	const startStr = state.settings.debugDateStart;
 	const endStr = state.settings.debugDateEnd;
-	if (!startStr || !endStr) return alert("请设置起始与结束日期");
+	if (!startStr || !endStr) {
+		alert("请设置起始与结束日期");
+		return 0;
+	}
 	const startDate = /* @__PURE__ */ new Date(startStr + "T00:00:00");
 	const endDate = /* @__PURE__ */ new Date(endStr + "T00:00:00");
-	if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) return alert("日期范围无效");
-	const count = state.settings.debugBatchCount || 30;
-	const model = state.settings.debugModel || "deepseek-v4-flash";
-	const hit = state.settings.debugHit || 1e4;
-	const miss = state.settings.debugMiss || 5e3;
-	const output = state.settings.debugOutput || 2e3;
+	if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) {
+		alert("日期范围无效");
+		return 0;
+	}
+	const count = Math.max(1, Number(state.settings.debugBatchCount) || 30);
+	const model = state.settings.debugModel || "deepseek-flash";
+	const hit = Number(state.settings.debugHit) || 1e4;
+	const miss = Number(state.settings.debugMiss) || 5e3;
+	const output = Number(state.settings.debugOutput) || 2e3;
 	const totalDays = Math.round((endDate.getTime() - startDate.getTime()) / 864e5) + 1;
 	const perDay = Math.ceil(count / totalDays);
-	let generated = 0;
-	for (let d = 0; d < totalDays && generated < count; d++) {
+	const list = [];
+	for (let d = 0; d < totalDays && list.length < count; d++) {
 		const curDate = new Date(startDate);
 		curDate.setDate(startDate.getDate() + d);
-		for (let i = 0; i < perDay && generated < count; i++) {
+		for (let i = 0; i < perDay && list.length < count; i++) {
 			const rv = (base) => Math.round(base * (.3 + Math.random() * 1.4));
 			const h = rv(hit), m = rv(miss), o = rv(output);
 			const total = h + m + o;
@@ -1186,18 +1134,9 @@ function generateDebugBatch() {
 				prompt_cache_miss_tokens: m,
 				completion_tokens: o
 			}, state.settings);
-			state.total_tokens += total;
-			state.total_cost += c.total;
-			state.input_tokens += h + m;
-			state.output_tokens += o;
-			state.cache_hit_tokens += h;
-			state.cache_miss_tokens += m;
-			state.input_cost += c.input;
-			state.output_cost += c.output;
-			if (isDeepSeekOfficialModel(model)) state.rounds += 1;
 			const isTrunc = Math.random() < .08;
 			const fr = isTrunc ? "length" : "stop";
-			state.history.unshift({
+			list.push({
 				timestamp: ts.getTime(),
 				model,
 				prompt_tokens: h + m,
@@ -1222,22 +1161,26 @@ function generateDebugBatch() {
 				ttft,
 				thinkTime: 300,
 				thinkTokens: Math.floor(o * .2),
-				tokenRate: Math.round(o / (dur - ttft) * 1e3),
+				tokenRate: Math.round(o / Math.max(1, dur - ttft) * 1e3),
 				fullRequest: null,
 				fullResponse: null,
 				finishReason: fr,
 				isTruncated: isTrunc,
 				_debug: true
 			});
-			generated++;
 		}
 	}
-	state.history.sort((a, b) => b.timestamp - a.timestamp);
-	repository.recalcAll();
 	try {
-		globalThis.ApiUsageStat?.refreshUI?.();
-	} catch {}
-	alert("已生成 " + generated + " 条模拟数据");
+		const written = await repository.addEntriesBatch(list);
+		try {
+			globalThis.ApiUsageStat?.refreshUI?.();
+		} catch {}
+		alert("已生成 " + written + " 条模拟数据");
+		return written;
+	} catch (error) {
+		alert("生成模拟数据失败：" + (error instanceof Error ? error.message : String(error)));
+		return 0;
+	}
 }
 //#endregion
 //#region src/ui/dropdown-close.ts
@@ -1500,7 +1443,7 @@ var inFlight = false;
 var bound = false;
 function appVersion() {
 	try {
-		return String("3.2.5");
+		return String("3.2.6");
 	} catch {
 		return "";
 	}
@@ -1511,7 +1454,7 @@ function appVersion() {
 */
 function appBuild() {
 	try {
-		return String("7");
+		return String("8");
 	} catch {
 		return "";
 	}
@@ -2142,7 +2085,7 @@ function readHistoryDeleteFilter(doc) {
 	};
 }
 async function countHistoryDeleteMatches(filter) {
-	return (await repository.getAllHistory() || []).filter((entry) => {
+	return (await repository.getAllHistoryLite() || []).filter((entry) => {
 		if (filter.start || filter.end) {
 			const day = localDay(entry.timestamp);
 			if (filter.start && day < filter.start) return false;
@@ -2558,7 +2501,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance--j28Bbxs.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-DW2am1OM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2597,21 +2540,20 @@ function renderSettings(doc) {
 		state.settings.debugBatchCount = parseInt(e.target.value) || 1;
 		saveHot({ settings: state.settings });
 	};
-	doc.getElementById("aus-btn-debug-batch").onclick = () => generateDebugBatch();
+	doc.getElementById("aus-btn-debug-batch").onclick = () => {
+		generateDebugBatch();
+	};
 	try {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-BPKAVZ6t.js").then((n) => n.n);
-				const { state: st } = await import("./store-NBl_hgTZ.js").then((n) => n.a);
-				await repository.replaceAll({ history: (st.history || []).filter((h) => h._debug !== true) });
-				await repository.recalcAll();
-				await repository.rebuildAggregates();
+				const { repository } = await import("./repository-bETRTRse.js").then((n) => n.n);
+				const removed = await repository.deleteEntriesWhere((entry) => entry?._debug === true);
 				try {
 					globalThis.ApiUsageStat?.refreshUI?.();
 				} catch {}
 				const el = doc.getElementById("aus-debug-status");
-				if (el) el.textContent = "已清除调试数据";
+				if (el) el.textContent = removed ? `已清除 ${removed} 条调试数据` : "没有可清除的调试数据";
 			} catch {}
 		};
 	} catch {}
@@ -2757,8 +2699,8 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-Cg4_KvBU.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
-						import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+						import("./pricing-sync-BquwnXD5.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};
 			});
@@ -2787,7 +2729,7 @@ function renderSettings(doc) {
 			state.settings.pricingSync.useLiveRate = liveEl.checked;
 			saveHot({ settings: state.settings });
 			try {
-				import("./currency-WNr8ECMS.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
+				import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 			} catch {}
 		};
 		const fetchBtn = doc.getElementById("aus-fetch-rate");

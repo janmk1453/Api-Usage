@@ -172,6 +172,10 @@ export function noteCaptureStage(stage: CaptureStage, data: Omit<CaptureRecord, 
       finishReason: data.finishReason === undefined ? undefined : data.finishReason,
       reason: data.reason ? clipText(data.reason, 300) : undefined,
     };
+    // 页面重载后内存缓冲是空的：先读回落盘镜像再追加。
+    // 以前直接 push 后整块覆盖写，重载后第一次写入就把几轮之前的痕迹全抹掉，
+    // 反馈包里永远只剩「最近一轮」，真机失聪的早期证据（install-failed / guard-recovered）因此查不到。
+    if (!buffer.length) buffer = readPersisted();
     buffer.push(rec);
     if (buffer.length > CAPTURE_MAX) buffer = buffer.slice(-CAPTURE_MAX);
     persist();

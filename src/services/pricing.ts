@@ -52,17 +52,27 @@ const MODEL_ALIASES: Record<string,string> = {
   'deepseek-v4.1-flash': 'deepseek-flash',
 };
 
+// 模型名在每次切换概览时会被逐条记录反复归一化（同一模型成千上万次）。
+// 归一化是纯函数，按原始字符串缓存结果；限量避免渲染任意用户输入时无限增长。
+const normalizedModelCache = new Map<string, string>();
 export function normalizeModel(model: string): string {
   if (!model) return 'deepseek-v4-flash';
-  let m = String(model).trim().replace(/^\[[^\]]+\]/, '').trim();
+  const raw = String(model);
+  const cached = normalizedModelCache.get(raw);
+  if (cached !== undefined) return cached;
+  const m = raw.trim().replace(/^\[[^\]]+\]/, '').trim();
   const low = m.toLowerCase();
-  if ((MODEL_ALIASES as any)[low]) return (MODEL_ALIASES as any)[low];
-  if (low === 'deepseek-flash') return 'deepseek-flash';
-  if (low === 'deepseek-v4-flash') return 'deepseek-v4-flash';
-  if (low === 'deepseek-v4-pro') return 'deepseek-v4-pro';
-  if (low === 'deepseek-v4-flash-vision-exp') return 'deepseek-v4-flash-vision-exp';
+  let normalized: string;
+  if ((MODEL_ALIASES as any)[low]) normalized = (MODEL_ALIASES as any)[low];
+  else if (low === 'deepseek-flash') normalized = 'deepseek-flash';
+  else if (low === 'deepseek-v4-flash') normalized = 'deepseek-v4-flash';
+  else if (low === 'deepseek-v4-pro') normalized = 'deepseek-v4-pro';
+  else if (low === 'deepseek-v4-flash-vision-exp') normalized = 'deepseek-v4-flash-vision-exp';
   // 精确匹配后不再回落 deepseek -> flash，保持原名以便无价提示
-  return m;
+  else normalized = m;
+  if (normalizedModelCache.size >= 256) normalizedModelCache.clear();
+  normalizedModelCache.set(raw, normalized);
+  return normalized;
 }
 
 // 自定义价匹配：按归一化键匹配，兼容 renamed 模型（如 deepseek-v4.1-flash → deepseek-flash）

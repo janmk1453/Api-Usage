@@ -516,7 +516,7 @@ export async function renderWalletView(): Promise<void> {
   const host = doc.getElementById('aus-wallet');
   if (!host) return;
   const token = ++walletRenderToken;
-  const history = await repository.getAllHistory();
+  const history = await repository.getAllHistoryLite();
   if (token !== walletRenderToken || !host.isConnected) return;
   const wallets = repository.getWallets();
   const ignored = repository.getIgnoredWalletIds();

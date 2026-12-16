@@ -150,7 +150,14 @@ export const WEBDAV_REMOTE_VERSION = 2;
 
 // models.dev 自动同步常量
 export const PRICING_SYNC_SOURCE = 'https://models.dev/api.json';
-export const PRICING_SYNC_FALLBACK = 'https://raw.githubusercontent.com/anomalyco/opencode/main/models.json';
+/**
+ * 备用源（可留空）。原来的 opencode 仓库 models.json 早已被删除，实测返回 HTTP 404，
+ * 而拉取逻辑「失败就记最后一个错误」，于是用户屏幕上永远显示这个 404，
+ * 主源真正的失败原因（超时 / 跨域 / 断网）被完全盖住。
+ * 这里置空：宁可只报主源的真实原因，也不要拿一个必然失败的地址冒充兜底。
+ * 将来找到稳定镜像再填回来，拉取逻辑会按「逐个源、逐个原因」聚合报错。
+ */
+export const PRICING_SYNC_FALLBACK = '';
 // USD→CNY 汇率，默认兜底
 export const DEFAULT_EXCHANGE_RATE = 7.2;
 export const EXCHANGE_RATE_FETCH_INTERVAL = 24 * 60 * 60 * 1000;

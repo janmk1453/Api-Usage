@@ -20,6 +20,7 @@
 
 import { isMigrationBackupKey } from '../store/persistence';
 import { DETAIL_DB_NAME, detailStorageStats } from '../data/detail-store';
+import { HISTORY_DB_NAME, RECORDS_STORE, STATS_STORE } from '../data/history-store';
 
 const DB_NAME = 'api_usage_stat_db';
 const STORE_NAME = 'kv';
@@ -260,6 +261,60 @@ async function readDetailStorage(timeoutMs: number): Promise<StorageItem[]> {
 }
 
 /** 热数据：酒馆 extensionSettings 中被序列化的 JSON 体积（UTF-8 估算） */
+async function readV2Storage(timeoutMs: number): Promise<StorageItem[]> {
+  try {
+    const idb: any = (globalThis as any).indexedDB;
+    if (!idb || typeof idb.open !== 'function') return [];
+    if (typeof idb.databases !== 'function') return [];
+    const list = await idb.databases();
+    if (!Array.isArray(list) || !list.some((d: any) => d && d.name === HISTORY_DB_NAME)) return [];
+    const db = await new Promise<IDBDatabase | null>((resolve) => {
+      let settled = false;
+      const done = (value: IDBDatabase | null) => { if (!settled) { settled = true; resolve(value); } };
+      try {
+        const req = idb.open(HISTORY_DB_NAME);
+        req.onsuccess = (e: any) => done(e.target.result as IDBDatabase);
+        req.onerror = () => done(null);
+        setTimeout(() => done(null), timeoutMs);
+      } catch { done(null); }
+    });
+    if (!db) return [];
+    try {
+      const sample = async (storeName: string): Promise<{ count: number; bytes: number }> => {
+        const tx = db.transaction([storeName], 'readonly');
+        const store = tx.objectStore(storeName);
+        const count = await new Promise<number>((res) => {
+          const req = store.count();
+          req.onsuccess = () => res(Number(req.result) || 0);
+          req.onerror = () => res(0);
+        });
+        const rows = await new Promise<any[]>((res) => {
+          const req = store.getAll(null, 100);
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+        let avg = 0;
+        for (const row of rows) avg += utf8Bytes(JSON.stringify(row));
+        if (rows.length) avg /= rows.length;
+        return { count, bytes: Math.round(avg * count) };
+      };
+      const records = await sample(RECORDS_STORE);
+      const stats = await sample(STATS_STORE);
+      if (!records.count && !stats.count) return [];
+      return [{
+        key: 'idb-v2',
+        label: '历史记录（v2 分片库）',
+        bytes: records.bytes + stats.bytes,
+        detail: `${records.count} 条记录 + ${stats.count} 条统计行，按采样估算`,
+      }];
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } catch {
+    return [];
+  }
+}
+
 export function estimateHotBytes(settings: any): number {
   if (settings == null) return 0;
   try { return utf8Bytes(JSON.stringify(settings)); } catch { return 0; }
@@ -303,6 +358,9 @@ export async function collectStorageReport(opts: CollectOptions = {}): Promise<S
     if (idbTimer) { try { clearTimeout(idbTimer); } catch {} }
   }
   items.push(...idbItems);
+
+  // 2a. v2 分片历史库：records/stats/meta（只统计，不存在时不创建）
+  try { items.push(...await readV2Storage(800)); } catch {}
 
   // 2b. 详情原文库（最近 5 条）：只统计，不创建
   try { items.push(...await readDetailStorage(600)); } catch {}

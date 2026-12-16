@@ -47,6 +47,34 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'r3.2.6',
+    buildNo: 8,
+    date: '2026-12-11',
+    sections: [
+      {
+        kind: 'feature',
+        items: [
+          '重构数据库逻辑，大幅优化历史记录数量巨大时的整体性能，当前测试目标为10万条内无严重卡顿',
+          '重构上古时期写的稀烂的请求对比功能',
+        ],
+      },
+      {
+        kind: 'improve',
+        items: [
+          '极其极其大幅改进页面性能',
+          '改进UI细节和功能体验',
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          '与TT酒馆的竞态导致漏采记录被丢弃',
+          '其他已知问题',
+        ],
+      },
+    ],
+  },
+  {
     version: 'r3.2.5',
     buildNo: 7,
     date: '2026-12-06',

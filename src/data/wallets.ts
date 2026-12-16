@@ -520,10 +520,18 @@ export function observeCredential(
   return changed;
 }
 
+// findWalletModel 会对钱包里每个模型逐个比较请求名，同一名字在一轮聚合里
+// 会被重复归一化很多次；键函数是纯函数，缓存后避免反复 trim / 正则 / lower。
+const normalizedModelKeyCache = new Map<string, string>();
 function normalizeModelKey(value: string): string {
-  const key = cleanText(value).replace(/^\[[^\]]+\]/, '').trim().toLowerCase();
-  if (key === 'deepseek-v4.1-flash') return 'deepseek-flash';
-  if (key === 'deepseek-v4-flash-vision') return 'deepseek-v4-flash-vision-exp';
+  const raw = value == null ? '' : String(value);
+  const cached = normalizedModelKeyCache.get(raw);
+  if (cached !== undefined) return cached;
+  let key = raw.trim().replace(/^\[[^\]]+\]/, '').trim().toLowerCase();
+  if (key === 'deepseek-v4.1-flash') key = 'deepseek-flash';
+  else if (key === 'deepseek-v4-flash-vision') key = 'deepseek-v4-flash-vision-exp';
+  if (normalizedModelKeyCache.size >= 512) normalizedModelKeyCache.clear();
+  normalizedModelKeyCache.set(raw, key);
   return key;
 }
 
