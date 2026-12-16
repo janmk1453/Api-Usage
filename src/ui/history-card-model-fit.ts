@@ -113,7 +113,8 @@ function scheduleHistoryCardModelFit(doc: Document): void {
   }
 }
 
-/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠）并立即拟合一次。 */
+/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠），首次拟合延到下一帧。
+ * 刚写完 innerHTML 同步量 30 行会反复触发布局；延后一帧既不改观感，也把读取集中到同一次布局后。 */
 export function bindHistoryCardModelFit(doc: Document): void {
   const host = doc.getElementById('aus-history') as HTMLElement | null;
   if (!host) return;
@@ -137,7 +138,7 @@ export function bindHistoryCardModelFit(doc: Document): void {
       }
     }
   }
-  fitHistoryCardModelNames(doc);
+  scheduleHistoryCardModelFit(doc);
 }
 
 /** 扩展卸载/重载时解除观察与待执行帧，避免旧面板宿主被观察器留着。 */

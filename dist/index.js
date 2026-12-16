@@ -3,16 +3,16 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-CIJ5-5sC.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-BdgdQxj_.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DvSmFcgs.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CvX9c4rX.js";
 import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
 import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cd9N8IoA.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-B0WBuXCr.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-JF3JeY7r.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-tirVXRci.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BVgulOrW.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DSNuanCI.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CaAah26I.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -11419,7 +11419,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-B0WBuXCr.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-JF3JeY7r.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -15575,7 +15575,8 @@ function scheduleHistoryCardModelFit(doc) {
 		} catch {}
 	}, 16);
 }
-/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠）并立即拟合一次。 */
+/** 渲染完历史列表后调用：观察列表宿主宽度变化（窄屏/抽屉/侧栏折叠），首次拟合延到下一帧。
+* 刚写完 innerHTML 同步量 30 行会反复触发布局；延后一帧既不改观感，也把读取集中到同一次布局后。 */
 function bindHistoryCardModelFit(doc) {
 	const host = doc.getElementById("aus-history");
 	if (!host) return;
@@ -15597,7 +15598,7 @@ function bindHistoryCardModelFit(doc) {
 			observedHost = null;
 		}
 	}
-	fitHistoryCardModelNames(doc);
+	scheduleHistoryCardModelFit(doc);
 }
 /** 扩展卸载/重载时解除观察与待执行帧，避免旧面板宿主被观察器留着。 */
 function disposeHistoryCardModelFit() {
@@ -16493,6 +16494,21 @@ var modelManageOrigin = "stats";
 /** 当前导航高亮键：窄屏二级页归到「设置」，桌面为视图本身 */
 var currentNavKey = "overview";
 var collapsed = false;
+/** 只渲染当前页：切页时本来就重画目标页，数据刷新没必要把隐藏的历史 / 图表一起重建。 */
+function renderAppView(doc, view) {
+	if (view === "overview") renderOverview();
+	else if (view === "stats") renderStatsView();
+	else if (view === "forecast") Promise.resolve(renderForecastView()).catch(() => {});
+	else if (view === "wallet") Promise.resolve(renderWalletView()).catch(() => {});
+	else if (view === "history") {
+		const s = getSelectedSave();
+		if (s) renderHistory(doc, s);
+	} else if (view === "chat-manage") Promise.resolve(renderChatManageView()).catch(() => {});
+	else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
+	else if (view === "tap") renderTapView();
+	else if (view === "log") renderLogView();
+	else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
+}
 function refreshUI() {
 	try {
 		if (!panelOpen) return;
@@ -16521,15 +16537,7 @@ function refreshUI() {
 			if (headFull) tokEl.title = headFull + " tokens";
 			else tokEl.removeAttribute("title");
 		}
-		renderHistory(doc, s);
-		renderOverview();
-		renderStatsView();
-		try {
-			renderForecastView();
-		} catch {}
-		try {
-			renderWalletView();
-		} catch {}
+		renderAppView(doc, currentView);
 	} catch {}
 }
 /**
@@ -16553,10 +16561,19 @@ var HISTORY_PAGE_SIZE = 30;
 var historyFullCache = null;
 var historyCacheScope = "";
 var historyLoading = false;
+/** 全量加载代际：筛选 / 切对话 / 数据更新后旧请求的结果直接丢弃 */
+var historyLoadSeq = 0;
+/** 按全量数据数组身份缓存的筛选项索引，切回历史页时不重复遍历与排序 */
+var historyFilterIndexCache = null;
+/** 当前这次渲染得到的筛选项与标签状态；下拉浮层点击打开时才生成选项 DOM */
+var historyFilterMenuState = null;
 var invalidateHistoryCache = () => {
 	historyFullCache = null;
 	historyCacheScope = "";
-	historyPage = 1;
+	historyFilterIndexCache = null;
+	historyFilterMenuState = null;
+	historyLoadSeq += 1;
+	historyLoading = false;
 };
 var historyFilters = {
 	requestType: STATS_FILTER_ALL,
@@ -16664,26 +16681,88 @@ function renderHistoryFilterDropdown(kind, selected, options, emptyText, onSelec
 		element.onclick = () => onSelect(element.getAttribute("data-history-value") || "__all__");
 	});
 }
+function historyFilterIndexFor(history) {
+	if (historyFilterIndexCache && historyFilterIndexCache.base === history) return historyFilterIndexCache;
+	const base = history || [];
+	const index = {
+		base,
+		models: Array.from(new Set(base.map((entry) => String(entry?.model || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "zh-CN")).map((id) => ({
+			id,
+			label: id
+		})),
+		chatOptions: getHistoryChatOptions(base),
+		endpoints: getEndpointFilterOptions(base),
+		credentialsByEndpoint: /* @__PURE__ */ new Map()
+	};
+	historyFilterIndexCache = index;
+	return index;
+}
+/** 把某一维的选项真正写进浮层；只在按钮点开时调用（此前每次列表渲染都要为 5 个隐藏浮层写全量选项并绑定事件）。 */
+function paintHistoryFilterDropdown(kind) {
+	const state = historyFilterMenuState;
+	if (!state) return;
+	const onSelect = (value) => selectHistoryFilter(kind, value);
+	if (kind === "requestType") {
+		renderHistoryFilterDropdown(kind, historyFilters.requestType, REQUEST_TYPE_OPTIONS, "暂无记录", onSelect);
+		return;
+	}
+	if (kind === "model") {
+		renderHistoryFilterDropdown(kind, historyFilters.model, state.visibleModels, state.models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型", onSelect);
+		return;
+	}
+	if (kind === "chat") {
+		renderHistoryFilterDropdown(kind, historyFilters.chat, state.chats, state.chatOptions.length ? "对话已全部隐藏（可在「对话展示管理」中恢复）" : "暂无对话", onSelect, [{
+			id: STATS_FILTER_CURRENT_CHAT,
+			label: "当前对话",
+			title: state.currentChatId ? `按当前对话筛选：${state.currentChatId}` : "当前没有打开的对话"
+		}]);
+		return;
+	}
+	if (kind === "endpoint") {
+		renderHistoryFilterDropdown(kind, historyFilters.endpoint, state.endpoints, "暂无接入记录", onSelect);
+		return;
+	}
+	renderHistoryFilterDropdown(kind, historyFilters.credential, state.credentials, "暂无密钥记录", onSelect);
+}
+function selectHistoryFilter(kind, value) {
+	historyFilters[kind] = value;
+	if (kind === "endpoint") historyFilters.credential = STATS_FILTER_ALL;
+	historyPage = 1;
+	closeHistoryFilterDropdownsInstant();
+	const doc = getDoc$1();
+	afterNextPaint(() => renderHistory(doc, getSelectedSave()));
+}
 function renderHistoryFilters(history) {
 	historyFilterBase = history || [];
 	const doc = getDoc$1();
-	const models = Array.from(new Set(historyFilterBase.map((entry) => String(entry?.model || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "zh-CN")).map((id) => ({
-		id,
-		label: id
-	}));
+	const index = historyFilterIndexFor(historyFilterBase);
+	const models = index.models;
 	if (historyFilters.model !== "__all__" && !models.some((option) => option.id === historyFilters.model)) historyFilters.model = STATS_FILTER_ALL;
 	const visibleModels = filterModelPickerRows(models, (option) => option.id);
-	const chatOptions = getHistoryChatOptions(historyFilterBase);
+	const chatOptions = index.chatOptions;
 	if (historyFilters.chat !== "__all__" && historyFilters.chat !== "__current_chat__" && !chatOptions.some((option) => option.id === historyFilters.chat)) historyFilters.chat = STATS_FILTER_ALL;
 	const currentChatId = getCurrentChatIdForStore();
 	const chats = filterPickerRows(chatOptions, (option) => option.id);
-	const endpoints = getEndpointFilterOptions(historyFilterBase);
+	const endpoints = index.endpoints;
 	if (historyFilters.endpoint !== "__all__" && !endpoints.some((option) => option.id === historyFilters.endpoint)) {
 		historyFilters.endpoint = STATS_FILTER_ALL;
 		historyFilters.credential = STATS_FILTER_ALL;
 	}
-	const credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+	let credentials = index.credentialsByEndpoint.get(historyFilters.endpoint);
+	if (!credentials) {
+		credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+		index.credentialsByEndpoint.set(historyFilters.endpoint, credentials);
+	}
 	if (historyFilters.credential !== "__all__" && !credentials.some((option) => option.id === historyFilters.credential)) historyFilters.credential = STATS_FILTER_ALL;
+	historyFilterMenuState = {
+		models,
+		visibleModels,
+		chatOptions,
+		chats,
+		endpoints,
+		credentials,
+		currentChatId
+	};
 	const labelMap = {
 		requestType: requestTypeLabel(historyFilters.requestType),
 		model: historyFilters.model === "__all__" ? "全部" : historyFilters.model,
@@ -16703,42 +16782,11 @@ function renderHistoryFilters(history) {
 			label.textContent = labelMap[kind];
 			label.title = labelMap[kind];
 		}
+		const dropdown = doc.getElementById(historyFilterId(kind, "dropdown"));
+		if (!dropdown) continue;
+		if (dropdown.style.display === "block") paintHistoryFilterDropdown(kind);
+		else dropdown.innerHTML = "";
 	}
-	renderHistoryFilterDropdown("requestType", historyFilters.requestType, REQUEST_TYPE_OPTIONS, "暂无记录", (value) => {
-		historyFilters.requestType = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("model", historyFilters.model, visibleModels, models.length ? "模型已全部隐藏（可在「模型展示管理」中恢复）" : "暂无模型", (value) => {
-		historyFilters.model = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("chat", historyFilters.chat, chats, chatOptions.length ? "对话已全部隐藏（可在「对话展示管理」中恢复）" : "暂无对话", (value) => {
-		historyFilters.chat = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	}, [{
-		id: STATS_FILTER_CURRENT_CHAT,
-		label: "当前对话",
-		title: currentChatId ? `按当前对话筛选：${currentChatId}` : "当前没有打开的对话"
-	}]);
-	renderHistoryFilterDropdown("endpoint", historyFilters.endpoint, endpoints, "暂无接入记录", (value) => {
-		historyFilters.endpoint = value;
-		historyFilters.credential = STATS_FILTER_ALL;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
-	renderHistoryFilterDropdown("credential", historyFilters.credential, credentials, "暂无密钥记录", (value) => {
-		historyFilters.credential = value;
-		historyPage = 1;
-		closeHistoryFilterDropdownsInstant();
-		afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-	});
 	writeFilterPrefs({ history: {
 		requestType: historyFilters.requestType,
 		model: historyFilters.model,
@@ -16781,6 +16829,7 @@ function bindHistoryFilters(doc) {
 			closeHistoryFilterDropdowns();
 			if (!willOpen) return;
 			renderHistoryFilters(historyFilterBase);
+			paintHistoryFilterDropdown(kind);
 			dropdown.style.display = "block";
 			positionFilterDropdown(button, dropdown);
 		};
@@ -16896,6 +16945,10 @@ function finishHistoryDetailClose(doc) {
 function closeHistoryDetail(doc, immediate = false) {
 	if (!activeHistoryDetailPanel) {
 		resetHistoryDetailState(doc);
+		return;
+	}
+	if (immediate) {
+		finishHistoryDetailClose(doc);
 		return;
 	}
 	if (historyDetailClosing) return;
@@ -17385,113 +17438,33 @@ function keepMainScrollPosition(doc, fn) {
 		setTimeout(restore, 0);
 	}
 }
-function renderHistoryInner(doc, fullHist) {
-	const host = doc.getElementById("aus-history");
-	if (!host) return;
-	const reopenDetailTs = activeHistoryDetailTs;
-	resetHistoryDetailState(doc, true);
-	clearDetailCache();
-	const total = fullHist.length;
-	if (!total) {
-		host.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;">当前筛选无记录<br/><button id="aus-history-empty-reset" style="margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">清除筛选</button></div>`;
-		const reset = host.querySelector("#aus-history-empty-reset");
-		if (reset) reset.onclick = () => applyHistoryFilterReset(doc);
-		return;
-	}
-	const totalPages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
-	if (historyPage > totalPages) historyPage = totalPages;
-	if (historyPage < 1) historyPage = 1;
-	const start = (historyPage - 1) * HISTORY_PAGE_SIZE;
-	const pageHist = fullHist.slice(start, start + HISTORY_PAGE_SIZE);
-	const pagerTop = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);">
-      <span>共 ${total} 条 · 第 ${historyPage}/${totalPages} 页</span>
-      <span style="display:flex;gap:6px;">
-        <button id="aus-history-prev" ${historyPage <= 1 ? "disabled" : ""} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage <= 1 ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage <= 1 ? "not-allowed" : "pointer"};opacity:${historyPage <= 1 ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">${icon("chevron-left", 14)} 上一页</button>
-        <button id="aus-history-next" ${historyPage >= totalPages ? "disabled" : ""} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage >= totalPages ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage >= totalPages ? "not-allowed" : "pointer"};opacity:${historyPage >= totalPages ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon("chevron-right", 14)}</button>
-      </span>
-    </div>` : "";
-	const pagerBottom = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;font-size:var(--aus-fs-sm);">
-      <button id="aus-history-prev-b" ${historyPage <= 1 ? "disabled" : ""} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage <= 1 ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage <= 1 ? "not-allowed" : "pointer"};opacity:${historyPage <= 1 ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">${icon("chevron-left", 14)} 上一页</button>
-      <span style="color:var(--ds-text-2);">第 ${historyPage}/${totalPages} 页</span>
-      <button id="aus-history-next-b" ${historyPage >= totalPages ? "disabled" : ""} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage >= totalPages ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage >= totalPages ? "not-allowed" : "pointer"};opacity:${historyPage >= totalPages ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon("chevron-right", 14)}</button>
-    </div>` : "";
-	host.innerHTML = pagerTop + pageHist.map((h) => {
-		const total = h.total_tokens || 1;
-		const hp = (h.cache_hit_tokens || 0) / total * 100;
-		const mp = (h.cache_miss_tokens || 0) / total * 100;
-		const op = (h.completion_tokens || 0) / total * 100;
-		const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
-		const fmtMoney = (v, d = 4) => {
-			try {
-				return formatMoney(v || 0, d);
-			} catch {
-				return "¥" + (v || 0).toFixed(d) + " CNY";
-			}
-		};
-		const c4 = fmtMoney(h.cost || 0, 4);
-		const c6 = fmtMoney(h.cost || 0, 6);
-		const in6 = fmtMoney(h.input_cost || 0, 6);
-		const out6 = fmtMoney(h.output_cost || 0, 6);
-		const tokUnit = tokenUnitOf(state$2.settings);
-		const tok = (v) => formatToken(v, tokUnit);
-		const tokT = (v) => {
-			const full = tokenTitle(v, tokUnit);
-			return full ? `<span title="${full} tokens">${formatToken(v, tokUnit)}</span>` : formatToken(v, tokUnit);
-		};
-		const isAgentRecord = String(h.origin || "") === "agent";
-		const agentTurnCount = Number(h.agentModelTurns) || 0;
-		const agentStatusKey = String(h.agentStatus || "");
-		const agentStatusLabels = {
-			completed: "已完成",
-			partial_success: "部分完成",
-			cancelled: "已取消",
-			failed: "失败"
-		};
-		const badge = historyBadgeOf(h);
-		const isEstimated = isEstimatedEntry(h);
-		const originTitle = badge.kind === "interrupted-user" ? isEstimated ? "用户中断：上游没给用量，token 为本地估算" : "用户中断：已有输出，按实际输出记录" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断：连接异常且未返回用量，token 为本地估算" : "上游中断：连接异常，已记录到中断前的输出" : badge.kind === "estimated" ? "本地估算：上游未返回用量，输入与输出由本地估算得出" : isAgentRecord ? [
-			"Agent 模式",
-			agentTurnCount > 0 ? agentTurnCount + " 个模型回合" : "",
-			agentStatusLabels[agentStatusKey] || ""
-		].filter(Boolean).join(" · ") : "常规对话";
-		const estTag = isEstimated ? "<span style=\"margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);\">估算</span>" : "";
-		const recordStateText = badge.kind === "interrupted-user" ? isEstimated ? "用户中断（token 为本地估算）" : "用户中断（已记录输出）" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断（token 为本地估算）" : "上游中断（已记录输出）" : isEstimated ? "本地估算（上游未返回用量）" : "正常（上游用量）";
-		const sourceBadge = sourceBadgeOf(h);
-		const sourceBadgeHTML = sourceBadge ? `<span class="aus-source-badge" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${sourceBadge.background};color:${sourceBadge.color};" title="${esc$3(sourceBadge.title)}">${esc$3(sourceBadge.text)}</span>` : "";
-		const stateBadgeHTML = shouldShowStateBadge(badge, !!sourceBadge) ? `<span class="aus-origin-badge" title="${esc$3(originTitle)}" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${badge.background};color:${badge.color};">${esc$3(badge.text)}</span>` : "";
-		const recordDate = new Date(h.timestamp);
-		const recordDateText = recordDate.toLocaleDateString("zh-CN");
-		const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
-		return `
-    <div style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
-      <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <div class="aus-history-card-main" style="min-width:0;flex:1;">
-          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span class="aus-history-card-model" title="${esc$3(h.model)}">${esc$3(h.model)}</span><span class="aus-history-card-time">· ${esc$3(localTimeHM(h.timestamp))}</span></div>
-          <div style="color:var(--ds-text-2);margin-top:2px;">${tokT(h.prompt_tokens || 0)} in · ${tokT(h.completion_tokens || 0)} out · <span title="${esc$3(rateTitle(h))}">${rateText(h)}</span></div>
-        </div>
-        <div class="aus-history-card-actions" style="text-align:right;flex-shrink:0;margin-left:8px;display:flex;gap:6px;align-items:center;">
-          <div class="aus-history-card-cost">
-            <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
-          </div>
-          <div style="display:flex;gap:4px;">
-            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
-          </div>
-        </div>
-      </div>
-      <div style="background:var(--ds-border);border-radius:999px;height:6px;overflow:hidden;margin-top:8px;display:flex;">
-        <div style="background:var(--aus-token-hit);width:${hp}%;height:100%;"></div>
-        <div style="background:var(--aus-token-miss);width:${mp}%;height:100%;"></div>
-        <div style="background:var(--aus-token-output);width:${op}%;height:100%;"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:var(--aus-fs-sm);margin-top:4px;">
-        <div style="display:flex;gap:10px;align-items:center;color:var(--ds-text-2);">
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span><b style="color:var(--ds-text);font-weight:600;">${hps}%</b> 命中</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span><b style="color:var(--ds-text);font-weight:600;">${mps}%</b> 未命中</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span><b style="color:var(--ds-text);font-weight:600;">${ops}%</b> 输出</span>
-        </div>
-        <span style="color:var(--ds-text-2);">${tokT(total)}t</span>
-      </div>
+/** 单条历史记录的隐藏详情 HTML：只在用户点开「详情 / 对比」时按需构建，切页/重绘列表不再解析 30 份详情。 */
+function historyDetailPanelHTML(h) {
+	const total = h.total_tokens || 1;
+	const hp = (h.cache_hit_tokens || 0) / total * 100;
+	const mp = (h.cache_miss_tokens || 0) / total * 100;
+	const op = (h.completion_tokens || 0) / total * 100;
+	const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
+	const fmtMoney = (v, d = 4) => {
+		try {
+			return formatMoney(v || 0, d);
+		} catch {
+			return "¥" + (v || 0).toFixed(d) + " CNY";
+		}
+	};
+	const c6 = fmtMoney(h.cost || 0, 6);
+	const in6 = fmtMoney(h.input_cost || 0, 6);
+	const out6 = fmtMoney(h.output_cost || 0, 6);
+	const tokUnit = tokenUnitOf(state$2.settings);
+	const tok = (v) => formatToken(v, tokUnit);
+	const badge = historyBadgeOf(h);
+	const isEstimated = isEstimatedEntry(h);
+	const estTag = isEstimated ? "<span style=\"margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);\">估算</span>" : "";
+	const recordStateText = badge.kind === "interrupted-user" ? isEstimated ? "用户中断（token 为本地估算）" : "用户中断（已记录输出）" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断（token 为本地估算）" : "上游中断（已记录输出）" : isEstimated ? "本地估算（上游未返回用量）" : "正常（上游用量）";
+	const recordDate = new Date(h.timestamp);
+	const recordDateText = recordDate.toLocaleDateString("zh-CN");
+	const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
+	return `
       <div class="aus-detail-panel" data-detail="${h.timestamp}" style="display:none;">
               <div class="aus-dt-row">
                 <section class="aus-dt-block">
@@ -17515,10 +17488,10 @@ function renderHistoryInner(doc, fullHist) {
                     <div class="aus-dt-item"><span class="aus-dt-label">速率</span><span class="aus-dt-val" style="color:${(h.tokenRate || 0) > 0 ? "var(--ds-green)" : "var(--ds-text-3)"};" title="${esc$3(rateTitle(h))};">${rateText(h, h.streamed === false ? "非流式" : "—")}${rateBadgeText(h) ? `<span style="margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-card);color:var(--ds-text-2);">${rateBadgeText(h)}</span>` : ""}</span></div>
                     <div class="aus-dt-item"><span class="aus-dt-label">思维链耗时</span><span class="aus-dt-val">${(h.thinkTime || 0) > 0 ? ((h.thinkTime || 0) / 1e3).toFixed(1) + "s" : "—"}</span></div>
                     <div class="aus-dt-item"><span class="aus-dt-label">思维链占比</span><span class="aus-dt-val">${(() => {
-			const comp = h.completion_tokens || 0, th = h.thinkTokens || 0;
-			if (!comp || !th) return "—";
-			return (th / comp * 100).toFixed(1) + "%";
-		})()}</span></div>
+		const comp = h.completion_tokens || 0, th = h.thinkTokens || 0;
+		if (!comp || !th) return "—";
+		return (th / comp * 100).toFixed(1) + "%";
+	})()}</span></div>
                     <div class="aus-dt-item"><span class="aus-dt-label">是否截断</span><span class="aus-dt-val" style="color:${isTruncatedOf(h) ? "var(--ds-red)" : "var(--ds-text)"};">${isTruncatedOf(h) ? "是 (" + esc$3(h.finishReason || "length") + ")" : "否"}</span></div>
                   </div>
                 </section>
@@ -17562,6 +17535,157 @@ function renderHistoryInner(doc, fullHist) {
               <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="diff-${h.timestamp}" style="display:none;"></div>
       </div>
+  `;
+}
+/** 当前已渲染列表的轻量记录索引：懒创建详情面板时按 timestamp 取回整条记录。 */
+var historyRenderedEntries = /* @__PURE__ */ new Map();
+function bindHistoryDetailPanel(doc, panel) {
+	panel.querySelectorAll(".aus-tab-btn").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const el = btn;
+			const ts = el.getAttribute("data-ts") || "";
+			const tab = el.getAttribute("data-tab") || "req";
+			const root = el.closest(".aus-detail-panel");
+			if (!root) return;
+			activateDetailTab(doc, root, tab, ts);
+		});
+	});
+	panel.querySelectorAll(".aus-dt-wide-btn").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const drawer = doc.getElementById("aus-history-detail");
+			if (!drawer) return;
+			if (drawer.getAttribute("data-wide") === "1") {
+				drawer.removeAttribute("data-wide");
+				btn.removeAttribute("data-active");
+			} else {
+				drawer.setAttribute("data-wide", "1");
+				btn.setAttribute("data-active", "1");
+			}
+		});
+	});
+}
+/** 打开详情前才把面板补进对应历史卡；已创建（收起过）的复用同一节点。 */
+function ensureHistoryDetailPanel(doc, ts) {
+	const host = doc.getElementById("aus-history");
+	if (!host) return null;
+	const card = host.querySelector(".aus-history-card[data-history-ts=\"" + ts + "\"]");
+	if (!card) return null;
+	let panel = card.querySelector("[data-detail=\"" + ts + "\"]");
+	if (panel) return panel;
+	const entry = historyRenderedEntries.get(String(ts));
+	if (!entry) return null;
+	try {
+		card.insertAdjacentHTML("beforeend", historyDetailPanelHTML(entry));
+	} catch {
+		return null;
+	}
+	panel = card.querySelector("[data-detail=\"" + ts + "\"]");
+	if (panel) bindHistoryDetailPanel(doc, panel);
+	return panel;
+}
+function renderHistoryInner(doc, fullHist) {
+	const host = doc.getElementById("aus-history");
+	if (!host) return;
+	historyRenderedEntries.clear();
+	const reopenDetailTs = activeHistoryDetailTs;
+	resetHistoryDetailState(doc, true);
+	clearDetailCache();
+	const total = fullHist.length;
+	if (!total) {
+		host.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;">当前筛选无记录<br/><button id="aus-history-empty-reset" style="margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">清除筛选</button></div>`;
+		const reset = host.querySelector("#aus-history-empty-reset");
+		if (reset) reset.onclick = () => applyHistoryFilterReset(doc);
+		return;
+	}
+	const totalPages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
+	if (historyPage > totalPages) historyPage = totalPages;
+	if (historyPage < 1) historyPage = 1;
+	const start = (historyPage - 1) * HISTORY_PAGE_SIZE;
+	const pageHist = fullHist.slice(start, start + HISTORY_PAGE_SIZE);
+	const pagerTop = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);">
+      <span>共 ${total} 条 · 第 ${historyPage}/${totalPages} 页</span>
+      <span style="display:flex;gap:6px;">
+        <button id="aus-history-prev" ${historyPage <= 1 ? "disabled" : ""} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage <= 1 ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage <= 1 ? "not-allowed" : "pointer"};opacity:${historyPage <= 1 ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">${icon("chevron-left", 14)} 上一页</button>
+        <button id="aus-history-next" ${historyPage >= totalPages ? "disabled" : ""} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage >= totalPages ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage >= totalPages ? "not-allowed" : "pointer"};opacity:${historyPage >= totalPages ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon("chevron-right", 14)}</button>
+      </span>
+    </div>` : "";
+	const pagerBottom = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;font-size:var(--aus-fs-sm);">
+      <button id="aus-history-prev-b" ${historyPage <= 1 ? "disabled" : ""} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage <= 1 ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage <= 1 ? "not-allowed" : "pointer"};opacity:${historyPage <= 1 ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">${icon("chevron-left", 14)} 上一页</button>
+      <span style="color:var(--ds-text-2);">第 ${historyPage}/${totalPages} 页</span>
+      <button id="aus-history-next-b" ${historyPage >= totalPages ? "disabled" : ""} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage >= totalPages ? "var(--ds-card)" : "var(--ds-card-inner)"};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage >= totalPages ? "not-allowed" : "pointer"};opacity:${historyPage >= totalPages ? "0.5" : "1"};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon("chevron-right", 14)}</button>
+    </div>` : "";
+	host.innerHTML = pagerTop + pageHist.map((h) => {
+		const total = h.total_tokens || 1;
+		const hp = (h.cache_hit_tokens || 0) / total * 100;
+		const mp = (h.cache_miss_tokens || 0) / total * 100;
+		const op = (h.completion_tokens || 0) / total * 100;
+		const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
+		const fmtMoney = (v, d = 4) => {
+			try {
+				return formatMoney(v || 0, d);
+			} catch {
+				return "¥" + (v || 0).toFixed(d) + " CNY";
+			}
+		};
+		const c4 = fmtMoney(h.cost || 0, 4);
+		const tokUnit = tokenUnitOf(state$2.settings);
+		const tokT = (v) => {
+			const full = tokenTitle(v, tokUnit);
+			return full ? `<span title="${full} tokens">${formatToken(v, tokUnit)}</span>` : formatToken(v, tokUnit);
+		};
+		const isAgentRecord = String(h.origin || "") === "agent";
+		const agentTurnCount = Number(h.agentModelTurns) || 0;
+		const agentStatusKey = String(h.agentStatus || "");
+		const agentStatusLabels = {
+			completed: "已完成",
+			partial_success: "部分完成",
+			cancelled: "已取消",
+			failed: "失败"
+		};
+		const badge = historyBadgeOf(h);
+		const isEstimated = isEstimatedEntry(h);
+		const originTitle = badge.kind === "interrupted-user" ? isEstimated ? "用户中断：上游没给用量，token 为本地估算" : "用户中断：已有输出，按实际输出记录" : badge.kind === "interrupted-upstream" ? isEstimated ? "上游中断：连接异常且未返回用量，token 为本地估算" : "上游中断：连接异常，已记录到中断前的输出" : badge.kind === "estimated" ? "本地估算：上游未返回用量，输入与输出由本地估算得出" : isAgentRecord ? [
+			"Agent 模式",
+			agentTurnCount > 0 ? agentTurnCount + " 个模型回合" : "",
+			agentStatusLabels[agentStatusKey] || ""
+		].filter(Boolean).join(" · ") : "常规对话";
+		const sourceBadge = sourceBadgeOf(h);
+		const sourceBadgeHTML = sourceBadge ? `<span class="aus-source-badge" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${sourceBadge.background};color:${sourceBadge.color};" title="${esc$3(sourceBadge.title)}">${esc$3(sourceBadge.text)}</span>` : "";
+		const stateBadgeHTML = shouldShowStateBadge(badge, !!sourceBadge) ? `<span class="aus-origin-badge" title="${esc$3(originTitle)}" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${badge.background};color:${badge.color};">${esc$3(badge.text)}</span>` : "";
+		const recordDate = new Date(h.timestamp);
+		const recordDateText = recordDate.toLocaleDateString("zh-CN");
+		const recordTimeText = recordDate.toLocaleTimeString("zh-CN", { hour12: false });
+		historyRenderedEntries.set(String(h.timestamp), h);
+		return `
+    <div class="aus-history-card" data-history-ts="${h.timestamp}" style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
+      <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="aus-history-card-main" style="min-width:0;flex:1;">
+          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span class="aus-history-card-model" title="${esc$3(h.model)}">${esc$3(h.model)}</span><span class="aus-history-card-time">· ${esc$3(localTimeHM(h.timestamp))}</span></div>
+          <div style="color:var(--ds-text-2);margin-top:2px;">${tokT(h.prompt_tokens || 0)} in · ${tokT(h.completion_tokens || 0)} out · <span title="${esc$3(rateTitle(h))}">${rateText(h)}</span></div>
+        </div>
+        <div class="aus-history-card-actions" style="text-align:right;flex-shrink:0;margin-left:8px;display:flex;gap:6px;align-items:center;">
+          <div class="aus-history-card-cost">
+            <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc$3(h.model || "")}" data-time="${esc$3(recordDateText + " " + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+          </div>
+        </div>
+      </div>
+      <div style="background:var(--ds-border);border-radius:999px;height:6px;overflow:hidden;margin-top:8px;display:flex;">
+        <div style="background:var(--aus-token-hit);width:${hp}%;height:100%;"></div>
+        <div style="background:var(--aus-token-miss);width:${mp}%;height:100%;"></div>
+        <div style="background:var(--aus-token-output);width:${op}%;height:100%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:var(--aus-fs-sm);margin-top:4px;">
+        <div style="display:flex;gap:10px;align-items:center;color:var(--ds-text-2);">
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span><b style="color:var(--ds-text);font-weight:600;">${hps}%</b> 命中</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span><b style="color:var(--ds-text);font-weight:600;">${mps}%</b> 未命中</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span><b style="color:var(--ds-text);font-weight:600;">${ops}%</b> 输出</span>
+        </div>
+        <span style="color:var(--ds-text-2);">${tokT(total)}t</span>
+      </div>
     </div>
   `;
 	}).join("") + pagerBottom;
@@ -17591,38 +17715,17 @@ function renderHistoryInner(doc, fullHist) {
 				closeHistoryDetail(doc);
 				return;
 			}
-			const panel = host.querySelector("[data-detail=\"" + ts + "\"]");
+			if (activeHistoryDetailPanel) closeHistoryDetail(doc, true);
+			const panel = ensureHistoryDetailPanel(doc, ts || "");
 			if (!panel) return;
 			openHistoryDetail(doc, panel, el, el.getAttribute("data-open-tab") || "req");
 		});
 	});
-	host.querySelectorAll(".aus-tab-btn").forEach((btn) => {
-		btn.addEventListener("click", () => {
-			const el = btn;
-			const ts = el.getAttribute("data-ts") || "";
-			const tab = el.getAttribute("data-tab") || "req";
-			const root = el.closest(".aus-detail-panel");
-			if (!root) return;
-			activateDetailTab(doc, root, tab, ts);
-		});
-	});
-	host.querySelectorAll(".aus-dt-wide-btn").forEach((btn) => {
-		btn.addEventListener("click", () => {
-			const drawer = doc.getElementById("aus-history-detail");
-			if (!drawer) return;
-			if (drawer.getAttribute("data-wide") === "1") {
-				drawer.removeAttribute("data-wide");
-				btn.removeAttribute("data-active");
-			} else {
-				drawer.setAttribute("data-wide", "1");
-				btn.setAttribute("data-active", "1");
-			}
-		});
-	});
 	if (reopenDetailTs) {
-		const panel = host.querySelector(`[data-detail="${reopenDetailTs}"]`);
 		const btn = host.querySelector(`.aus-detail-toggle[data-ts="${reopenDetailTs}"]`);
-		if (panel && btn) openHistoryDetail(doc, panel, btn);
+		if (!btn) return;
+		const panel = ensureHistoryDetailPanel(doc, reopenDetailTs);
+		if (panel) openHistoryDetail(doc, panel, btn);
 	}
 }
 /**
@@ -17665,8 +17768,7 @@ function renderHistory(doc, s) {
 	} catch {}
 	if (!hist.length) {
 		historyPage = 1;
-		historyFullCache = null;
-		historyCacheScope = "";
+		invalidateHistoryCache();
 		host.innerHTML = scope === "current" ? "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;\">当前对话暂无记录<br/><span style=\"font-size:var(--aus-fs-sm);\">已按“当前对话”过滤，旧记录（未关联对话）仅在“全部历史”中可见</span><br/><button id=\"aus-history-scope-switch\" style=\"margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);font-size:var(--aus-fs-sm);cursor:pointer;\">切换为全部历史</button></div>" : "<div style=\"text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);\">暂无历史记录</div>";
 		const btn = doc.getElementById("aus-history-scope-switch");
 		if (btn) btn.onclick = () => {
@@ -17693,17 +17795,24 @@ function renderHistory(doc, s) {
 		historyPage = 1;
 		historyCacheScope = scopeKey;
 		historyFullCache = null;
+		historyFilterIndexCache = null;
+		historyFilterMenuState = null;
+		historyLoadSeq += 1;
+		historyLoading = false;
 	}
 	let fullForRender = hist;
 	if (historyFullCache && historyFullCache.length > hist.length) fullForRender = historyFullCache;
 	renderHistoryFilters(fullForRender);
 	renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));
+	if (historyFullCache !== null && fullForRender === historyFullCache) return;
 	if (historyLoading) return;
 	if (!(hist.length >= HISTORY_PAGE_SIZE || historyFullCache !== null || fullForRender.length >= HISTORY_PAGE_SIZE) && hist.length < HISTORY_PAGE_SIZE) return;
+	const loadSeq = ++historyLoadSeq;
 	historyLoading = true;
 	(async () => {
 		try {
 			const all = await repository.getAllHistoryLite();
+			if (loadSeq !== historyLoadSeq) return;
 			if (!all || !all.length) return;
 			let full = all;
 			try {
@@ -17711,16 +17820,17 @@ function renderHistory(doc, s) {
 			} catch {}
 			if (full.length <= hist.length) return;
 			historyFullCache = full;
-			keepMainScrollPosition(doc, () => {
+			const pn = doc.getElementById("aus-panel");
+			if (currentView === "history" && pn && pn.style.display !== "none") keepMainScrollPosition(doc, () => {
 				renderHistoryFilters(full);
 				renderHistoryInner(doc, filteredHistoryForDisplay(full));
 			});
 		} catch {
-			try {
+			if (loadSeq === historyLoadSeq) try {
 				renderColdReadWarn(doc);
 			} catch {}
 		} finally {
-			historyLoading = false;
+			if (loadSeq === historyLoadSeq) historyLoading = false;
 		}
 	})();
 }
@@ -18302,18 +18412,7 @@ function switchView(view, opts) {
 	const renderTargetView = () => {
 		if (currentView !== view) return;
 		try {
-			if (view === "overview") renderOverview();
-			else if (view === "stats") renderStatsView();
-			else if (view === "forecast") Promise.resolve(renderForecastView()).catch(() => {});
-			else if (view === "wallet") Promise.resolve(renderWalletView()).catch(() => {});
-			else if (view === "history") {
-				const s = getSelectedSave();
-				if (s) renderHistory(doc, s);
-			} else if (view === "chat-manage") Promise.resolve(renderChatManageView()).catch(() => {});
-			else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
-			else if (view === "tap") renderTapView();
-			else if (view === "log") renderLogView();
-			else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
+			renderAppView(doc, view);
 		} catch {}
 	};
 	const animateIn = view !== prevView;
@@ -19355,7 +19454,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
@@ -20143,10 +20242,10 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20163,10 +20262,10 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20241,10 +20340,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20260,13 +20359,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-B0WBuXCr.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-JF3JeY7r.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-BVgulOrW.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-CaAah26I.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20319,19 +20418,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-DvSmFcgs.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-CvX9c4rX.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-B0WBuXCr.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-JF3JeY7r.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-CaAah26I.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20377,19 +20476,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-B0WBuXCr.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-JF3JeY7r.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-BVgulOrW.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-CaAah26I.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-6CXbBY0Z.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-DuEl8q-N.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20417,7 +20516,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-BVgulOrW.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-CaAah26I.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

@@ -112,7 +112,7 @@ let boundHandler: ((e: any) => void) | null = null;
 /**
  * 主题实际变化后需要重绘的动态内容。
  * ECharts 的配色在绘制时就已固化进 option，不随 CSS 变量更新，必须重建实例再重绘；
- * 热力图等内联色值同理。refreshUI 会在面板打开时重绘 概览/统计/预测/钱包 四个视图。
+ * 热力图等内联色值同理。refreshTheme 在面板打开时重绘当前视图，其余视图在切换进入时按新主题重绘。
  */
 function repaintDynamic() {
   try { (globalThis as any).ApiUsageStat?.refreshTheme?.(); } catch {}

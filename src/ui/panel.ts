@@ -150,6 +150,20 @@ let modelManageOrigin: AppView = 'stats';
 let currentNavKey: AppView = 'overview';
 let collapsed = false;
 
+/** 只渲染当前页：切页时本来就重画目标页，数据刷新没必要把隐藏的历史 / 图表一起重建。 */
+function renderAppView(doc: Document, view: AppView): void {
+  if (view === 'overview') renderOverview();
+  else if (view === 'stats') renderStatsView();
+  else if (view === 'forecast') Promise.resolve(renderForecastView()).catch(() => {});
+  else if (view === 'wallet') Promise.resolve(renderWalletView()).catch(() => {});
+  else if (view === 'history') { const s = getSelectedSave(); if (s) renderHistory(doc, s); }
+  else if (view === 'chat-manage') Promise.resolve(renderChatManageView()).catch(() => {});
+  else if (view === 'model-manage') Promise.resolve(renderModelManageView()).catch(() => {});
+  else if (view === 'tap') renderTapView();
+  else if (view === 'log') renderLogView();
+  else if (view === 'about') Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
+}
+
 export function refreshUI() {
   try {
     if (!panelOpen) return;
@@ -173,11 +187,9 @@ export function refreshUI() {
       if (headFull) tokEl.title = headFull + ' tokens';
       else tokEl.removeAttribute('title');
     }
-    renderHistory(doc, s);
-    renderOverview();
-    renderStatsView();
-    try { renderForecastView(); } catch {}
-    try { renderWalletView(); } catch {}
+    // 隐藏页不在这里重画：switchView 每次进入都会重画目标页，且只画目标页。
+    // 全量 refreshUI 曾被 openPanel / 改设置触发，连带重建隐藏页的列表与 ECharts，是切页卡顿的一大来源。
+    renderAppView(doc, currentView);
   } catch {}
 }
 
@@ -199,10 +211,26 @@ const HISTORY_PAGE_SIZE = 30;
 let historyFullCache: any[] | null = null;
 let historyCacheScope = '';
 let historyLoading = false;
+/** 全量加载代际：筛选 / 切对话 / 数据更新后旧请求的结果直接丢弃 */
+let historyLoadSeq = 0;
+type HistoryFilterIndex = {
+  base: any[];
+  models: HistoryFilterOption[];
+  chatOptions: HistoryFilterOption[];
+  endpoints: HistoryFilterOption[];
+  credentialsByEndpoint: Map<string, HistoryFilterOption[]>;
+};
+/** 按全量数据数组身份缓存的筛选项索引，切回历史页时不重复遍历与排序 */
+let historyFilterIndexCache: HistoryFilterIndex | null = null;
+/** 当前这次渲染得到的筛选项与标签状态；下拉浮层点击打开时才生成选项 DOM */
+let historyFilterMenuState: any = null;
 const invalidateHistoryCache = () => {
   historyFullCache = null;
   historyCacheScope = '';
-  historyPage = 1;
+  historyFilterIndexCache = null;
+  historyFilterMenuState = null;
+  historyLoadSeq += 1;
+  historyLoading = false;
 };
 const historyFilters = {
   requestType: STATS_FILTER_ALL,
@@ -323,19 +351,75 @@ function renderHistoryFilterDropdown(
   });
 }
 
+function historyFilterIndexFor(history: any[]): HistoryFilterIndex {
+  // 全量数组身份不变时复用：模型 / 对话 / 接入的聚合与排序不再每次进历史页或换筛选都重跑。
+  // 模型与对话选项只缓存「全量」，下拉显示前仍调用 filterModelPickerRows / filterPickerRows 实时过滤，隐藏管理改动立即生效。
+  if (historyFilterIndexCache && historyFilterIndexCache.base === history) return historyFilterIndexCache;
+  const base = history || [];
+  const models = Array.from(new Set(base.map((entry) => String(entry?.model || '').trim()).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+    .map((id) => ({ id, label: id }));
+  const index: HistoryFilterIndex = {
+    base,
+    models,
+    chatOptions: getHistoryChatOptions(base),
+    endpoints: getEndpointFilterOptions(base),
+    credentialsByEndpoint: new Map<string, HistoryFilterOption[]>(),
+  };
+  historyFilterIndexCache = index;
+  return index;
+}
+
+/** 把某一维的选项真正写进浮层；只在按钮点开时调用（此前每次列表渲染都要为 5 个隐藏浮层写全量选项并绑定事件）。 */
+function paintHistoryFilterDropdown(kind: HistoryFilterKind): void {
+  const state = historyFilterMenuState;
+  if (!state) return;
+  const onSelect = (value: string) => selectHistoryFilter(kind, value);
+  if (kind === 'requestType') {
+    renderHistoryFilterDropdown(kind, historyFilters.requestType, REQUEST_TYPE_OPTIONS, '暂无记录', onSelect);
+    return;
+  }
+  if (kind === 'model') {
+    renderHistoryFilterDropdown(kind, historyFilters.model, state.visibleModels, state.models.length ? '模型已全部隐藏（可在「模型展示管理」中恢复）' : '暂无模型', onSelect);
+    return;
+  }
+  if (kind === 'chat') {
+    renderHistoryFilterDropdown(kind, historyFilters.chat, state.chats, state.chatOptions.length ? '对话已全部隐藏（可在「对话展示管理」中恢复）' : '暂无对话', onSelect, [{
+      id: STATS_FILTER_CURRENT_CHAT,
+      label: '当前对话',
+      title: state.currentChatId ? `按当前对话筛选：${state.currentChatId}` : '当前没有打开的对话',
+    }]);
+    return;
+  }
+  if (kind === 'endpoint') {
+    renderHistoryFilterDropdown(kind, historyFilters.endpoint, state.endpoints, '暂无接入记录', onSelect);
+    return;
+  }
+  renderHistoryFilterDropdown(kind, historyFilters.credential, state.credentials, '暂无密钥记录', onSelect);
+}
+
+function selectHistoryFilter(kind: HistoryFilterKind, value: string): void {
+  historyFilters[kind] = value;
+  // 接入类型与密钥联动：换接入后密钥重置为全部
+  if (kind === 'endpoint') historyFilters.credential = STATS_FILTER_ALL;
+  historyPage = 1;
+  closeHistoryFilterDropdownsInstant();
+  const doc = getDoc();
+  afterNextPaint(() => renderHistory(doc, getSelectedSave()));
+}
+
 function renderHistoryFilters(history: any[]) {
   historyFilterBase = history || [];
   const doc = getDoc();
+  const index = historyFilterIndexFor(historyFilterBase);
   // 全量模型选项用于取值校验与标签回显；下拉里只列未被隐藏的（「模型展示管理」的「下拉选项」集合）
-  const models = Array.from(new Set(historyFilterBase.map((entry) => String(entry?.model || '').trim()).filter(Boolean)))
-    .sort((a, b) => a.localeCompare(b, 'zh-CN'))
-    .map((id) => ({ id, label: id }));
+  const models = index.models;
   if (historyFilters.model !== STATS_FILTER_ALL && !models.some((option) => option.id === historyFilters.model)) {
     historyFilters.model = STATS_FILTER_ALL;
   }
   const visibleModels = filterModelPickerRows(models, (option) => option.id);
   // 全量对话选项用于取值校验与名称回显；下拉里只列未被隐藏的（「对话展示管理」的「下拉选项」集合）
-  const chatOptions = getHistoryChatOptions(historyFilterBase);
+  const chatOptions = index.chatOptions;
   // 「当前对话」是动态项，不要求出现在已记录对话列表里
   if (
     historyFilters.chat !== STATS_FILTER_ALL
@@ -346,16 +430,20 @@ function renderHistoryFilters(history: any[]) {
   }
   const currentChatId = getCurrentChatIdForStore();
   const chats = filterPickerRows(chatOptions, (option) => option.id);
-  const endpoints = getEndpointFilterOptions(historyFilterBase);
+  const endpoints = index.endpoints;
   if (historyFilters.endpoint !== STATS_FILTER_ALL && !endpoints.some((option) => option.id === historyFilters.endpoint)) {
     historyFilters.endpoint = STATS_FILTER_ALL;
     historyFilters.credential = STATS_FILTER_ALL;
   }
-  const credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+  let credentials = index.credentialsByEndpoint.get(historyFilters.endpoint);
+  if (!credentials) {
+    credentials = getCredentialFilterOptions(historyFilterBase, historyFilters.endpoint);
+    index.credentialsByEndpoint.set(historyFilters.endpoint, credentials);
+  }
   if (historyFilters.credential !== STATS_FILTER_ALL && !credentials.some((option) => option.id === historyFilters.credential)) {
     historyFilters.credential = STATS_FILTER_ALL;
   }
-
+  historyFilterMenuState = { models, visibleModels, chatOptions, chats, endpoints, credentials, currentChatId };
   const labelMap: Record<HistoryFilterKind, string> = {
     requestType: requestTypeLabel(historyFilters.requestType),
     model: historyFilters.model === STATS_FILTER_ALL ? '全部' : historyFilters.model,
@@ -381,42 +469,12 @@ function renderHistoryFilters(history: any[]) {
       label.textContent = labelMap[kind];
       label.title = labelMap[kind];
     }
+    const dropdown = doc.getElementById(historyFilterId(kind, 'dropdown')) as HTMLElement | null;
+    if (!dropdown) continue;
+    // 列表重绘后旧选项已过期：清空隐藏浮层；若某一维正开着则用新状态重画它
+    if (dropdown.style.display === 'block') paintHistoryFilterDropdown(kind);
+    else dropdown.innerHTML = '';
   }
-  renderHistoryFilterDropdown('requestType', historyFilters.requestType, REQUEST_TYPE_OPTIONS, '暂无记录', (value) => {
-    historyFilters.requestType = value;
-    historyPage = 1;
-    closeHistoryFilterDropdownsInstant();
-    afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-  });
-  renderHistoryFilterDropdown('model', historyFilters.model, visibleModels, models.length ? '模型已全部隐藏（可在「模型展示管理」中恢复）' : '暂无模型', (value) => {
-    historyFilters.model = value;
-    historyPage = 1;
-    closeHistoryFilterDropdownsInstant();
-    afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-  });
-  renderHistoryFilterDropdown('chat', historyFilters.chat, chats, chatOptions.length ? '对话已全部隐藏（可在「对话展示管理」中恢复）' : '暂无对话', (value) => {
-    historyFilters.chat = value;
-    historyPage = 1;
-    closeHistoryFilterDropdownsInstant();
-    afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-  }, [{
-    id: STATS_FILTER_CURRENT_CHAT,
-    label: '当前对话',
-    title: currentChatId ? `按当前对话筛选：${currentChatId}` : '当前没有打开的对话',
-  }]);
-  renderHistoryFilterDropdown('endpoint', historyFilters.endpoint, endpoints, '暂无接入记录', (value) => {
-    historyFilters.endpoint = value;
-    historyFilters.credential = STATS_FILTER_ALL;
-    historyPage = 1;
-    closeHistoryFilterDropdownsInstant();
-    afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-  });
-  renderHistoryFilterDropdown('credential', historyFilters.credential, credentials, '暂无密钥记录', (value) => {
-    historyFilters.credential = value;
-    historyPage = 1;
-    closeHistoryFilterDropdownsInstant();
-    afterNextPaint(() => renderHistory(doc, getSelectedSave()));
-  });
   // 纯展示偏好：每次渲染筛选器后落盘（含校验剔除后的值），供下次打开还原
   writeFilterPrefs({
     history: {
@@ -466,6 +524,7 @@ function bindHistoryFilters(doc: Document) {
       closeHistoryFilterDropdowns();
       if (!willOpen) return;
       renderHistoryFilters(historyFilterBase);
+      paintHistoryFilterDropdown(kind);
       dropdown.style.display = 'block';
       positionFilterDropdown(button, dropdown);
     };
@@ -595,6 +654,8 @@ function finishHistoryDetailClose(doc: Document) {
  */
 function closeHistoryDetail(doc: Document, immediate = false) {
   if (!activeHistoryDetailPanel) { resetHistoryDetailState(doc); return; }
+  // 立即关闭（切页 / 返回 / 重绘）：即使收起动画还在播也要马上收干净
+  if (immediate) { finishHistoryDetailClose(doc); return; }
   // 动画还在播时再点一下：直接当已关闭处理，免得重复挂监听与定时器
   if (historyDetailClosing) return;
   const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
@@ -1058,120 +1119,33 @@ function keepMainScrollPosition(doc: Document, fn: () => void): void {
   } catch { setTimeout(restore, 0); }
 }
 
-function renderHistoryInner(doc: Document, fullHist: any[]) {
-  const host = doc.getElementById('aus-history');
-  if (!host) return;
-  const reopenDetailTs = activeHistoryDetailTs;
-  resetHistoryDetailState(doc, true);
-  // 列表 DOM 整体重建，详情抽屉里的 JSON 树与原文缓存一并作废
-  clearDetailCache();
-  const total = fullHist.length;
-  if (!total) {
-    // 空态的「清除筛选」用独立 id 并在 host 内局部查找：与工具栏「重置筛选」撞 id 时，
-    // 全局 getElementById 会命中文档里更靠前的工具栏那枚，这枚按钮就永远没有点击处理。
-    host.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;">当前筛选无记录<br/><button id="aus-history-empty-reset" style="margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">清除筛选</button></div>`;
-    const reset = host.querySelector('#aus-history-empty-reset') as HTMLButtonElement | null;
-    if (reset) reset.onclick = () => applyHistoryFilterReset(doc);
-    return;
-  }
-  const totalPages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
-  if (historyPage > totalPages) historyPage = totalPages;
-  if (historyPage < 1) historyPage = 1;
-  const start = (historyPage - 1) * HISTORY_PAGE_SIZE;
-  const pageHist = fullHist.slice(start, start + HISTORY_PAGE_SIZE);
-  const pagerTop = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);">
-      <span>共 ${total} 条 · 第 ${historyPage}/${totalPages} 页</span>
-      <span style="display:flex;gap:6px;">
-        <button id="aus-history-prev" ${historyPage<=1?'disabled':''} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage<=1?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage<=1?'not-allowed':'pointer'};opacity:${historyPage<=1?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">${icon('chevron-left', 14)} 上一页</button>
-        <button id="aus-history-next" ${historyPage>=totalPages?'disabled':''} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage>=totalPages?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage>=totalPages?'not-allowed':'pointer'};opacity:${historyPage>=totalPages?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon('chevron-right', 14)}</button>
-      </span>
-    </div>` : '';
-  const pagerBottom = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;font-size:var(--aus-fs-sm);">
-      <button id="aus-history-prev-b" ${historyPage<=1?'disabled':''} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage<=1?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage<=1?'not-allowed':'pointer'};opacity:${historyPage<=1?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">${icon('chevron-left', 14)} 上一页</button>
-      <span style="color:var(--ds-text-2);">第 ${historyPage}/${totalPages} 页</span>
-      <button id="aus-history-next-b" ${historyPage>=totalPages?'disabled':''} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage>=totalPages?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage>=totalPages?'not-allowed':'pointer'};opacity:${historyPage>=totalPages?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon('chevron-right', 14)}</button>
-    </div>` : '';
-  host.innerHTML = pagerTop + pageHist.map((h: any) => {
-    const total = h.total_tokens || 1;
-    const hp = ((h.cache_hit_tokens || 0) / total * 100);
-    const mp = ((h.cache_miss_tokens || 0) / total * 100);
-    const op = ((h.completion_tokens || 0) / total * 100);
-    const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
-    const fmtMoney = (v:number,d=4)=>{ try{  return formatMoney(v||0,d);} catch{ return '¥'+(v||0).toFixed(d)+' CNY'; } };
-    const c4 = fmtMoney(h.cost||0,4); const c6 = fmtMoney(h.cost||0,6); const in6 = fmtMoney(h.input_cost||0,6); const out6 = fmtMoney(h.output_cost||0,6);
-    // Token 数字跟随设置里的单位开关；卡片头与列表末位带 title 完整值，详情块用纯文本
-    const tokUnit = tokenUnitOf(state.settings);
-    const tok = (v: number) => formatToken(v, tokUnit);
-    const tokT = (v: number) => { const full = tokenTitle(v, tokUnit); return full ? `<span title="${full} tokens">${formatToken(v, tokUnit)}</span>` : formatToken(v, tokUnit); };
-    // 记录状态徽标：中断（黄/红）> 估算（黄）> Agent（绿）> 常规（灰）
-    const isAgentRecord = String((h as any).origin || '') === 'agent';
-    const agentTurnCount = Number((h as any).agentModelTurns) || 0;
-    const agentStatusKey = String((h as any).agentStatus || '');
-    const agentStatusLabels: Record<string, string> = { completed: '已完成', partial_success: '部分完成', cancelled: '已取消', failed: '失败' };
-    const badge = historyBadgeOf(h as any);
-    // 估算要按 usageSource 独立判断：中断记录也可能同时是估算补记，
-    // 只看角标会把「中断 + 估算」误判成非估算，详情里就不标 token 来源了。
-    const isEstimated = isEstimatedEntry(h as any);
-    const originTitle = badge.kind === 'interrupted-user'
-      ? (isEstimated ? '用户中断：上游没给用量，token 为本地估算' : '用户中断：已有输出，按实际输出记录')
-      : badge.kind === 'interrupted-upstream'
-        ? (isEstimated ? '上游中断：连接异常且未返回用量，token 为本地估算' : '上游中断：连接异常，已记录到中断前的输出')
-        : badge.kind === 'estimated'
-          ? '本地估算：上游未返回用量，输入与输出由本地估算得出'
-          : isAgentRecord
-            ? ['Agent 模式', agentTurnCount > 0 ? agentTurnCount + ' 个模型回合' : '', agentStatusLabels[agentStatusKey] || ''].filter(Boolean).join(' · ')
-            : '常规对话';
-    const estTag = isEstimated
-      ? '<span style="margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);">估算</span>'
-      : '';
-    const recordStateText = badge.kind === 'interrupted-user'
-      ? (isEstimated ? '用户中断（token 为本地估算）' : '用户中断（已记录输出）')
-      : badge.kind === 'interrupted-upstream'
-        ? (isEstimated ? '上游中断（token 为本地估算）' : '上游中断（已记录输出）')
-        : isEstimated
-          ? '本地估算（上游未返回用量）'
-          : '正常（上游用量）';
-    // 来源角标与状态角标并排：来源在左（先看「谁发的」），状态在右
-    const sourceBadge = sourceBadgeOf(h as any);
-    const sourceBadgeHTML = sourceBadge
-      ? `<span class="aus-source-badge" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${sourceBadge.background};color:${sourceBadge.color};" title="${esc(sourceBadge.title)}">${esc(sourceBadge.text)}</span>`
-      : '';
-    const stateBadgeHTML = shouldShowStateBadge(badge, !!sourceBadge)
-      ? `<span class="aus-origin-badge" title="${esc(originTitle)}" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${badge.background};color:${badge.color};">${esc(badge.text)}</span>`
-      : '';
-    const recordDate = new Date(h.timestamp);
-    const recordDateText = recordDate.toLocaleDateString('zh-CN');
-    const recordTimeText = recordDate.toLocaleTimeString('zh-CN', { hour12: false });
-    return `
-    <div style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
-      <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <div class="aus-history-card-main" style="min-width:0;flex:1;">
-          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span class="aus-history-card-model" title="${esc(h.model)}">${esc(h.model)}</span><span class="aus-history-card-time">· ${esc(localTimeHM(h.timestamp))}</span></div>
-          <div style="color:var(--ds-text-2);margin-top:2px;">${tokT(h.prompt_tokens || 0)} in · ${tokT(h.completion_tokens || 0)} out · <span title="${esc(rateTitle(h))}">${rateText(h)}</span></div>
-        </div>
-        <div class="aus-history-card-actions" style="text-align:right;flex-shrink:0;margin-left:8px;display:flex;gap:6px;align-items:center;">
-          <div class="aus-history-card-cost">
-            <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
-          </div>
-          <div style="display:flex;gap:4px;">
-            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
-            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
-          </div>
-        </div>
-      </div>
-      <div style="background:var(--ds-border);border-radius:999px;height:6px;overflow:hidden;margin-top:8px;display:flex;">
-        <div style="background:var(--aus-token-hit);width:${hp}%;height:100%;"></div>
-        <div style="background:var(--aus-token-miss);width:${mp}%;height:100%;"></div>
-        <div style="background:var(--aus-token-output);width:${op}%;height:100%;"></div>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:var(--aus-fs-sm);margin-top:4px;">
-        <div style="display:flex;gap:10px;align-items:center;color:var(--ds-text-2);">
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span><b style="color:var(--ds-text);font-weight:600;">${hps}%</b> 命中</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span><b style="color:var(--ds-text);font-weight:600;">${mps}%</b> 未命中</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span><b style="color:var(--ds-text);font-weight:600;">${ops}%</b> 输出</span>
-        </div>
-        <span style="color:var(--ds-text-2);">${tokT(total)}t</span>
-      </div>
+/** 单条历史记录的隐藏详情 HTML：只在用户点开「详情 / 对比」时按需构建，切页/重绘列表不再解析 30 份详情。 */
+function historyDetailPanelHTML(h: any): string {
+  const total = h.total_tokens || 1;
+  const hp = ((h.cache_hit_tokens || 0) / total * 100);
+  const mp = ((h.cache_miss_tokens || 0) / total * 100);
+  const op = ((h.completion_tokens || 0) / total * 100);
+  const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
+  const fmtMoney = (v: number, d = 4) => { try { return formatMoney(v || 0, d); } catch { return '¥' + (v || 0).toFixed(d) + ' CNY'; } };
+  const c6 = fmtMoney(h.cost || 0, 6); const in6 = fmtMoney(h.input_cost || 0, 6); const out6 = fmtMoney(h.output_cost || 0, 6);
+  const tokUnit = tokenUnitOf(state.settings);
+  const tok = (v: number) => formatToken(v, tokUnit);
+  const badge = historyBadgeOf(h as any);
+  const isEstimated = isEstimatedEntry(h as any);
+  const estTag = isEstimated
+    ? '<span style="margin-left:4px;padding:0 4px;border-radius:4px;font-size:10px;font-weight:600;background:var(--ds-yellow-bg);color:var(--ds-yellow);">估算</span>'
+    : '';
+  const recordStateText = badge.kind === 'interrupted-user'
+    ? (isEstimated ? '用户中断（token 为本地估算）' : '用户中断（已记录输出）')
+    : badge.kind === 'interrupted-upstream'
+      ? (isEstimated ? '上游中断（token 为本地估算）' : '上游中断（已记录输出）')
+      : isEstimated
+        ? '本地估算（上游未返回用量）'
+        : '正常（上游用量）';
+  const recordDate = new Date(h.timestamp);
+  const recordDateText = recordDate.toLocaleDateString('zh-CN');
+  const recordTimeText = recordDate.toLocaleTimeString('zh-CN', { hour12: false });
+  return `
       <div class="aus-detail-panel" data-detail="${h.timestamp}" style="display:none;">
               <div class="aus-dt-row">
                 <section class="aus-dt-block">
@@ -1238,6 +1212,157 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
               <div class="aus-tab-content aus-dt-docs" data-content="msg-${h.timestamp}" style="display:none;"></div>
               <div class="aus-tab-content aus-dt-docs" data-content="diff-${h.timestamp}" style="display:none;"></div>
       </div>
+  `;
+}
+
+/** 当前已渲染列表的轻量记录索引：懒创建详情面板时按 timestamp 取回整条记录。 */
+const historyRenderedEntries = new Map<string, any>();
+
+function bindHistoryDetailPanel(doc: Document, panel: HTMLElement): void {
+  panel.querySelectorAll('.aus-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const el = btn as HTMLElement;
+      const ts = el.getAttribute('data-ts') || '';
+      const tab = el.getAttribute('data-tab') || 'req';
+      const root = el.closest('.aus-detail-panel') as HTMLElement | null;
+      if (!root) return;
+      // 选中态、显隐与惰性填充都在 activateDetailTab 里，打开抽屉时走的也是它
+      activateDetailTab(doc, root, tab, ts);
+    });
+  });
+  // 加宽：只是给抽屉挂个 data-wide，宽度全在 style.css 里定，窄屏不加宽
+  panel.querySelectorAll('.aus-dt-wide-btn').forEach((btn: any) => {
+    btn.addEventListener('click', () => {
+      const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
+      if (!drawer) return;
+      const wide = drawer.getAttribute('data-wide') === '1';
+      if (wide) { drawer.removeAttribute('data-wide'); btn.removeAttribute('data-active'); }
+      else { drawer.setAttribute('data-wide', '1'); btn.setAttribute('data-active', '1'); }
+    });
+  });
+}
+
+/** 打开详情前才把面板补进对应历史卡；已创建（收起过）的复用同一节点。 */
+function ensureHistoryDetailPanel(doc: Document, ts: string): HTMLElement | null {
+  const host = doc.getElementById('aus-history');
+  if (!host) return null;
+  const card = host.querySelector('.aus-history-card[data-history-ts="' + ts + '"]') as HTMLElement | null;
+  if (!card) return null;
+  let panel = card.querySelector('[data-detail="' + ts + '"]') as HTMLElement | null;
+  if (panel) return panel;
+  const entry = historyRenderedEntries.get(String(ts));
+  if (!entry) return null;
+  try { card.insertAdjacentHTML('beforeend', historyDetailPanelHTML(entry)); } catch { return null; }
+  panel = card.querySelector('[data-detail="' + ts + '"]') as HTMLElement | null;
+  if (panel) bindHistoryDetailPanel(doc, panel);
+  return panel;
+}
+
+function renderHistoryInner(doc: Document, fullHist: any[]) {
+  const host = doc.getElementById('aus-history');
+  if (!host) return;
+  historyRenderedEntries.clear();
+  const reopenDetailTs = activeHistoryDetailTs;
+  resetHistoryDetailState(doc, true);
+  // 列表 DOM 整体重建，详情抽屉里的 JSON 树与原文缓存一并作废
+  clearDetailCache();
+  const total = fullHist.length;
+  if (!total) {
+    // 空态的「清除筛选」用独立 id 并在 host 内局部查找：与工具栏「重置筛选」撞 id 时，
+    // 全局 getElementById 会命中文档里更靠前的工具栏那枚，这枚按钮就永远没有点击处理。
+    host.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;">当前筛选无记录<br/><button id="aus-history-empty-reset" style="margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">清除筛选</button></div>`;
+    const reset = host.querySelector('#aus-history-empty-reset') as HTMLButtonElement | null;
+    if (reset) reset.onclick = () => applyHistoryFilterReset(doc);
+    return;
+  }
+  const totalPages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
+  if (historyPage > totalPages) historyPage = totalPages;
+  if (historyPage < 1) historyPage = 1;
+  const start = (historyPage - 1) * HISTORY_PAGE_SIZE;
+  const pageHist = fullHist.slice(start, start + HISTORY_PAGE_SIZE);
+  const pagerTop = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:var(--aus-fs-sm);color:var(--ds-text-2);">
+      <span>共 ${total} 条 · 第 ${historyPage}/${totalPages} 页</span>
+      <span style="display:flex;gap:6px;">
+        <button id="aus-history-prev" ${historyPage<=1?'disabled':''} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage<=1?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage<=1?'not-allowed':'pointer'};opacity:${historyPage<=1?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">${icon('chevron-left', 14)} 上一页</button>
+        <button id="aus-history-next" ${historyPage>=totalPages?'disabled':''} style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage>=totalPages?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage>=totalPages?'not-allowed':'pointer'};opacity:${historyPage>=totalPages?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon('chevron-right', 14)}</button>
+      </span>
+    </div>` : '';
+  const pagerBottom = total > HISTORY_PAGE_SIZE ? `<div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;font-size:var(--aus-fs-sm);">
+      <button id="aus-history-prev-b" ${historyPage<=1?'disabled':''} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage<=1?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage<=1?'not-allowed':'pointer'};opacity:${historyPage<=1?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">${icon('chevron-left', 14)} 上一页</button>
+      <span style="color:var(--ds-text-2);">第 ${historyPage}/${totalPages} 页</span>
+      <button id="aus-history-next-b" ${historyPage>=totalPages?'disabled':''} style="padding:4px 12px;border:1px solid var(--ds-border);border-radius:999px;background:${historyPage>=totalPages?'var(--ds-card)':'var(--ds-card-inner)'};color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:${historyPage>=totalPages?'not-allowed':'pointer'};opacity:${historyPage>=totalPages?'0.5':'1'};display:inline-flex;align-items:center;gap:4px;">下一页 ${icon('chevron-right', 14)}</button>
+    </div>` : '';
+  host.innerHTML = pagerTop + pageHist.map((h: any) => {
+    const total = h.total_tokens || 1;
+    const hp = ((h.cache_hit_tokens || 0) / total * 100);
+    const mp = ((h.cache_miss_tokens || 0) / total * 100);
+    const op = ((h.completion_tokens || 0) / total * 100);
+    const hps = hp.toFixed(1), mps = mp.toFixed(1), ops = op.toFixed(1);
+    const fmtMoney = (v:number,d=4)=>{ try{  return formatMoney(v||0,d);} catch{ return '¥'+(v||0).toFixed(d)+' CNY'; } };
+    const c4 = fmtMoney(h.cost||0,4);
+    // Token 数字跟随设置里的单位开关；卡片头与列表末位带 title 完整值，详情块用纯文本
+    const tokUnit = tokenUnitOf(state.settings);
+    const tokT = (v: number) => { const full = tokenTitle(v, tokUnit); return full ? `<span title="${full} tokens">${formatToken(v, tokUnit)}</span>` : formatToken(v, tokUnit); };
+    // 记录状态徽标：中断（黄/红）> 估算（黄）> Agent（绿）> 常规（灰）
+    const isAgentRecord = String((h as any).origin || '') === 'agent';
+    const agentTurnCount = Number((h as any).agentModelTurns) || 0;
+    const agentStatusKey = String((h as any).agentStatus || '');
+    const agentStatusLabels: Record<string, string> = { completed: '已完成', partial_success: '部分完成', cancelled: '已取消', failed: '失败' };
+    const badge = historyBadgeOf(h as any);
+    // 估算要按 usageSource 独立判断：中断记录也可能同时是估算补记，
+    // 只看角标会把「中断 + 估算」误判成非估算，详情里就不标 token 来源了。
+    const isEstimated = isEstimatedEntry(h as any);
+    const originTitle = badge.kind === 'interrupted-user'
+      ? (isEstimated ? '用户中断：上游没给用量，token 为本地估算' : '用户中断：已有输出，按实际输出记录')
+      : badge.kind === 'interrupted-upstream'
+        ? (isEstimated ? '上游中断：连接异常且未返回用量，token 为本地估算' : '上游中断：连接异常，已记录到中断前的输出')
+        : badge.kind === 'estimated'
+          ? '本地估算：上游未返回用量，输入与输出由本地估算得出'
+          : isAgentRecord
+            ? ['Agent 模式', agentTurnCount > 0 ? agentTurnCount + ' 个模型回合' : '', agentStatusLabels[agentStatusKey] || ''].filter(Boolean).join(' · ')
+            : '常规对话';
+    // 来源角标与状态角标并排：来源在左（先看「谁发的」），状态在右
+    const sourceBadge = sourceBadgeOf(h as any);
+    const sourceBadgeHTML = sourceBadge
+      ? `<span class="aus-source-badge" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${sourceBadge.background};color:${sourceBadge.color};" title="${esc(sourceBadge.title)}">${esc(sourceBadge.text)}</span>`
+      : '';
+    const stateBadgeHTML = shouldShowStateBadge(badge, !!sourceBadge)
+      ? `<span class="aus-origin-badge" title="${esc(originTitle)}" style="flex-shrink:0;display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;background:${badge.background};color:${badge.color};">${esc(badge.text)}</span>`
+      : '';
+    const recordDate = new Date(h.timestamp);
+    const recordDateText = recordDate.toLocaleDateString('zh-CN');
+    const recordTimeText = recordDate.toLocaleTimeString('zh-CN', { hour12: false });
+    historyRenderedEntries.set(String(h.timestamp), h);
+    return `
+    <div class="aus-history-card" data-history-ts="${h.timestamp}" style="padding:10px 12px;background:var(--ds-card);border-radius:var(--ds-radius-card);margin-bottom:8px;font-size:var(--aus-fs-base);">
+      <div class="aus-history-card-head" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="aus-history-card-main" style="min-width:0;flex:1;">
+          <div class="aus-history-card-title" style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ds-text);white-space:nowrap;overflow:hidden;">${sourceBadgeHTML}${stateBadgeHTML}<span class="aus-history-card-model" title="${esc(h.model)}">${esc(h.model)}</span><span class="aus-history-card-time">· ${esc(localTimeHM(h.timestamp))}</span></div>
+          <div style="color:var(--ds-text-2);margin-top:2px;">${tokT(h.prompt_tokens || 0)} in · ${tokT(h.completion_tokens || 0)} out · <span title="${esc(rateTitle(h))}">${rateText(h)}</span></div>
+        </div>
+        <div class="aus-history-card-actions" style="text-align:right;flex-shrink:0;margin-left:8px;display:flex;gap:6px;align-items:center;">
+          <div class="aus-history-card-cost">
+            <div style="font-weight:700;color:var(--ds-text);">${c4}</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="aus-compare-open" data-ts="${h.timestamp}" data-open-tab="diff" data-label="对比" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-pill);background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">对比</button>
+            <button class="aus-detail-toggle" data-ts="${h.timestamp}" data-open-tab="req" data-label="详情" data-model="${esc(h.model || '')}" data-time="${esc(recordDateText + ' ' + recordTimeText)}" style="padding:4px 10px;border:1px solid var(--ds-black);border-radius:var(--ds-radius-pill);background:var(--ds-black);color:var(--ds-black-text);font-size:var(--aus-fs-sm);cursor:pointer;">详情</button>
+          </div>
+        </div>
+      </div>
+      <div style="background:var(--ds-border);border-radius:999px;height:6px;overflow:hidden;margin-top:8px;display:flex;">
+        <div style="background:var(--aus-token-hit);width:${hp}%;height:100%;"></div>
+        <div style="background:var(--aus-token-miss);width:${mp}%;height:100%;"></div>
+        <div style="background:var(--aus-token-output);width:${op}%;height:100%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:var(--aus-fs-sm);margin-top:4px;">
+        <div style="display:flex;gap:10px;align-items:center;color:var(--ds-text-2);">
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-hit);"></span><b style="color:var(--ds-text);font-weight:600;">${hps}%</b> 命中</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-miss);"></span><b style="color:var(--ds-text);font-weight:600;">${mps}%</b> 未命中</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="aus-token-dot" style="background:var(--aus-token-output);"></span><b style="color:var(--ds-text);font-weight:600;">${ops}%</b> 输出</span>
+        </div>
+        <span style="color:var(--ds-text-2);">${tokT(total)}t</span>
+      </div>
     </div>
   `;
   }).join('') + pagerBottom;
@@ -1262,36 +1387,18 @@ function renderHistoryInner(doc: Document, fullHist: any[]) {
       const el = btn as HTMLElement;
       const ts = el.getAttribute('data-ts');
       if (activeHistoryDetailBtn === el && activeHistoryDetailPanel) { closeHistoryDetail(doc); return; }
-      const panel = host.querySelector('[data-detail="' + ts + '"]') as HTMLElement | null;
+      // 详情面板打开时会被搬进抽屉：先立即归还原卡再懒创建 / 复用，避免同卡重复插入面板
+      if (activeHistoryDetailPanel) closeHistoryDetail(doc, true);
+      const panel = ensureHistoryDetailPanel(doc, ts || '');
       if (!panel) return;
       openHistoryDetail(doc, panel, el, el.getAttribute('data-open-tab') || 'req');
     });
   });
-  host.querySelectorAll('.aus-tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const el = btn as HTMLElement;
-      const ts = el.getAttribute('data-ts') || '';
-      const tab = el.getAttribute('data-tab') || 'req';
-      const root = el.closest('.aus-detail-panel') as HTMLElement | null;
-      if (!root) return;
-      // 选中态、显隐与惰性填充都在 activateDetailTab 里，打开抽屉时走的也是它
-      activateDetailTab(doc, root, tab, ts);
-    });
-  });
-  // 加宽：只是给抽屉挂个 data-wide，宽度全在 style.css 里定，窄屏不加宽
-  host.querySelectorAll('.aus-dt-wide-btn').forEach((btn: any) => {
-    btn.addEventListener('click', () => {
-      const drawer = doc.getElementById('aus-history-detail') as HTMLElement | null;
-      if (!drawer) return;
-      const wide = drawer.getAttribute('data-wide') === '1';
-      if (wide) { drawer.removeAttribute('data-wide'); btn.removeAttribute('data-active'); }
-      else { drawer.setAttribute('data-wide', '1'); btn.setAttribute('data-active', '1'); }
-    });
-  });
   if (reopenDetailTs) {
-    const panel = host.querySelector(`[data-detail="${reopenDetailTs}"]`) as HTMLElement | null;
     const btn = host.querySelector(`.aus-detail-toggle[data-ts="${reopenDetailTs}"]`) as HTMLElement | null;
-    if (panel && btn) openHistoryDetail(doc, panel, btn as HTMLElement);
+    if (!btn) return;
+    const panel = ensureHistoryDetailPanel(doc, reopenDetailTs);
+    if (panel) openHistoryDetail(doc, panel, btn as HTMLElement);
   }
 }
 
@@ -1341,8 +1448,7 @@ function renderHistory(doc: Document, s: any) {
   } catch {}
   if (!hist.length) {
     historyPage = 1;
-    historyFullCache = null;
-    historyCacheScope = '';
+    invalidateHistoryCache();
     const tip = scope === 'current'
       ? '<div style="text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);line-height:1.8;">当前对话暂无记录<br/><span style="font-size:var(--aus-fs-sm);">已按“当前对话”过滤，旧记录（未关联对话）仅在“全部历史”中可见</span><br/><button id="aus-history-scope-switch" style="margin-top:8px;padding:6px 12px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);font-size:var(--aus-fs-sm);cursor:pointer;">切换为全部历史</button></div>'
       : '<div style="text-align:center;padding:16px;color:var(--ds-text-3);font-size:var(--aus-fs-base);">暂无历史记录</div>';
@@ -1361,21 +1467,28 @@ function renderHistory(doc: Document, s: any) {
   try { curChatId = (globalThis as any).SillyTavern?.getContext?.()?.getCurrentChatId?.() || (globalThis as any).SillyTavern?.getContext?.().getCurrentChatId?.call?.(null) || null; } catch {}
   try { if (!curChatId) curChatId = (globalThis as any).SillyTavern?.getContext?.().getCurrentChatId?.() || null; } catch {}
   const scopeKey = scope === 'current' ? `current:${curChatId||''}` : 'all';
-  if (historyCacheScope !== scopeKey) { historyPage = 1; historyCacheScope = scopeKey; historyFullCache = null; }
+  if (historyCacheScope !== scopeKey) {
+    historyPage = 1; historyCacheScope = scopeKey; historyFullCache = null; historyFilterIndexCache = null; historyFilterMenuState = null;
+    historyLoadSeq += 1; historyLoading = false;
+  }
   // 同步先渲染：若已有全量缓存就直接按 30 条/页切缓存，否则先用热区（最近 2000 条）顶上，避免一次渲染上万条
   let fullForRender: any[] = hist;
   if (historyFullCache && historyFullCache.length > hist.length) fullForRender = historyFullCache;
   renderHistoryFilters(fullForRender);
   renderHistoryInner(doc, filteredHistoryForDisplay(fullForRender));
+  // 本次已经直接用全量缓存渲染：不再重读，更不再为同一份数据重画第二遍（此前每次切回历史页都会双渲染）
+  if (historyFullCache !== null && fullForRender === historyFullCache) return;
   // 异步加载全量（热+冷）以支持 2000 条翻页，加载后若更多数据则二次渲染；统计已用聚合 totals，不受此展示分页影响
   if (historyLoading) return;
   const needFull = hist.length >= HISTORY_PAGE_SIZE || historyFullCache !== null || fullForRender.length >= HISTORY_PAGE_SIZE;
   if (!needFull && hist.length < HISTORY_PAGE_SIZE) return;
+  const loadSeq = ++historyLoadSeq;
   historyLoading = true;
   (async () => {
     try {
       // 走 repository 而非直接读 persistence：仓库层会在失败时记录原因并提示一次
       const all: any[] = await repository.getAllHistoryLite();
+      if (loadSeq !== historyLoadSeq) return;
       if (!all || !all.length) return;
       let full = all;
       try {
@@ -1385,15 +1498,19 @@ function renderHistory(doc: Document, s: any) {
       } catch {}
       if (full.length <= hist.length) return;
       historyFullCache = full;
-      // 若当前页仍指向热数据页，需保持页码但更新总数；筛选栏与列表一起重绘，页面位置不许动
-      keepMainScrollPosition(doc, () => {
-        renderHistoryFilters(full);
-        renderHistoryInner(doc, filteredHistoryForDisplay(full));
-      });
+      // 已离开历史页 / 面板已关：只更新缓存，回来时直接复用，不在隐藏容器上白做 DOM
+      const pn = doc.getElementById('aus-panel') as HTMLElement | null;
+      if (currentView === 'history' && pn && pn.style.display !== 'none') {
+        // 若当前页仍指向热数据页，需保持页码但更新总数；筛选栏与列表一起重绘，页面位置不许动
+        keepMainScrollPosition(doc, () => {
+          renderHistoryFilters(full);
+          renderHistoryInner(doc, filteredHistoryForDisplay(full));
+        });
+      }
     } catch {
       // 冷库读不出来：仓库层已提示一次，这里补一条常驻告警（带重试），别让列表静默变短
-      try { renderColdReadWarn(doc); } catch {}
-    } finally { historyLoading = false; }
+      if (loadSeq === historyLoadSeq) { try { renderColdReadWarn(doc); } catch {} }
+    } finally { if (loadSeq === historyLoadSeq) historyLoading = false; }
   })();
 }
 
@@ -1973,18 +2090,7 @@ function switchView(view: AppView, opts?: { track?: boolean; back?: boolean }) {
   const renderTargetView = () => {
     // 连点/快速切换时旧的延迟渲染作废，只渲染最后停留的那一页
     if (currentView !== view) return;
-    try {
-      if (view === 'overview') renderOverview();
-      else if (view === 'stats') renderStatsView();
-      else if (view === 'forecast') Promise.resolve(renderForecastView()).catch(() => {});
-      else if (view === 'wallet') Promise.resolve(renderWalletView()).catch(() => {});
-      else if (view === 'history') { const s = getSelectedSave(); if (s) renderHistory(doc, s); }
-      else if (view === 'chat-manage') Promise.resolve(renderChatManageView()).catch(() => {});
-      else if (view === 'model-manage') Promise.resolve(renderModelManageView()).catch(() => {});
-      else if (view === 'tap') renderTapView();
-      else if (view === 'log') renderLogView();
-      else if (view === 'about') Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
-    } catch {}
+    try { renderAppView(doc, view); } catch {}
   };
   // 底栏布局下切到别的页时，先把指示胶囊送上轨道（原因见 renderAfterPillStart 注释）；
   // 桌面端同样不把「动画起跑」和「建 DOM / 建 ECharts」挤在同一个任务里——

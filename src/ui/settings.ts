@@ -528,7 +528,7 @@ export function renderSettings(doc: Document) {
     saveHot({ settings: state.settings });
     try { import('./panel').then(m => m.applyMobileNavMode()).catch(() => {}); } catch {}
   };
-  // 数字单位缩写：切换后立即重绘所有页面（refreshUI 会重画概览/统计/历史/预测）
+  // 数字单位缩写：切换后刷新当前页；隐藏页下次进入时按新单位重绘
   const tokenUnitToggle = doc.getElementById('aus-token-unit') as HTMLInputElement | null;
   if (tokenUnitToggle) tokenUnitToggle.onchange = (e: any) => {
     (state.settings as any).tokenUnitCompact = !!e.target.checked;
