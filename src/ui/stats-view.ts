@@ -199,6 +199,9 @@ function updateRangeHighlight() {
   // 日历仅自定义时显示
   const calWrap = doc.getElementById('aus-date-calendar');
   if (calWrap) calWrap.style.display = currentRange === 'custom' ? 'block' : 'none';
+  // 自定义模式同时展示菜单与日期面板：给浮层明确宽度，避免绝对定位按父胶囊宽度收缩把日期挤成竖排
+  const rangeDrop = doc.getElementById('aus-range-dropdown');
+  if (rangeDrop) rangeDrop.classList.toggle('aus-range-custom', currentRange === 'custom');
 }
 
 /** 「全部」始终可选；记录超过上限时只用 title 说明实际展示最近多少条。 */
@@ -527,10 +530,18 @@ function bindPicker() {
       el.onclick = () => {
         const r = el.getAttribute('data-range') as RangeKey;
         currentRange = r;
-        if (r !== 'custom') { customStart=''; customEnd=''; }
-        // 标签先就地改字（浮层已消失，标签必须立刻跟上），页面重建推到下一帧
+        if (r !== 'custom') {
+          customStart=''; customEnd='';
+          // 预设范围：标签先就地改字（浮层已消失，标签必须立刻跟上），页面重建推到下一帧
+          updatePickerLabel();
+          closeDropdownThenPaint(dropdown, () => renderStatsView());
+          return;
+        }
+        // 自定义：保持选择器展开并切到日期面板，用户可继续选起止日期，应用后才刷新统计
+        renderCalendar();
         updatePickerLabel();
-        closeDropdownThenPaint(dropdown, () => renderStatsView());
+        positionFilterDropdown(btn as HTMLElement, dropdown as HTMLElement);
+        afterNextPaint(() => { void renderStatsView(); });
       };
     });
   }

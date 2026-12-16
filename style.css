@@ -491,6 +491,11 @@
 .aus-stats-filter { position: relative; min-width: 0; }
 /* 时间维度浮层：菜单固定宽，自定义日期列占剩余空间且允许收缩；
    自定义日期面板内的网格轨道与原生 date 输入都须 min-width:0，否则移动端右侧被裁剪 */
+#aus-range-dropdown.aus-range-custom {
+  width: min(372px, calc(100vw - 24px));
+  max-width: min(372px, calc(100vw - 24px));
+  box-sizing: border-box;
+}
 #aus-range-dropdown .aus-range-menu {
   flex: 0 0 112px;
   min-width: 0;

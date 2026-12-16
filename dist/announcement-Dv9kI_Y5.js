@@ -13,11 +13,34 @@ var APP_VERSION = String("3.2.6");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("8");
+var BUILD_NO = String("9");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.6",
+		buildNo: 9,
+		date: "2026-12-16",
+		sections: [
+			{
+				kind: "feature",
+				items: ["重构数据库逻辑，大幅优化历史记录数量巨大时的整体性能，当前测试目标为10万条内无严重卡顿", "重构上古时期写的稀烂的请求对比功能"]
+			},
+			{
+				kind: "improve",
+				items: ["极其极其大幅改进页面性能", "改进UI细节和功能体验"]
+			},
+			{
+				kind: "fix",
+				items: [
+					"与TT酒馆的竞态导致漏采记录被丢弃",
+					"修复错误的筛选限制",
+					"其他已知问题"
+				]
+			}
+		]
+	},
 	{
 		version: "r3.2.6",
 		buildNo: 8,
