@@ -15472,6 +15472,11 @@ function middleEllipsis(text, maxWidth, measure, ellipsis = "…") {
 * - title 仍是完整模型名，悬停能看全。
 *
 * CSS 的 text-overflow 只能省略尾部，所以截断必须在这里按实际字宽计算。
+*
+* 性能：每次切到历史页都会重绘列表，若逐卡挂探针、改一次文本量一次 DOM 宽度，
+* 每张卡都会让浏览器重新排版（30 张卡实测约 89 次 Layout，单次 rAF 卡住 190ms）。
+* 因此改为「一次批量读布局 → Canvas measureText 算省略 → 批量写文本 → 统一复核溢出」，
+* 只有 Canvas 不可用时才退回旧的 DOM 探针测量。
 */
 var observedHost = null;
 var hostObserver = null;
@@ -15479,7 +15484,9 @@ var pendingDoc = null;
 var fitWindow = null;
 var fitFrame = null;
 var fitTimer = null;
-/** 标题行里扣掉角标与时间后，模型名实际能用的宽度。 */
+var lastFitHost = null;
+var lastFitWidth = -1;
+/** 标题行里扣掉角标与时间后，模型名实际能用的宽度。只在批量只读阶段调用。 */
 function availableModelWidth(row, model, win) {
 	if (row.clientWidth <= 0) return 0;
 	const rowStyle = win.getComputedStyle(row);
@@ -15501,40 +15508,61 @@ function availableModelWidth(row, model, win) {
 	}
 	return row.clientWidth - padLeft - padRight - used - gap * sideItems;
 }
-function fitOneModel(doc, model, win) {
-	const row = model.parentElement;
-	if (!row || !model.isConnected) return;
-	const full = model.getAttribute("title") || "";
-	if (!full) {
-		if (model.textContent) model.textContent = "";
-		return;
-	}
-	const available = availableModelWidth(row, model, win);
-	if (!(available > 0)) return;
-	const probe = doc.createElement("span");
-	probe.setAttribute("aria-hidden", "true");
-	probe.style.cssText = "position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
-	row.appendChild(probe);
+/** Canvas 的 font 用标准简写：显式拼出字重 / 字号 / 字体族，避免把 line-height 塞进简写后解析失败。 */
+function modelFont(style) {
+	const parts = [];
+	if (style.fontStyle && style.fontStyle !== "normal") parts.push(style.fontStyle);
+	if (style.fontWeight) parts.push(style.fontWeight);
+	if (style.fontSize) parts.push(style.fontSize);
+	if (style.fontFamily) parts.push(style.fontFamily);
+	return parts.join(" ") || "10px sans-serif";
+}
+function createMeasureContext(doc) {
 	try {
-		const measure = (text) => {
-			probe.textContent = text;
-			return probe.getBoundingClientRect().width;
-		};
-		let budget = Math.max(0, available - 1);
-		let shown = middleEllipsis(full, budget, measure);
-		model.textContent = shown;
-		for (let guard = 0; guard < 4 && model.scrollWidth > model.clientWidth; guard++) {
-			budget = Math.max(0, budget - Math.max(1, model.scrollWidth - model.clientWidth));
-			shown = middleEllipsis(full, budget, measure);
-			model.textContent = shown;
-		}
-	} finally {
+		const canvas = doc.createElement("canvas");
+		return typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+	} catch {
+		return null;
+	}
+}
+function applyCanvasFont(ctx, target) {
+	ctx.font = target.font;
+	try {
+		ctx.letterSpacing = target.letterSpacing === "normal" ? "0px" : target.letterSpacing;
+	} catch {}
+	try {
+		ctx.wordSpacing = target.wordSpacing === "normal" ? "0px" : target.wordSpacing;
+	} catch {}
+}
+/** 拿不到 2D 上下文时的兜底：沿用探针测量，保功能不变。 */
+function fitTargetsWithProbe(doc, targets) {
+	for (const target of targets) {
+		const { model, row, full, available } = target;
+		const probe = doc.createElement("span");
+		probe.setAttribute("aria-hidden", "true");
+		probe.style.cssText = "position:absolute;left:-99999px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";
+		row.appendChild(probe);
 		try {
-			probe.remove();
-		} catch {
+			const measure = (text) => {
+				probe.textContent = text;
+				return probe.getBoundingClientRect().width;
+			};
+			let budget = Math.max(0, available - 1);
+			let shown = middleEllipsis(full, budget, measure);
+			model.textContent = shown;
+			for (let guard = 0; guard < 4 && model.scrollWidth > model.clientWidth; guard++) {
+				budget = Math.max(0, budget - Math.max(1, model.scrollWidth - model.clientWidth));
+				shown = middleEllipsis(full, budget, measure);
+				model.textContent = shown;
+			}
+		} finally {
 			try {
-				row.removeChild(probe);
-			} catch {}
+				probe.remove();
+			} catch {
+				try {
+					row.removeChild(probe);
+				} catch {}
+			}
 		}
 	}
 }
@@ -15542,15 +15570,93 @@ function fitOneModel(doc, model, win) {
 function fitHistoryCardModelNames(doc) {
 	const win = doc.defaultView;
 	if (!win) return;
+	const host = doc.getElementById("aus-history");
+	lastFitHost = host;
+	lastFitWidth = host ? host.clientWidth : -1;
 	let models;
 	try {
 		models = doc.querySelectorAll(".aus-history-card-model");
 	} catch {
 		return;
 	}
+	const ctx = createMeasureContext(doc);
+	const targets = [];
+	const emptyModels = [];
 	for (const node of Array.from(models)) try {
-		fitOneModel(doc, node, win);
+		const model = node;
+		const row = model.parentElement;
+		if (!row || !model.isConnected) continue;
+		const full = model.getAttribute("title") || "";
+		if (!full) {
+			if (model.textContent) emptyModels.push(model);
+			continue;
+		}
+		const available = availableModelWidth(row, model, win);
+		if (!(available > 0)) continue;
+		const style = win.getComputedStyle(model);
+		targets.push({
+			model,
+			row,
+			full,
+			available,
+			budget: Math.max(0, available - 1),
+			font: modelFont(style),
+			letterSpacing: style.letterSpacing || "normal",
+			wordSpacing: style.wordSpacing || "normal"
+		});
 	} catch {}
+	for (const model of emptyModels) try {
+		model.textContent = "";
+	} catch {}
+	if (!targets.length) return;
+	if (!ctx) {
+		fitTargetsWithProbe(doc, targets);
+		return;
+	}
+	const widthCache = /* @__PURE__ */ new Map();
+	const measureByStyle = /* @__PURE__ */ new Map();
+	const measureFor = (target) => {
+		const styleKey = target.font + "|" + target.letterSpacing + "|" + target.wordSpacing;
+		let measure = measureByStyle.get(styleKey);
+		if (!measure) {
+			applyCanvasFont(ctx, target);
+			measure = (text) => {
+				const cacheKey = styleKey + "\0" + text;
+				const hit = widthCache.get(cacheKey);
+				if (hit !== void 0) return hit;
+				const width = ctx.measureText(text).width;
+				widthCache.set(cacheKey, width);
+				return width;
+			};
+			measureByStyle.set(styleKey, measure);
+		}
+		applyCanvasFont(ctx, target);
+		return measure;
+	};
+	const active = [];
+	for (const target of targets) try {
+		const measure = measureFor(target);
+		target.budget = Math.max(0, target.available - 1);
+		const shown = middleEllipsis(target.full, target.budget, measure);
+		active.push(target);
+		if (target.model.textContent !== shown) target.model.textContent = shown;
+	} catch {}
+	for (let guard = 0; guard < 4; guard++) {
+		const overflowing = [];
+		for (const target of active) try {
+			const overflow = target.model.scrollWidth - target.model.clientWidth;
+			if (overflow > 0) overflowing.push({
+				target,
+				overflow
+			});
+		} catch {}
+		if (!overflowing.length) break;
+		for (const { target, overflow } of overflowing) try {
+			target.budget = Math.max(0, target.budget - Math.max(1, overflow));
+			const shown = middleEllipsis(target.full, target.budget, measureFor(target));
+			if (target.model.textContent !== shown) target.model.textContent = shown;
+		} catch {}
+	}
 }
 function scheduleHistoryCardModelFit(doc) {
 	pendingDoc = doc;
@@ -15586,11 +15692,19 @@ function bindHistoryCardModelFit(doc) {
 		} catch {}
 		hostObserver = null;
 		observedHost = null;
+		lastFitHost = null;
+		lastFitWidth = -1;
 	}
 	if (!hostObserver) {
 		const RO = typeof ResizeObserver === "function" ? ResizeObserver : doc.defaultView?.ResizeObserver;
 		if (typeof RO === "function") try {
-			hostObserver = new RO(() => scheduleHistoryCardModelFit(doc));
+			hostObserver = new RO(() => {
+				const observed = observedHost;
+				try {
+					if (observed && observed === lastFitHost && observed.clientWidth === lastFitWidth) return;
+				} catch {}
+				scheduleHistoryCardModelFit(doc);
+			});
 			observedHost = host;
 			hostObserver.observe(host);
 		} catch {
@@ -15617,6 +15731,8 @@ function disposeHistoryCardModelFit() {
 	fitTimer = null;
 	fitWindow = null;
 	pendingDoc = null;
+	lastFitHost = null;
+	lastFitWidth = -1;
 }
 //#endregion
 //#region src/ui/back-guard.ts
