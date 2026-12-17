@@ -114,6 +114,28 @@ describe('看板模板结构', () => {
     expect(html).toContain('const rows = w.rows.slice().sort((a, b) => S.byVersionDesc({ label: a.version }, { label: b.version }));');
   });
 
+  it('构建号分布按版本号倒序、同版本内按构建号数值倒序展示', () => {
+    expect(html).toContain("versionBuilds: (Array.isArray(summary.versionBuilds) ? summary.versionBuilds : [])");
+    expect(html).toContain('const buildAll = TEL.data.versionBuilds || [];');
+    expect(html).toContain('const buildKnown = S.sortBuildGroups(buildAll.filter((x) => x.build));');
+    expect(html).toContain('return buildNumber(b && b.build) - buildNumber(a && a.build);');
+    expect(html).toContain("const version = S.versionLabel(x.version);");
+    expect(html).toContain("label: (version === '未知' ? '版本未知' : version) + ' · ' + S.buildLabel(x.build),");
+    expect(html).toContain('if (buildUnknownCount > 0) buildItems.push({');
+    expect(html).toContain("+ S.head('构建号分布', '按版本号从高到低 · 共 ' + C.fmtInt(buildTotal) + ' 台')");
+  });
+
+  it('用户页提供 TT / ST 酒馆用户占比环形图，并披露判定口径', () => {
+    expect(html).toContain('tavernHosts: (Array.isArray(summary.tavernHosts) ? summary.tavernHosts : [])');
+    expect(html).toContain('function hostShareCard()');
+    expect(html).toContain("donutBlock('tavernHosts', 'TT / ST 酒馆用户占比', 0, HOST_COLORS, { height: 184, showCounts: true })");
+    expect(html).toContain("[['tavernHosts', 0], ['os', 0], ['arch', 2], ['dark', 4], ['themeMode', 5]]");
+    expect(html).toContain('TT：最近一次上报带有 TauriTavern 版本号；ST：其余设备。每台设备只计一次。');
+    expect(html).toContain('return hostShareCard()');
+    // 图例为 TT / ST 显示台数和占比，避免只看到百分比无法核对样本量
+    expect(html).toContain("(o.showCounts ? C.fmtInt(x.value) + ' 台 · ' : '')");
+  });
+
   it('窄屏把「今日」卡排到累计卡之前', () => {
     expect(html).toContain('<div class="stack ov-stack">');
     expect(html).toContain('.ov-stack > .split { display: contents; }');
