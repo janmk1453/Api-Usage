@@ -14235,10 +14235,15 @@ function initLogView(options) {
 }
 //#endregion
 //#region src/services/error-classify.ts
+/**
+* 网络层失败特征：除 WebView 的英文传输错误外，还包括 TauriTavern 宿主路由的
+* 结构化错误码与中文超时文案。这类失败不属于本扩展代码证据。
+*/
+var NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network\.timeout|tauritavern\.error\.network|\bcategory["']?\s*[:=]\s*["']?network\b|请求超时|目标服务没有及时响应/i;
 /** 明显不代表本扩展功能损坏的来源：网络、汇率、更新、余额、价格同步、同步、上报 */
 var MINOR_PATTERNS = [
 	{
-		re: /ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network ?error|Failed to fetch|Load failed/i,
+		re: NETWORK_TRANSPORT_RE,
 		label: "网络请求"
 	},
 	{
@@ -14282,12 +14287,6 @@ var MAJOR_PATTERNS = [{
 	re: /addEntry|repository|interception|capture-digest|console-ring|health-signals|persist\b|saveHot|cold_history|IndexedDB|deleteDatabase|rebuildAggregates/i,
 	label: "本扩展核心链路"
 }];
-/**
-* 网络层失败特征：请求根本没到达或没拿到响应，跟是谁发起的无关。
-* 本扩展包了 window.fetch，别的扩展（脚本运行器、宿主、第三方）的请求失败时，
-* 栈里同样会出现 interception-*.js，因此这类文本不能单独当作本扩展的证据。
-*/
-var NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed/i;
 /** 本扩展自身痕迹：URL 段、全局名、存储名，以及透传层文件名 */
 var OWN_EVIDENCE_RE = /api-usage|api_usage_stat|ApiUsageStat|interception/i;
 /**
@@ -14328,6 +14327,14 @@ function errorTextOf(input) {
 	return String(input);
 }
 /**
+* 远端仓库 / 镜像 URL 里的仓库名只是网络请求目标，不是本扩展调用栈证据。
+* 只在归因时剔除；errorSignature 与详情仍用原文，保持既有信号键连续。
+*/
+var REMOTE_REPO_URL_RE = /\bhttps?:\/\/(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|jsdelivr\.net|jsdmirror\.com|jsd\.onmicrosoft\.cn|ghproxy\.net|gh-proxy\.com|gh-proxy\.org|gitmirror\.com)\/[^\s"'<>()\[\]]*Api-Usage[^\s"'<>()\[\]]*/gi;
+function ownEvidenceText(text) {
+	return text.replace(REMOTE_REPO_URL_RE, " ");
+}
+/**
 * 分类一条控制台错误。
 * 默认判为 minor：宁可漏提示，也不拿无关报错去打扰用户。
 * 只有出现指向本扩展的证据时才升为 major。
@@ -14339,12 +14346,13 @@ function classifyErrorText(input) {
 		signature: "",
 		label: "空错误"
 	};
-	if (OWN_EVIDENCE_RE.test(text) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(text)) return {
+	const evidence = ownEvidenceText(text);
+	if (OWN_EVIDENCE_RE.test(evidence) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(evidence)) return {
 		severity: "minor",
 		signature: errorSignature(text),
 		label: "网络请求（透传）"
 	};
-	for (const rule of MAJOR_PATTERNS) if (rule.re.test(text)) return {
+	for (const rule of MAJOR_PATTERNS) if (rule.re.test(evidence)) return {
 		severity: "major",
 		signature: errorSignature(text),
 		label: rule.label
