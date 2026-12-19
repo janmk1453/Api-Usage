@@ -20216,6 +20216,7 @@ var installed$1 = false;
 var observer = null;
 var timer = null;
 var painting = false;
+var stopDataEvents = [];
 function ctx() {
 	try {
 		return globalThis.SillyTavern?.getContext?.() || null;
@@ -20297,6 +20298,7 @@ function refreshMessageCost(delay = 0) {
 function installMessageCost() {
 	if (installed$1) return;
 	installed$1 = true;
+	stopDataEvents = [on(DataEvents.UPDATED, () => schedule(0)), on(DataEvents.HISTORY_ADDED, () => schedule(0))];
 	installMessageCostRows(() => schedule(0));
 	const es = ctx()?.eventSource;
 	const et = ctx()?.event_types;
@@ -20336,6 +20338,10 @@ function installMessageCost() {
 }
 function uninstallMessageCost() {
 	installed$1 = false;
+	for (const stop of stopDataEvents) try {
+		stop();
+	} catch {}
+	stopDataEvents = [];
 	if (timer) {
 		clearTimeout(timer);
 		timer = null;
