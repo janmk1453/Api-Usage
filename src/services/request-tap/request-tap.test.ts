@@ -260,6 +260,34 @@ describe('对账匹配', () => {
     expect(hit?.settlement.model).toBe('deepseek-v4.1-flash-free');
   });
 
+  it('请求体带 ?provider= 路由串、上游回写不带串的模型名时，用量全等仍能认账', () => {
+    // 3.2.6 b9 真机诊断反馈：ST-BaiBai-Image 的请求体是
+    // `deepseek/deepseek-v4.1-flash-1214?provider=shujubao`，上游响应的 model
+    // 却是 `deepseek/deepseek-v4.1-flash-1214`；历史里明明有这条同 Token 的记录。
+    const model = 'deepseek/deepseek-v4.1-flash-1214';
+    const routed = model + '?provider=shujubao';
+    const probe = probeKeyOf({ ...base, model: routed, usage: { prompt: 18747, completion: 4194, total: 22941 } });
+    const entry = settlement({ id: 'routed', model, prompt: 18747, completion: 4194, total: 22941, ts: base.endedAt - 27 });
+    const hit = findSettlement(probe, [entry], new Set());
+    expect(hit?.by).toBe('model');
+    expect(hit?.settlement.id).toBe('routed');
+    expect(modelLooseMatch(routed, model)).toBe(true);
+    expect(modelLooseMatch(model + '#provider', model)).toBe(true);
+    // 剥串后也得有底模；不能把两个只剩查询串的空名判成同一个
+    expect(modelLooseMatch('?provider=a', '?provider=b')).toBe(false);
+  });
+
+  it('路由串只在用量全等的宽松匹配里剥；无用量估算配对与不同底模都不被放开', () => {
+    const sameTokens = { prompt: 18747, completion: 4194, total: 22941 };
+    const routedProbe = probeKeyOf({ ...base, model: 'deepseek-v4?provider=x', usage: sameTokens });
+    // 底模不同，用量碰巧全等也不认账
+    expect(findSettlement(routedProbe, [settlement({ model: 'deepseek-v4.1-flash', ...sameTokens })], new Set())).toBeNull();
+    // 没用量时沿用原名 + 时间窗的估算配对，不能因剥了路由串就把同底模的不同路由当成同一次
+    const noUsage = probeKeyOf({ ...base, model: 'deepseek-v4.1-flash?provider=x', usage: null });
+    const est = settlement({ id: 'est', model: 'deepseek-v4.1-flash', estimated: true, ts: base.endedAt + 100 });
+    expect(findEstimatedSettlement(noUsage, [est], new Set())).toBeNull();
+  });
+
   it('用量全等但模型完全不同时不认账（不拿宽松匹配掩盖真漏记）', () => {
     const probe = probeKeyOf({ ...base, model: 'deepseek-v4.1-flash', usage: { prompt: 100, completion: 20, total: 120 } });
     expect(findSettlement(probe, [settlement({ model: 'gpt-4o' })], new Set())).toBeNull();

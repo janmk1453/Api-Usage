@@ -50,8 +50,9 @@ export const MIN_TAP_DURATION_MS = 500;
  * v1：只按「模型名全等 + tokens 全等 + 60s 窗口」对账，模型名带 `[A]` 前缀的请求永远对不上，
  *     几百毫秒的假探针也会被算成「疑似对话」—— 旧版本遗留的一批误判就是它造成的。
  * v2：比较前剥前缀标签、过短探针单独归类（too-short），旧版本记录在安装时一次性重判。
+ * v3：宽松模型名比较先剥掉 `?provider=...` 这类路由查询串 / 锚点再比；v2 的旧孤儿在安装时一次性重判。
  */
-export const TAP_SCHEMA_VERSION = 2;
+export const TAP_SCHEMA_VERSION = 3;
 
 /** 一条探针记录（验证期结构，字段可以随时调整） */
 export interface TapRecord {

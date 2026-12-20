@@ -13,7 +13,7 @@ import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-C7C2Sqqh.js";
 import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-5qUKDm3Q.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-sN66_LGw.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -20528,7 +20528,7 @@ function onAppReady() {
 		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-sN66_LGw.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20548,7 +20548,7 @@ function onAppInitialized() {
 		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-sN66_LGw.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();

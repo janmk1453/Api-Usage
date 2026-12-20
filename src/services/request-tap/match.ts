@@ -52,14 +52,25 @@ export function normalizeModel(model: string): string {
 }
 
 /**
+ * 剥掉模型名后面的路由查询串 / 锚点（如 `?provider=shujubao`）。
+ * 探针抓的是请求体原文，可能带它来选择供应商；上游响应回写的 `model`
+ * （入账侧保存的名字）常常不带，但两者仍是同一次请求、同一个模型。
+ * 只在宽松匹配时使用：不能改动 normalizeModel，否则会把「同底模、不同路由」
+ * 的估算条目也判成同一个，掩盖无用量轮次的真漏记。
+ */
+function stripModelRoute(model: string): string {
+  return String(model || '').trim().replace(/[?#][\s\S]*$/, '').trim();
+}
+
+/**
  * 宽松模型名比较：反代 / 上游经常在模型名后面挂档位后缀
  * （`deepseek-v4.1-flash` → `deepseek-v4.1-flash-free`、`-thinking`、`-preview`）。
  * 严格相等会把「确实记过账」的请求判成没记录——3.2.3 里那条 missing-usage 假警报就是这么来的。
  * 只允许在 `-` 分隔符处截断，且后缀不以数字开头，避免 `deepseek-v4` 撞上 `deepseek-v4.1-flash`。
  */
 export function modelLooseMatch(a: string, b: string): boolean {
-  const x = normalizeModel(a);
-  const y = normalizeModel(b);
+  const x = normalizeModel(stripModelRoute(a));
+  const y = normalizeModel(stripModelRoute(b));
   if (!x || !y) return false;
   if (x === y) return true;
   const [short, long] = x.length <= y.length ? [x, y] : [y, x];
