@@ -47,6 +47,21 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'r3.2.7',
+    buildNo: 10,
+    date: '2026-12-20',
+    sections: [
+      {
+        kind: 'fix',
+        items: [
+          '修复重新计算模型定价后，聊天消息头的费用信息不跟着刷新',
+          '修复带供应商路由查询串的模型在请求对账里被误判为对不上',
+          '修正超时中断在反馈日志里的错误归因',
+        ],
+      },
+    ],
+  },
+  {
     version: 'r3.2.6',
     buildNo: 9,
     date: '2026-12-16',

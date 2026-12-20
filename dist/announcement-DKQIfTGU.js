@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { t as remoteSources } from "./update-BlYAQBe1.js";
+import { t as remoteSources } from "./update-BDiczaIO.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.6");
+var APP_VERSION = String("3.2.7");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -13,11 +13,24 @@ var APP_VERSION = String("3.2.6");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("9");
+var BUILD_NO = String("10");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.7",
+		buildNo: 10,
+		date: "2026-12-20",
+		sections: [{
+			kind: "fix",
+			items: [
+				"修复重新计算模型定价后，聊天消息头的费用信息不跟着刷新",
+				"修复带供应商路由查询串的模型在请求对账里被误判为对不上",
+				"修正超时中断在反馈日志里的错误归因"
+			]
+		}]
+	},
 	{
 		version: "r3.2.6",
 		buildNo: 9,
