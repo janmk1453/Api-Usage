@@ -1,5 +1,7 @@
 # API 用量统计
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 > SillyTavern 扩展：为 DeepSeek 与兼容接口记录每一次调用的 Token、费用、缓存与响应表现。
 
 自动记录请求数据，提供**用量概览、多维统计、历史明细、趋势预测与多钱包管理**。纯前端本地运行，数据默认只保存在本机。
@@ -71,4 +73,6 @@ npm run verify:ci
 
 ## 许可证
 
-[MIT](LICENSE)
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`）。该许可证基于 MIT 条款，属于源可用许可：允许使用、修改、合并、发布、再分发与销售，但排除 Anthropic, PBC 及其关联方、为其行事的个人与由其拥有或控制的自动化系统，并保留针对其的全部权利（包括文本与数据挖掘）。许可证全文以仓库中的 [LICENSE](LICENSE) 为准，许可证模板来自 [the-shop/mitnc](https://github.com/the-shop/mitnc)。
+
+第三方依赖与上游素材仍遵循各自原有的许可证与声明。
