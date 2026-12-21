@@ -12,6 +12,7 @@ const SELF_FRAME = '    at patched (http://127.0.0.1:8000/scripts/extensions/thi
 const TAVERN_FRAME = '    at sendOpenAIRequest (http://127.0.0.1:8000/scripts/openai.js:1:120034)';
 const GENERATE_FRAME = '    at Generate (http://127.0.0.1:8000/script.js:1:99001)';
 const SRCDOC_FRAME = '    at run (about:srcdoc:12:34)';
+const CUSTOM_REQUEST_FRAME = '    at ChatCompletionService.send (http://127.0.0.1:8000/scripts/custom-request.js?ver=1.20.0:1:12000)';
 
 describe('pluginNameFromPath', () => {
   it('取出扩展目录名，忽略查询串', () => {
@@ -54,6 +55,26 @@ describe('originFromStack', () => {
   it('脚本只包装了 fetch、真正发起者是酒馆：srcdoc 帧在酒馆帧内层，判酒馆而不是脚本', () => {
     const stack = ['Error', SELF_FRAME, SRCDOC_FRAME, TAVERN_FRAME].join('\n');
     expect(originFromStack(stack)).toMatchObject({ kind: 'tavern' });
+  });
+
+  it('酒馆 1.20.0 经 custom-request.js 发请求（无外层扩展 / 脚本）：归为酒馆主界面', () => {
+    const stack = ['Error', SELF_FRAME, CUSTOM_REQUEST_FRAME, GENERATE_FRAME].join('\n');
+    expect(originFromStack(stack)).toMatchObject({ kind: 'tavern', label: '酒馆主界面' });
+  });
+
+  it('扩展通过 ChatCompletionService 发请求：扩展帧在 custom-request.js 外层，仍算扩展发起', () => {
+    const stack = ['Error', SELF_FRAME, CUSTOM_REQUEST_FRAME, EXT_FRAME].join('\n');
+    expect(originFromStack(stack)).toMatchObject({ kind: 'extension', label: 'ST-BaiBai-Image' });
+  });
+
+  it('扩展只包装了 fetch、酒馆经 custom-request.js 真正发送：扩展帧在其内层，判酒馆而不是扩展', () => {
+    const stack = ['Error', SELF_FRAME, EXT_FRAME, CUSTOM_REQUEST_FRAME].join('\n');
+    expect(originFromStack(stack)).toMatchObject({ kind: 'tavern', label: '酒馆主界面' });
+  });
+
+  it('酒馆助手脚本调用 ChatCompletionService：srcdoc 帧在 custom-request.js 外层，归为脚本', () => {
+    const stack = ['Error', SELF_FRAME, CUSTOM_REQUEST_FRAME, SRCDOC_FRAME].join('\n');
+    expect(originFromStack(stack)).toMatchObject({ kind: 'script' });
   });
 
   it('自身帧不算来源：全是 Api-Usage 自己的帧时返回 null', () => {

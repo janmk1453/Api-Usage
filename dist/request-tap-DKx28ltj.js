@@ -1,6 +1,6 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { n as originFromStack } from "./request-origin-C9kLQ_0W.js";
+import { n as originFromStack } from "./request-origin-DqpBionH.js";
 //#region src/services/request-tap/classify.ts
 /**
 * 请求探针 —— 发起方与用途归类（纯逻辑，无 DOM、无副作用，可直接单测）
