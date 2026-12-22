@@ -1,7 +1,7 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { t as log } from "./logger-8RGXnvfI.js";
 import { c as putDetailRequest, l as putDetailResponse, n as DETAIL_MAX_CHARS } from "./detail-store-BHnwe589.js";
-import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-BPXDitS5.js";
+import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-BqCmCERI.js";
 import { t as detectRequestOrigin } from "./request-origin-DqpBionH.js";
 //#region src/services/include-usage.ts
 /**
@@ -1119,6 +1119,8 @@ var CAPTURE_STORAGE_KEY = "aus_capture_stages_v1";
 var CAPTURE_STAGE_SET = /* @__PURE__ */ new Set([
 	"fetch-start",
 	"fetch-parse",
+	"xhr-start",
+	"xhr-parse",
 	"event-drop",
 	"entry-added",
 	"entry-error",
@@ -1486,6 +1488,268 @@ async function estimatePromptTokens(messages) {
 	return estimateTextTokens(messagesText(messages));
 }
 //#endregion
+//#region src/services/xhr-capture.ts
+var INNER_OPEN_KEY = "__ausXhrInnerOpen";
+var INNER_SEND_KEY = "__ausXhrInnerSend";
+/**
+* 从 XHR 读响应文本：responseType 非 text 时读 responseText 会抛 InvalidStateError。
+* 只读不写，任何异常都吞掉，绝不能影响宿主自己的响应处理。
+*/
+function readXhrResponseText(xhr) {
+	try {
+		const rt = String(xhr?.responseType ?? "");
+		if (!rt || rt === "text") {
+			const text = xhr?.responseText;
+			return typeof text === "string" ? text : "";
+		}
+		if (rt === "json") {
+			const value = xhr?.response;
+			if (typeof value === "string") return value;
+			if (value != null) try {
+				return JSON.stringify(value);
+			} catch {
+				return "";
+			}
+			return "";
+		}
+		if (rt === "arraybuffer") {
+			const value = xhr?.response;
+			if (typeof value === "string") return value;
+			try {
+				if (Object.prototype.toString.call(value) === "[object ArrayBuffer]" || ArrayBuffer.isView(value)) return new TextDecoder("utf-8").decode(value);
+			} catch {
+				return "";
+			}
+		}
+		return "";
+	} catch {
+		return "";
+	}
+}
+function methodInChain(top, active, key) {
+	let fn = top;
+	for (let i = 0; i < 32; i += 1) {
+		if (fn === active) return true;
+		if (typeof fn !== "function") return false;
+		fn = fn[key];
+	}
+	return false;
+}
+function createXhrCapture(hooks) {
+	let states = /* @__PURE__ */ new WeakMap();
+	const urls = /* @__PURE__ */ new WeakMap();
+	/** 当前正在采集的 XHR 实例。外层先占坑，内层旧代看到后直通，防止一次请求被多层分别记账。 */
+	const handles = /* @__PURE__ */ new WeakMap();
+	let epoch = 0;
+	let generations = 0;
+	let activeWindows = 0;
+	let failures = 0;
+	let restoreHooked = /* @__PURE__ */ new WeakSet();
+	const restores = [];
+	function ensure(win) {
+		let XP;
+		try {
+			XP = win?.XMLHttpRequest?.prototype;
+		} catch {
+			failures += 1;
+			return false;
+		}
+		if (!XP || typeof XP.open !== "function" || typeof XP.send !== "function") return false;
+		const prevState = states.get(win);
+		if (prevState && methodInChain(XP.open, prevState.open, INNER_OPEN_KEY) && methodInChain(XP.send, prevState.send, INNER_SEND_KEY)) return true;
+		const prevOpen = XP.open;
+		const prevSend = XP.send;
+		const captureEpoch = epoch;
+		const patchedOpen = function() {
+			if (captureEpoch !== epoch) return prevOpen.apply(this, arguments);
+			try {
+				urls.set(this, {
+					url: String(arguments[1] ?? ""),
+					method: String(arguments[0] ?? "GET").toUpperCase()
+				});
+			} catch {}
+			return prevOpen.apply(this, arguments);
+		};
+		const patchedSend = function(body) {
+			if (captureEpoch !== epoch) return prevSend.apply(this, arguments);
+			const xhr = this;
+			let handle = null;
+			let finishWithError = null;
+			if (!handles.has(xhr)) try {
+				const meta = urls.get(xhr);
+				const url = meta?.url || "";
+				if (hooks.matches(url)) {
+					const startTime = Date.now();
+					handle = hooks.start({
+						window: win,
+						xhr,
+						url,
+						method: meta?.method || "GET",
+						body,
+						startTime
+					}) || null;
+					if (handle) {
+						const activeHandle = handle;
+						handles.set(xhr, activeHandle);
+						let done = false;
+						let firstByteAt = 0;
+						const cleanup = () => {
+							try {
+								xhr.removeEventListener?.("progress", onProgress);
+							} catch {}
+							try {
+								xhr.removeEventListener?.("loadend", onLoadEnd);
+							} catch {}
+							try {
+								xhr.removeEventListener?.("error", onError);
+							} catch {}
+							try {
+								xhr.removeEventListener?.("timeout", onTimeout);
+							} catch {}
+							try {
+								xhr.removeEventListener?.("abort", onAbort);
+							} catch {}
+						};
+						const finish = (failure) => {
+							if (done) return;
+							done = true;
+							cleanup();
+							if (handles.get(xhr) === activeHandle) handles.delete(xhr);
+							if (captureEpoch !== epoch) return;
+							let status = 0;
+							let statusText = "";
+							let responseHeaders = "";
+							let responseType = "";
+							try {
+								status = Number(xhr.status) || 0;
+							} catch {}
+							try {
+								statusText = String(xhr.statusText ?? "");
+							} catch {}
+							try {
+								responseHeaders = typeof xhr.getAllResponseHeaders === "function" ? String(xhr.getAllResponseHeaders() || "") : "";
+							} catch {}
+							try {
+								responseType = String(xhr.responseType ?? "");
+							} catch {}
+							try {
+								activeHandle.finish({
+									status,
+									statusText,
+									responseHeaders,
+									responseType,
+									responseText: readXhrResponseText(xhr),
+									durationMs: Math.max(0, Date.now() - startTime),
+									ttftMs: firstByteAt > 0 ? Math.max(0, firstByteAt - startTime) : 0,
+									error: failure || null
+								});
+							} catch {
+								failures += 1;
+							}
+						};
+						const onProgress = () => {
+							if (!firstByteAt) firstByteAt = Date.now();
+						};
+						const onLoadEnd = () => finish();
+						const onError = () => finish("XHR network error");
+						const onTimeout = () => finish("XHR timeout");
+						const onAbort = () => finish("XHR aborted");
+						finishWithError = (message) => finish("XHR send failed: " + message);
+						try {
+							xhr.addEventListener("progress", onProgress);
+							xhr.addEventListener("loadend", onLoadEnd);
+							xhr.addEventListener("error", onError);
+							xhr.addEventListener("timeout", onTimeout);
+							xhr.addEventListener("abort", onAbort);
+						} catch {
+							failures += 1;
+							done = true;
+							cleanup();
+							if (handles.get(xhr) === activeHandle) handles.delete(xhr);
+							handle = null;
+							finishWithError = null;
+						}
+					}
+				}
+			} catch {
+				failures += 1;
+				if (handle) try {
+					if (handles.get(xhr) === handle) handles.delete(xhr);
+				} catch {}
+				handle = null;
+				finishWithError = null;
+			}
+			if (!handle) return prevSend.apply(this, arguments);
+			try {
+				return prevSend.apply(this, arguments);
+			} catch (err) {
+				try {
+					finishWithError?.(String(err?.message || err || "send failed").slice(0, 200));
+				} catch {}
+				throw err;
+			}
+		};
+		try {
+			patchedOpen[INNER_OPEN_KEY] = prevOpen;
+			patchedSend[INNER_SEND_KEY] = prevSend;
+		} catch {}
+		try {
+			XP.open = patchedOpen;
+			XP.send = patchedSend;
+		} catch {
+			failures += 1;
+			try {
+				if (XP.open === patchedOpen) XP.open = prevOpen;
+			} catch {}
+			return false;
+		}
+		states.set(win, {
+			open: patchedOpen,
+			send: patchedSend,
+			rawOpen: prevOpen,
+			rawSend: prevSend
+		});
+		if (!prevState) activeWindows += 1;
+		generations += 1;
+		if (!restoreHooked.has(win)) {
+			restoreHooked.add(win);
+			restores.push(() => {
+				const cur = states.get(win);
+				states.delete(win);
+				if (!cur) return;
+				try {
+					const P = win?.XMLHttpRequest?.prototype;
+					if (P?.open === cur.open) P.open = cur.rawOpen;
+					if (P?.send === cur.send) P.send = cur.rawSend;
+				} catch {}
+			});
+		}
+		return true;
+	}
+	function uninstall() {
+		epoch += 1;
+		for (const restore of restores.splice(0)) try {
+			restore();
+		} catch {}
+		restoreHooked = /* @__PURE__ */ new WeakSet();
+		states = /* @__PURE__ */ new WeakMap();
+		activeWindows = 0;
+	}
+	function diagnostics() {
+		return {
+			installed: activeWindows > 0,
+			windows: activeWindows,
+			generations,
+			failures
+		};
+	}
+	return {
+		ensure,
+		uninstall,
+		diagnostics
+	};
+}
+//#endregion
 //#region src/services/interception.ts
 var interception_exports = /* @__PURE__ */ __exportAll({
 	captureDiagnostics: () => captureDiagnostics,
@@ -1833,6 +2097,49 @@ function estimateThinkTokens(text, usage) {
 		usage.__think_tokens_est = total > 0 ? Math.round(comp * (thinkChars / total)) : 0;
 	}
 }
+/** JSON 整段 / SSE data 行 → usage 与 finish_reason；fetch 与 XHR 共用这一份解析口径。 */
+function parseCapturedUsageText(text) {
+	let data = null;
+	let finishReason = null;
+	const trimmed = text.trim();
+	if (trimmed.startsWith("{")) {
+		data = JSON.parse(trimmed);
+		try {
+			finishReason = data?.choices?.[0]?.finish_reason ?? null;
+		} catch {}
+	} else {
+		text.split("\n").forEach((line) => {
+			if (line.startsWith("data:")) {
+				const payload = line.slice(5).trim();
+				if (!payload || payload === "[DONE]") return;
+				try {
+					const chunk = JSON.parse(payload);
+					if (chunk.usage) data = chunk;
+					if (!data && chunk.choices?.[0]?.usage) data = {
+						usage: chunk.choices[0].usage,
+						model: chunk.model
+					};
+					const fr = chunk?.choices?.[0]?.finish_reason;
+					if (fr != null) finishReason = fr;
+				} catch {}
+			}
+		});
+		if (!data || !data.usage) {
+			const m = text.match(/"usage"\s*:\s*(\{[^\}]+\})/);
+			if (m) try {
+				const u = JSON.parse(m[1]);
+				if (u && typeof u === "object") data = {
+					usage: u,
+					model: data?.model
+				};
+			} catch {}
+		}
+	}
+	return {
+		data,
+		finishReason
+	};
+}
 /**
 * 采集包装的安装结果：成功返回 true，未装 / 装了但被抢先替换返回 false。
 * 返回值供自愈守卫判断要不要退避——以前安装失败被一个空 catch 吞掉，
@@ -1992,47 +2299,15 @@ function installFetchCapture(target) {
 							archiveTruncated = true;
 						};
 						const parseAndProcess = (text, ttftVal, thinkTimeVal, streamed = null, rawText = null, archiveRaw = null) => {
-							let data = null;
-							let finishReason = null;
+							let parsed;
 							try {
-								const trimmed = text.trim();
-								if (trimmed.startsWith("{")) {
-									data = JSON.parse(trimmed);
-									try {
-										finishReason = data?.choices?.[0]?.finish_reason ?? null;
-									} catch {}
-								} else {
-									text.split("\n").forEach((line) => {
-										if (line.startsWith("data:")) {
-											const payload = line.slice(5).trim();
-											if (!payload || payload === "[DONE]") return;
-											try {
-												const chunk = JSON.parse(payload);
-												if (chunk.usage) data = chunk;
-												if (!data && chunk.choices?.[0]?.usage) data = {
-													usage: chunk.choices[0].usage,
-													model: chunk.model
-												};
-												const fr = chunk?.choices?.[0]?.finish_reason;
-												if (fr != null) finishReason = fr;
-											} catch {}
-										}
-									});
-									if (!data || !data.usage) {
-										const m = text.match(/"usage"\s*:\s*(\{[^\}]+\})/);
-										if (m) try {
-											const u = JSON.parse(m[1]);
-											if (u && typeof u === "object") data = {
-												usage: u,
-												model: data?.model
-											};
-										} catch {}
-									}
-								}
+								parsed = parseCapturedUsageText(text);
 							} catch (e) {
 								log.debug("用量响应解析失败", e?.message || e);
 								return;
 							}
+							let data = parsed.data;
+							let finishReason = parsed.finishReason;
 							try {
 								patchRequestLog({
 									model: frameNormalizer.rawModel() || data?.model || reqBody?.model || null,
@@ -2267,6 +2542,281 @@ function installFetchCapture(target) {
 		return false;
 	}
 }
+/** XHR 请求体原文：通常就是 JSON 字符串；也稳妥处理表单与二进制，读不到则按空体记录。 */
+function xhrBodyText(body) {
+	try {
+		if (typeof body === "string") return body;
+		if (body == null) return "";
+		if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) return body.toString();
+		if (typeof ArrayBuffer !== "undefined") {
+			if (body instanceof ArrayBuffer) return new TextDecoder().decode(body);
+			if (ArrayBuffer.isView(body)) return new TextDecoder().decode(body);
+		}
+		if (Object.prototype.toString.call(body) === "[object Object]") try {
+			return JSON.stringify(body);
+		} catch {}
+	} catch {}
+	return "";
+}
+/** XHR 的 getAllResponseHeaders() 原文 → headersToPairs 认识的键值对数组 */
+function xhrHeaderPairs(raw) {
+	const out = [];
+	for (const line of String(raw || "").split(/\r?\n/)) {
+		const at = line.indexOf(":");
+		if (at <= 0) continue;
+		out.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
+	}
+	return out;
+}
+/**
+* 正式采集：一条经 XMLHttpRequest 发出的生成请求。
+*
+* 与 fetch 路径共用 registerTurn / processUsage / 请求日志 / 详情原文，不新建统计入口：
+* 这样 XHR 的 usage 能进同一份历史、参与同一套去重，GENERATION_ENDED 后到也不会双记。
+* detectRequestOrigin 必须在 send 同步段调用——适配器就是在 patchedSend 里同步回调这里。
+*/
+function startXhrCapture(input) {
+	try {
+		const url = String(input?.url || "");
+		if (url.indexOf(TARGET_API) === -1) return null;
+		const startTime = typeof input.startTime === "number" && input.startTime > 0 ? input.startTime : Date.now();
+		const rawBody = xhrBodyText(input.body);
+		let reqBody = null;
+		if (rawBody) try {
+			reqBody = JSON.parse(rawBody);
+		} catch {}
+		const requestConnection = resolveRuntimeConnectionContext(reqBody || {});
+		const fullReq = safeRequestSnapshot(reqBody, requestConnection);
+		const requestId = `req:${Date.now()}:${++requestSequence}`;
+		try {
+			lastFetchConnection = requestConnection;
+			lastFetchConnectionTime = Date.now();
+			lastRequestId = requestId;
+			lastRequestIdTime = Date.now();
+		} catch {}
+		let msgs = [];
+		let promptMessages = [];
+		try {
+			if (reqBody?.messages?.length) {
+				msgs = reqBody.messages.slice(-10);
+				promptMessages = reqBody.messages;
+			}
+		} catch {}
+		try {
+			if (reqBody?.messages?.length) noteRecentTurns(reqBody.messages, startTime);
+		} catch {}
+		try {
+			lastMessages = msgs;
+			lastStart = startTime;
+		} catch {}
+		const requestModel = (() => {
+			try {
+				return reqBody?.model;
+			} catch {
+				return null;
+			}
+		})();
+		const turn = registerTurn({
+			startTime,
+			requestId,
+			model: typeof requestModel === "string" && requestModel ? requestModel : null,
+			modelFallback: !(typeof requestModel === "string" && requestModel),
+			status: 0,
+			streamError: null,
+			promptChars: countRequestChars(reqBody),
+			outputChars: 0,
+			reasoningChars: 0,
+			fullResponse: null,
+			fullRequest: fullReq,
+			messages: msgs,
+			promptMessages,
+			connection: requestConnection,
+			ttft: 0,
+			thinkTime: 0,
+			streamed: null,
+			endedAt: 0,
+			errorPayload: null,
+			settled: false,
+			settledBy: null,
+			usage: null,
+			finishReason: null,
+			requestOrigin: detectRequestOrigin()
+		});
+		try {
+			saveRequestStart({
+				at: startTime,
+				method: input.method || "POST",
+				url,
+				body: rawBody
+			});
+			try {
+				putDetailRequest({
+					requestId,
+					timestamp: startTime,
+					model: typeof requestModel === "string" ? requestModel : null,
+					body: rawBody
+				}).catch(() => {});
+			} catch {}
+		} catch {}
+		try {
+			noteCaptureStage("xhr-start", {
+				model: reqBody?.model,
+				requestId,
+				url,
+				streamed: reqBody?.stream === true
+			});
+		} catch {}
+		return { finish(result) {
+			try {
+				const rawText = typeof result.responseText === "string" ? result.responseText : "";
+				const requestedStream = reqBody?.stream === true;
+				const frameNormalizer = createFrameNormalizer();
+				let normalizedText = rawText;
+				try {
+					const projected = frameNormalizer.projectWhole(rawText);
+					if (projected) normalizedText = projected;
+				} catch {}
+				const thinkClock = createThinkClock();
+				if (requestedStream) try {
+					scanThinkChunk(thinkClock, normalizedText, result.durationMs || 0);
+				} catch {}
+				const streamed = requestedStream ? result.error && !rawText ? null : judgeStreamedFromClock(thinkClock, true) : false;
+				let ttft = result.ttftMs > 0 ? result.ttftMs : requestedStream ? 0 : result.durationMs || 0;
+				if (!(ttft > 0)) ttft = 0;
+				const thinkTime = ttft > 0 ? resolveThinkTime(thinkClock, result.durationMs || 0) || 0 : 0;
+				try {
+					turn.status = result.status;
+					if (result.error) turn.streamError = result.error;
+					turn.ttft = ttft;
+					turn.thinkTime = thinkTime;
+					turn.streamed = streamed;
+					turn.outputChars = thinkClock.contentChars || 0;
+					turn.reasoningChars = thinkClock.reasoningChars || 0;
+					if (rawText) turn.fullResponse = rawText;
+					if (!turn.endedAt) turn.endedAt = Date.now();
+				} catch {}
+				try {
+					lastStreamTiming = {
+						ttft,
+						thinkTime,
+						streamed,
+						startTime,
+						at: Date.now()
+					};
+				} catch {}
+				try {
+					patchRequestLog({
+						status: result.status,
+						statusText: result.statusText,
+						headers: xhrHeaderPairs(result.responseHeaders),
+						firstByteMs: ttft > 0 ? ttft : null,
+						durationMs: result.durationMs,
+						streamed,
+						error: result.error
+					});
+				} catch {}
+				let parsed = {
+					data: null,
+					finishReason: null
+				};
+				try {
+					parsed = parseCapturedUsageText(normalizedText);
+				} catch (e) {
+					log.debug("XHR 用量响应解析失败", e?.message || e);
+				}
+				const data = parsed.data;
+				const finishReason = parsed.finishReason;
+				try {
+					patchRequestLog({
+						model: frameNormalizer.rawModel() || data?.model || reqBody?.model || null,
+						finishReason: frameNormalizer.rawFinishReason() ?? finishReason ?? null,
+						usage: frameNormalizer.rawUsage() || data?.usage || null
+					});
+				} catch {}
+				try {
+					const resModel = data?.model;
+					if (typeof resModel === "string" && resModel) {
+						turn.model = resModel;
+						turn.modelFallback = false;
+					}
+					if (!turn.fullResponse) turn.fullResponse = rawText || normalizedText;
+					const errorTag = detectTurnErrorPayload(normalizedText, rawText);
+					if (errorTag) turn.errorPayload = errorTag;
+				} catch {}
+				try {
+					const parsedUsage = data?.usage || null;
+					noteCaptureStage("xhr-parse", {
+						model: data?.model || reqBody?.model,
+						requestId,
+						streamed,
+						usageFound: !!parsedUsage,
+						usageZero: isZeroUsage(parsedUsage),
+						usage: usageNumbers(parsedUsage),
+						finishReason: finishReason ?? null
+					});
+				} catch {}
+				if (data && data.usage) {
+					const model = data?.model || reqBody?.model || fullReq?.model || lastFetchModel || "deepseek-v4-flash";
+					const usage = data.usage;
+					try {
+						if (finishReason) usage.__finish_reason = finishReason;
+					} catch {}
+					try {
+						turn.usage = usage;
+						turn.finishReason = finishReason ?? null;
+					} catch {}
+					try {
+						estimateThinkTokens(normalizedText, usage);
+					} catch {}
+					lastFetchUsage = {
+						usage,
+						model,
+						msgs,
+						startTime,
+						fullReq,
+						fullResponse: rawText || normalizedText,
+						ttft,
+						thinkTime,
+						finishReason,
+						streamed,
+						connection: requestConnection,
+						requestId
+					};
+					lastFetchModel = typeof model === "string" ? model : null;
+					lastFetchTime = Date.now();
+					log.debug("XHR 捕获 usage", {
+						model,
+						hasUsage: !!usage,
+						finishReason,
+						streamed
+					});
+					try {
+						processUsage(usage, model, msgs, startTime, fullReq, normalizedText, ttft, thinkTime, finishReason, requestConnection, requestId, streamed);
+					} catch (e) {
+						log.error("XHR 用量记录失败 " + (e?.message || e));
+					}
+				}
+				try {
+					putDetailResponse({
+						requestId,
+						timestamp: startTime,
+						model: data?.model || reqBody?.model || fullReq?.model || null,
+						body: rawText || normalizedText,
+						usage: data?.usage || null
+					}).catch(() => {});
+				} catch {}
+			} catch (e) {
+				log.debug("XHR 收尾处理异常", e?.message || e);
+			}
+		} };
+	} catch {
+		return null;
+	}
+}
+var xhrCapture = createXhrCapture({
+	matches: (url) => String(url || "").indexOf(TARGET_API) !== -1,
+	start: (input) => startXhrCapture(input)
+});
 /** 安装期的所有异常都从这里出去：计数 + 首次/每 10 次告警 + 写进采集日志摘要 */
 function noteInstallProblem(code, message, extra = {}) {
 	captureHealth.failures += 1;
@@ -2302,6 +2852,7 @@ function captureDiagnostics() {
 		hasActive: !!activeCapture,
 		guardMs: FETCH_GUARD_MS,
 		fetchChain,
+		xhr: xhrCapture.diagnostics(),
 		windows: (() => {
 			try {
 				return captureTargets().length;
@@ -2521,6 +3072,9 @@ function captureTargets() {
 }
 function ensureFetchCaptureFor(p) {
 	if (!p || typeof p.fetch !== "function") return;
+	if (interceptionInstalled) try {
+		xhrCapture.ensure(p);
+	} catch {}
 	if (captureInPlace(p)) return;
 	if (fetchChainKind(p.fetch) !== "other") noteStaleCapture(p.fetch);
 	if (Date.now() < nextInstallAllowedAt) return;
@@ -2672,6 +3226,11 @@ function installInterception() {
 			globalThis.__ausCapture = { diagnostics: captureDiagnostics };
 		} catch {}
 		interceptionInstalled = true;
+		try {
+			for (const w of captureTargets()) try {
+				xhrCapture.ensure(w);
+			} catch {}
+		} catch {}
 		return true;
 	} catch {
 		return false;
@@ -2714,6 +3273,9 @@ function uninstallInterception() {
 			turnLedger.clear();
 		}
 		interceptionInstalled = false;
+		try {
+			xhrCapture.uninstall();
+		} catch {}
 		try {
 			const p = window.parent || window;
 			if (p && p.fetch?.__ausCaptureLayer === true && restoreTarget) p.fetch = restoreTarget;

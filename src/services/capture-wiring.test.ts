@@ -229,3 +229,28 @@ describe('采集：赋值陷阱 + 请求前自愈 + 多窗口', () => {
     expect(interceptionSrc).toContain('windows: (() => { try { return captureTargets().length; } catch { return 0; } })(),');
   });
 });
+
+describe('正式采集：XHR 与 fetch 并行接线', () => {
+  it('XHR 走独立适配器，但入账出口与 fetch 共用 processUsage', () => {
+    expect(interceptionSrc).toContain("import { createXhrCapture");
+    expect(interceptionSrc).toContain('const xhrCapture = createXhrCapture({');
+    expect(interceptionSrc).toContain('if (interceptionInstalled) { try { xhrCapture.ensure(p); } catch {} }');
+    expect(interceptionSrc).toContain('try { for (const w of captureTargets()) { try { xhrCapture.ensure(w); } catch {} } } catch {}');
+    expect(interceptionSrc).toContain('try { xhrCapture.uninstall(); } catch {}');
+    expect(interceptionSrc).toContain('xhr: xhrCapture.diagnostics(),');
+    expect(interceptionSrc).toContain("noteCaptureStage('xhr-start'");
+    expect(interceptionSrc).toContain("noteCaptureStage('xhr-parse'");
+    expect(interceptionSrc).toContain('try { processUsage(usage, model, msgs, startTime, fullReq, normalizedText, ttft, thinkTime, finishReason, requestConnection, requestId, streamed); }');
+    // requestOrigin 必须仍在同步发送段抓栈：XHR 适配器就是在 patchedSend 里同步回调 start
+    expect(interceptionSrc).toContain('requestOrigin: detectRequestOrigin(),');
+  });
+
+  it('探针 XHR 旧代直通、链指针不断，避免被正式采集包裹后重复记录', () => {
+    expect(captureSrc).toContain('if (w[WIN_STATE]?.xhrOpen !== tapOpen) return prevOpen.apply(this, arguments as any);');
+    expect(captureSrc).toContain('if (w[WIN_STATE]?.xhrSend !== tapSend) return prevSend.apply(this, arguments as any);');
+    expect(captureSrc).toContain('(tapOpen as any).__ausXhrInnerOpen = prevOpen;');
+    expect(captureSrc).toContain('(tapSend as any).__ausXhrInnerSend = prevSend;');
+    expect(captureSrc).toContain('state.xhrOpen = tapOpen;');
+    expect(captureSrc).toContain('state.xhrSend = tapSend;');
+  });
+});

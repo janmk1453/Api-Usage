@@ -653,13 +653,15 @@ function patchWindow(w) {
 		if (XP && !xhrInPlace) {
 			const prevOpen = XP.open;
 			const prevSend = XP.send;
-			XP.open = function(method, url) {
+			const tapOpen = function(method, url) {
+				if (w[WIN_STATE]?.xhrOpen !== tapOpen) return prevOpen.apply(this, arguments);
 				try {
 					this.__ausTapUrl = String(url || "");
 				} catch {}
 				return prevOpen.apply(this, arguments);
 			};
-			XP.send = function(body) {
+			const tapSend = function(body) {
+				if (w[WIN_STATE]?.xhrSend !== tapSend) return prevSend.apply(this, arguments);
 				let record = null;
 				try {
 					const url = String(this.__ausTapUrl || "");
@@ -704,8 +706,14 @@ function patchWindow(w) {
 					throw err;
 				}
 			};
-			state.xhrOpen = XP.open;
-			state.xhrSend = XP.send;
+			try {
+				tapOpen.__ausXhrInnerOpen = prevOpen;
+				tapSend.__ausXhrInnerSend = prevSend;
+			} catch {}
+			XP.open = tapOpen;
+			XP.send = tapSend;
+			state.xhrOpen = tapOpen;
+			state.xhrSend = tapSend;
 			if (!state.xhrRawOpen) state.xhrRawOpen = prevOpen;
 			if (!state.xhrRawSend) state.xhrRawSend = prevSend;
 		}

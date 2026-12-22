@@ -14,6 +14,7 @@ import { ESTIMATE_VERSION, estimatePromptTokens, estimateTextTokens } from './to
 import type { EntryMeta } from '../types/save';
 import { detectRequestOrigin, type RequestOrigin } from './request-origin';
 import { DETAIL_MAX_CHARS, putDetailRequest, putDetailResponse } from '../data/detail-store';
+import { createXhrCapture, type XhrCaptureHandle, type XhrCaptureResult, type XhrCaptureStartInput } from './xhr-capture';
 
 let lastMessages: any[] = [];
 /** 本轮请求的完整 messages：只给输入侧估算用，绝不写进历史（历史仍存 lastMessages 的最近 10 条摘要） */
@@ -486,6 +487,38 @@ function estimateThinkTokens(text: string, usage: any) {
   }
 }
 
+type CapturedUsageParse = { data: any; finishReason: string | null };
+
+/** JSON 整段 / SSE data 行 → usage 与 finish_reason；fetch 与 XHR 共用这一份解析口径。 */
+function parseCapturedUsageText(text: string): CapturedUsageParse {
+  let data: any = null;
+  let finishReason: string | null = null;
+  const trimmed = text.trim();
+  if (trimmed.startsWith('{')) {
+    data = JSON.parse(trimmed);
+    try { finishReason = (data as any)?.choices?.[0]?.finish_reason ?? null; } catch {}
+  } else {
+    text.split('\n').forEach((line: string) => {
+      if (line.startsWith('data:')) {
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try {
+          const chunk = JSON.parse(payload);
+          if (chunk.usage) data = chunk;
+          if (!data && chunk.choices?.[0]?.usage) data = { usage: chunk.choices[0].usage, model: chunk.model };
+          const fr = chunk?.choices?.[0]?.finish_reason;
+          if (fr != null) finishReason = fr;
+        } catch {}
+      }
+    });
+    if (!data || !data.usage) {
+      const m = text.match(/"usage"\s*:\s*(\{[^\}]+\})/);
+      if (m) { try { const u = JSON.parse(m[1]); if (u && typeof u === 'object') data = { usage: u, model: data?.model }; } catch {} }
+    }
+  }
+  return { data, finishReason };
+}
+
 /**
  * 采集包装的安装结果：成功返回 true，未装 / 装了但被抢先替换返回 false。
  * 返回值供自愈守卫判断要不要退避——以前安装失败被一个空 catch 吞掉，
@@ -636,36 +669,13 @@ function installFetchCapture(target?: any): boolean {
               archiveTruncated = true;
             };
             const parseAndProcess = (text: string, ttftVal: number, thinkTimeVal: number, streamed: boolean | null = null, rawText: string | null = null, archiveRaw: string | null = null) => {
-            let data: any = null;
-            let finishReason: string | null = null;
-            try {
-              const trimmed = text.trim();
-              if (trimmed.startsWith('{')) {
-                data = JSON.parse(trimmed);
-                try { finishReason = (data as any)?.choices?.[0]?.finish_reason ?? null; } catch {}
-              } else {
-                text.split('\n').forEach((line: string) => {
-                  if (line.startsWith('data:')) {
-                    const payload = line.slice(5).trim();
-                    if (!payload || payload === '[DONE]') return;
-                    try {
-                      const chunk = JSON.parse(payload);
-                      if (chunk.usage) data = chunk;
-                      if (!data && chunk.choices?.[0]?.usage) data = { usage: chunk.choices[0].usage, model: chunk.model };
-                      const fr = chunk?.choices?.[0]?.finish_reason;
-                      if (fr != null) finishReason = fr;
-                    } catch {}
-                  }
-                });
-                if (!data || !data.usage) {
-                  const m = text.match(/"usage"\s*:\s*(\{[^\}]+\})/);
-                  if (m) { try { const u = JSON.parse(m[1]); if (u && typeof u === 'object') data = { usage: u, model: data?.model }; } catch {} }
-                }
-              }
-            } catch (e) {
+            let parsed: CapturedUsageParse;
+            try { parsed = parseCapturedUsageText(text); } catch (e) {
               log.debug('用量响应解析失败', (e as any)?.message || e);
               return;
             }
+            let data: any = parsed.data;
+            let finishReason: string | null = parsed.finishReason;
             // 无论有没有 usage，都把这次解析到的模型 / 结束原因 / 用量记进日志。
             // 请求日志页展示的必须是上游原始数据：这三项优先取归一化前留存的原值，
             // 只有拿不到原值时才退回投影后的形状，保证页面看到的是「未经转换的响应」。
@@ -876,6 +886,225 @@ function installFetchCapture(target?: any): boolean {
   }
 }
 
+/** XHR 请求体原文：通常就是 JSON 字符串；也稳妥处理表单与二进制，读不到则按空体记录。 */
+function xhrBodyText(body: any): string {
+  try {
+    if (typeof body === 'string') return body;
+    if (body == null) return '';
+    if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return body.toString();
+    if (typeof ArrayBuffer !== 'undefined') {
+      if (body instanceof ArrayBuffer) return new TextDecoder().decode(body);
+      if (ArrayBuffer.isView(body)) return new TextDecoder().decode(body as any);
+    }
+    if (Object.prototype.toString.call(body) === '[object Object]') {
+      try { return JSON.stringify(body); } catch {}
+    }
+  } catch {}
+  return '';
+}
+
+/** XHR 的 getAllResponseHeaders() 原文 → headersToPairs 认识的键值对数组 */
+function xhrHeaderPairs(raw: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const line of String(raw || '').split(/\r?\n/)) {
+    const at = line.indexOf(':');
+    if (at <= 0) continue;
+    out.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
+  }
+  return out;
+}
+
+/**
+ * 正式采集：一条经 XMLHttpRequest 发出的生成请求。
+ *
+ * 与 fetch 路径共用 registerTurn / processUsage / 请求日志 / 详情原文，不新建统计入口：
+ * 这样 XHR 的 usage 能进同一份历史、参与同一套去重，GENERATION_ENDED 后到也不会双记。
+ * detectRequestOrigin 必须在 send 同步段调用——适配器就是在 patchedSend 里同步回调这里。
+ */
+function startXhrCapture(input: XhrCaptureStartInput): XhrCaptureHandle | null {
+  try {
+    const url = String(input?.url || '');
+    if (url.indexOf(TARGET_API) === -1) return null;
+    const startTime = typeof input.startTime === 'number' && input.startTime > 0 ? input.startTime : Date.now();
+    const rawBody = xhrBodyText(input.body);
+    let reqBody: any = null;
+    if (rawBody) { try { reqBody = JSON.parse(rawBody); } catch {} }
+    const requestConnection = resolveRuntimeConnectionContext(reqBody || {});
+    const fullReq = safeRequestSnapshot(reqBody, requestConnection);
+    const requestId = `req:${Date.now()}:${++requestSequence}`;
+    try {
+      lastFetchConnection = requestConnection;
+      lastFetchConnectionTime = Date.now();
+      lastRequestId = requestId;
+      lastRequestIdTime = Date.now();
+    } catch {}
+    let msgs: any[] = [];
+    let promptMessages: any[] = [];
+    try {
+      if (reqBody?.messages?.length) {
+        msgs = reqBody.messages.slice(-10);
+        promptMessages = reqBody.messages;
+      }
+    } catch {}
+    try { if (reqBody?.messages?.length) noteRecentTurns(reqBody.messages, startTime); } catch {}
+    try { lastMessages = msgs; lastPromptMessages = promptMessages; lastStart = startTime; } catch {}
+    const requestModel = (() => { try { return (reqBody as any)?.model; } catch { return null; } })();
+    const turn: TurnContext = registerTurn({
+      startTime,
+      requestId,
+      model: typeof requestModel === 'string' && requestModel ? requestModel : null,
+      modelFallback: !(typeof requestModel === 'string' && requestModel),
+      status: 0,
+      streamError: null,
+      promptChars: countRequestChars(reqBody),
+      outputChars: 0,
+      reasoningChars: 0,
+      fullResponse: null,
+      fullRequest: fullReq,
+      messages: msgs,
+      promptMessages,
+      connection: requestConnection,
+      ttft: 0,
+      thinkTime: 0,
+      streamed: null,
+      endedAt: 0,
+      errorPayload: null,
+      settled: false,
+      settledBy: null,
+      usage: null,
+      finishReason: null,
+      // 必须在 patchedSend 的同步回调里抓栈：await / 收尾事件之后调用链就不在了
+      requestOrigin: detectRequestOrigin(),
+    });
+    try {
+      saveRequestStart({ at: startTime, method: input.method || 'POST', url, body: rawBody });
+      try {
+        putDetailRequest({
+          requestId,
+          timestamp: startTime,
+          model: typeof requestModel === 'string' ? requestModel : null,
+          body: rawBody,
+        }).catch(() => {});
+      } catch {}
+    } catch {}
+    try {
+      noteCaptureStage('xhr-start', {
+        model: reqBody?.model,
+        requestId,
+        url,
+        streamed: reqBody?.stream === true,
+      });
+    } catch {}
+
+    return {
+      finish(result: XhrCaptureResult) {
+        try {
+          const rawText = typeof result.responseText === 'string' ? result.responseText : '';
+          const requestedStream = reqBody?.stream === true;
+          const frameNormalizer = createFrameNormalizer();
+          let normalizedText = rawText;
+          try { const projected = frameNormalizer.projectWhole(rawText); if (projected) normalizedText = projected; } catch {}
+          // XHR 只有整段响应：用全文的帧时钟判真假流式，并按增量统计输出字符；
+          // 各帧共用同一个结束时刻，所以思维链耗时只会是 0，不编造不存在的实测值。
+          const thinkClock = createThinkClock();
+          if (requestedStream) { try { scanThinkChunk(thinkClock, normalizedText, result.durationMs || 0); } catch {} }
+          const streamed: boolean | null = requestedStream
+            ? (result.error && !rawText ? null : judgeStreamedFromClock(thinkClock, true))
+            : false;
+          let ttft = result.ttftMs > 0 ? result.ttftMs : (requestedStream ? 0 : (result.durationMs || 0));
+          if (!(ttft > 0)) ttft = 0;
+          const thinkTime = ttft > 0 ? (resolveThinkTime(thinkClock, result.durationMs || 0) || 0) : 0;
+          try {
+            turn.status = result.status;
+            if (result.error) turn.streamError = result.error;
+            turn.ttft = ttft;
+            turn.thinkTime = thinkTime;
+            turn.streamed = streamed;
+            turn.outputChars = thinkClock.contentChars || 0;
+            turn.reasoningChars = thinkClock.reasoningChars || 0;
+            if (rawText) turn.fullResponse = rawText;
+            if (!turn.endedAt) turn.endedAt = Date.now();
+          } catch {}
+          try { lastStreamTiming = { ttft, thinkTime, streamed, startTime, at: Date.now() }; } catch {}
+          try {
+            patchRequestLog({
+              status: result.status,
+              statusText: result.statusText,
+              headers: xhrHeaderPairs(result.responseHeaders),
+              firstByteMs: ttft > 0 ? ttft : null,
+              durationMs: result.durationMs,
+              streamed,
+              error: result.error,
+            });
+          } catch {}
+          let parsed: CapturedUsageParse = { data: null, finishReason: null };
+          try { parsed = parseCapturedUsageText(normalizedText); } catch (e) {
+            log.debug('XHR 用量响应解析失败', (e as any)?.message || e);
+          }
+          const data: any = parsed.data;
+          const finishReason: string | null = parsed.finishReason;
+          try {
+            patchRequestLog({
+              model: frameNormalizer.rawModel() || (data as any)?.model || reqBody?.model || null,
+              finishReason: frameNormalizer.rawFinishReason() ?? finishReason ?? null,
+              usage: frameNormalizer.rawUsage() || (data as any)?.usage || null,
+            });
+          } catch {}
+          try {
+            const resModel = (data as any)?.model;
+            if (typeof resModel === 'string' && resModel) { turn.model = resModel; turn.modelFallback = false; }
+            if (!turn.fullResponse) turn.fullResponse = rawText || normalizedText;
+            const errorTag = detectTurnErrorPayload(normalizedText, rawText);
+            if (errorTag) turn.errorPayload = errorTag;
+          } catch {}
+          try {
+            const parsedUsage = (data as any)?.usage || null;
+            noteCaptureStage('xhr-parse', {
+              model: (data as any)?.model || (reqBody as any)?.model,
+              requestId,
+              streamed,
+              usageFound: !!parsedUsage,
+              usageZero: isZeroUsage(parsedUsage),
+              usage: usageNumbers(parsedUsage),
+              finishReason: finishReason ?? null,
+            });
+          } catch {}
+          if (data && data.usage) {
+            const model = (data as any)?.model || reqBody?.model || fullReq?.model || lastFetchModel || 'deepseek-v4-flash';
+            const usage = (data as any).usage;
+            try { if (finishReason) (usage as any).__finish_reason = finishReason; } catch {}
+            try { turn.usage = usage; turn.finishReason = finishReason ?? null; } catch {}
+            try { estimateThinkTokens(normalizedText, usage); } catch {}
+            lastFetchUsage = { usage, model, msgs, startTime, fullReq, fullResponse: rawText || normalizedText, ttft, thinkTime, finishReason, streamed, connection: requestConnection, requestId };
+            lastFetchModel = typeof model === 'string' ? model : null;
+            lastFetchTime = Date.now();
+            log.debug('XHR 捕获 usage', { model, hasUsage: !!usage, finishReason, streamed });
+            try { processUsage(usage, model, msgs, startTime, fullReq, normalizedText, ttft, thinkTime, finishReason, requestConnection, requestId, streamed); } catch (e) { log.error('XHR 用量记录失败 ' + ((e as any)?.message || e)); }
+          }
+          try {
+            putDetailResponse({
+              requestId,
+              timestamp: startTime,
+              model: (data as any)?.model || reqBody?.model || fullReq?.model || null,
+              body: rawText || normalizedText,
+              usage: (data as any)?.usage || null,
+            }).catch(() => {});
+          } catch {}
+        } catch (e) {
+          log.debug('XHR 收尾处理异常', (e as any)?.message || e);
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+const xhrCapture = createXhrCapture({
+  matches: (url) => String(url || '').indexOf(TARGET_API) !== -1,
+  start: (input) => startXhrCapture(input),
+});
+
 /** 安装期的所有异常都从这里出去：计数 + 首次/每 10 次告警 + 写进采集日志摘要 */
 function noteInstallProblem(code: string, message: string, extra: Record<string, any> = {}): void {
   captureHealth.failures += 1;
@@ -904,6 +1133,7 @@ export function captureDiagnostics() {
     hasActive: !!activeCapture,
     guardMs: FETCH_GUARD_MS,
     fetchChain,
+    xhr: xhrCapture.diagnostics(),
     windows: (() => { try { return captureTargets().length; } catch { return 0; } })(),
   };
 }
@@ -1118,6 +1348,8 @@ function captureTargets(): any[] {
 
 function ensureFetchCaptureFor(p: any) {
   if (!p || typeof p.fetch !== 'function') return;
+  // XHR 与 fetch 各自维护在岗代；这里独立补挂，不因 fetch 已判在岗就跳过
+  if (interceptionInstalled) { try { xhrCapture.ensure(p); } catch {} }
   // 在岗判定改为「顺着链摸到本窗口的在岗代」，标记布尔不再作数
   if (captureInPlace(p)) return;
   // 顶层还带着我们的标记却摸不到在岗代 = 假在岗：这是以前完全静默的那种故障，必须先留痕
@@ -1263,6 +1495,8 @@ export function installInterception() {
     // 真机自检口子：__ausCapture.diagnostics() 一次看全「装没装上 / 层数 / 失败次数 / 退避」
     try { (globalThis as any).__ausCapture = { diagnostics: captureDiagnostics }; } catch {}
     interceptionInstalled = true;
+    // 首次安装也立即覆盖所有窗口；后续的 fetch 守卫每轮同时补挂新出现的同源 iframe
+    try { for (const w of captureTargets()) { try { xhrCapture.ensure(w); } catch {} } } catch {}
     return true;
   } catch { return false; }
 }
@@ -1288,6 +1522,8 @@ export function uninstallInterception() {
     }
     // 先摘掉「已安装」标记：还原动作会触发 fetch 赋值陷阱，标记还在就会把采集又装回去
     interceptionInstalled = false;
+    // XHR 用代际作废旧包装；顶层仍是我们时才还原，被探针包住时不能把探针一起剥掉
+    try { xhrCapture.uninstall(); } catch {}
     try {
       const p: any = (window as any).parent || window;
       // 只在「顶层确实是我们这一代采集层」时还原顶层。

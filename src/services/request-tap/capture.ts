@@ -406,11 +406,15 @@ function patchWindow(w: any): void {
     if (XP && !xhrInPlace) {
       const prevOpen = XP.open;
       const prevSend = XP.send;
-      XP.open = function (this: any, method: string, url: string) {
+      const tapOpen = function (this: any, method: string, url: string) {
+        // 被正式采集包到外层后，下一轮扫描会重装新一代 tap；旧包装只直通，绝不能再记一次。
+        // 认当前 state 的 XHR 函数，而不是 fetch 代际：宿主只重绑 fetch 时 XHR 老包装继续有效。
+        if (w[WIN_STATE]?.xhrOpen !== tapOpen) return prevOpen.apply(this, arguments as any);
         try { this.__ausTapUrl = String(url || ''); } catch {}
         return prevOpen.apply(this, arguments as any);
       };
-      XP.send = function (this: any, body?: any) {
+      const tapSend = function (this: any, body?: any) {
+        if (w[WIN_STATE]?.xhrSend !== tapSend) return prevSend.apply(this, arguments as any);
         let record: Ctx | null = null;
         try {
           const url = String(this.__ausTapUrl || '');
@@ -462,8 +466,15 @@ function patchWindow(w: any): void {
           throw err;
         }
       };
-      state.xhrOpen = XP.open;
-      state.xhrSend = XP.send;
+      // 链指针供正式采集在岗判定穿过探针层：两边都保留自己与下一层的链接，不互相重包。
+      try {
+        (tapOpen as any).__ausXhrInnerOpen = prevOpen;
+        (tapSend as any).__ausXhrInnerSend = prevSend;
+      } catch {}
+      XP.open = tapOpen;
+      XP.send = tapSend;
+      state.xhrOpen = tapOpen;
+      state.xhrSend = tapSend;
       if (!state.xhrRawOpen) state.xhrRawOpen = prevOpen;
       if (!state.xhrRawSend) state.xhrRawSend = prevSend;
     }
