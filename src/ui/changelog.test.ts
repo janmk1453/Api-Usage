@@ -55,6 +55,27 @@ describe('更新日志数据', () => {
       { kind: 'fix', items: ['修复错误的筛选限制，现在选择“全部”时，图表最多只展示最近1000条'] },
     ]);
   });
+
+  it('b10 更新日志列出修改后的内容，日期为最后一次修改日', () => {
+    const b10 = CHANGELOG.find((entry) => entry.version === 'r3.2.7' && entry.buildNo === 10);
+    expect(b10?.date).toBe('2026-12-23');
+    expect(b10?.sections).toEqual([
+      {
+        kind: 'improve',
+        items: [
+          '改进了一些误报问题',
+          '兼容 XHR',
+          '兼容 ST 1.20.1',
+          '将开源许可由 MIT 更改为 MITNC-1',
+          '更新使用文档',
+        ],
+      },
+      {
+        kind: 'fix',
+        items: ['对话顶部的定价展示同步', '其他已知问题'],
+      },
+    ]);
+  });
 });
 
 describe('更新日志渲染', () => {

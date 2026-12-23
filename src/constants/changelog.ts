@@ -9,12 +9,14 @@
  *    条目 version 与新的 manifest.json#version 保持一致（可带 r 前缀）；条目的 buildNo
  *    必须写成当次发布的 manifest.json#build_no。只递增构建号重发时，同样在头部新建一条
  *    同版本号、新 buildNo 的条目（更新弹窗只认 buildNo 等于当前构建的这一条）。
- * 4. 文案风格照 r3.1.7 的样子：口语、极简、一句话说完一件事，动词或名词短语开头，
+ * 4. date 是该条日志最后一次修改的日期（YYYY-MM-DD，北京时间）：只要改动了该条的
+ *    sections，就把 date 同步改为当天；不随构建、发布或其他条目的修改而变化。
+ * 5. 文案风格照 r3.1.7 的样子：口语、极简、一句话说完一件事，动词或名词短语开头，
  *    不加句号、不堆形容词、不自夸效果（「明显改善」「更清爽」「更跟手」一律删掉），
  *    不写文件名 / 色值 / 控件 id / commit hash，细节留给 docs.html。
- * 5. 合并同类项：同一主题的若干处改动写成一条（如深浅色模式的多处调色只写一条），
+ * 6. 合并同类项：同一主题的若干处改动写成一条（如深浅色模式的多处调色只写一条），
  *    一个版本每个分类通常 1～3 条、整版合计不超过 8 条 —— 宁少不多，别把提交清单搬进来。
- * 6. 只有「新增」feature、「改进」improve、「修复」fix 三种分类；没有内容就整段省略。
+ * 7. 只有「新增」feature、「改进」improve、「修复」fix 三种分类；没有内容就整段省略。
  */
 
 export type ChangelogSectionKind = 'feature' | 'improve' | 'fix';
@@ -36,7 +38,7 @@ export interface ChangelogEntry {
    * 在关于页，不会被自动弹出。
    */
   buildNo?: number;
-  /** 更新日期，YYYY-MM-DD（北京时间） */
+  /** 该条日志最后一次修改的日期，YYYY-MM-DD（北京时间）；改这条日志的 sections 时同步更新 */
   date: string;
   sections: ChangelogSection[];
 }
@@ -49,14 +51,23 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: 'r3.2.7',
     buildNo: 10,
-    date: '2026-12-20',
+    date: '2026-12-23',
     sections: [
+      {
+        kind: 'improve',
+        items: [
+          '改进了一些误报问题',
+          '兼容 XHR',
+          '兼容 ST 1.20.1',
+          '将开源许可由 MIT 更改为 MITNC-1',
+          '更新使用文档',
+        ],
+      },
       {
         kind: 'fix',
         items: [
-          '修复重新计算模型定价后，聊天消息头的费用信息不跟着刷新',
-          '修复带供应商路由查询串的模型在请求对账里被误判为对不上',
-          '修正超时中断在反馈日志里的错误归因',
+          '对话顶部的定价展示同步',
+          '其他已知问题',
         ],
       },
     ],
