@@ -5,6 +5,7 @@ import {
   MAX_WINDOW_HOURS,
   beijingDayKey,
   beijingHourKey,
+  buildBreakdown,
   hoursBetween,
   hourOfDaySeries,
   cumulativeGrowth,
@@ -28,6 +29,7 @@ import {
   shiftHour,
   sumBy,
   tally,
+  tavernHosts,
   tzLabel,
   themeModeLabel,
   widthLabel,
@@ -352,5 +354,74 @@ describe('环境画像聚合', () => {
 
   it('缓存时长常量为 10 分钟', () => {
     expect(CACHE_TTL_SECONDS).toBe(600);
+  });
+});
+
+describe('构建号分布（版本感知）', () => {
+  it('按版本号倒序，同版本按构建号数值倒序，跨版本同号构建不合并', () => {
+    const rows = [
+      { app_version: '3.2.6', app_build: '7' },
+      { app_version: '3.1.7', app_build: '7' },
+      { app_version: '3.2.10', app_build: '2' },
+      { app_version: '3.2.10', app_build: '10' },
+      { app_version: '3.2.10', app_build: '9' },
+      { app_version: '3.2.9', app_build: '11' },
+      { app_version: '3.2.6', app_build: '7' },
+    ];
+    expect(buildBreakdown(rows)).toEqual([
+      { version: '3.2.10', build: '10', count: 1 },
+      { version: '3.2.10', build: '9', count: 1 },
+      { version: '3.2.10', build: '2', count: 1 },
+      { version: '3.2.9', build: '11', count: 1 },
+      { version: '3.2.6', build: '7', count: 2 },
+      { version: '3.1.7', build: '7', count: 1 },
+    ]);
+  });
+
+  it('缺构建号的旧设备统一合并为未知并置底，截断已知项也不会丢掉未知', () => {
+    const rows = [
+      { app_version: '3.2.6', app_build: '9' },
+      { app_version: '3.2.5', app_build: '8' },
+      { app_version: '3.2.4', app_build: '7' },
+      { app_version: '3.2.3', app_build: null },
+      { app_version: '3.2.2', app_build: '' },
+      { app_version: '3.2.1', app_build: '  ' },
+      { app_version: '3.2.0', app_build: '未知' },
+      { app_version: '3.1.9', app_build: 'unknown' },
+    ];
+    const all = buildBreakdown(rows);
+    expect(all.slice(0, 3).map((x) => x.build)).toEqual(['9', '8', '7']);
+    expect(all[all.length - 1]).toEqual({ version: '', build: '', count: 5 });
+    expect(buildBreakdown(rows, { limit: 2 })).toEqual([
+      { version: '3.2.6', build: '9', count: 1 },
+      { version: '3.2.5', build: '8', count: 1 },
+      { version: '', build: '', count: 5 },
+    ]);
+    expect(buildBreakdown([])).toEqual([]);
+  });
+});
+
+describe('酒馆宿主 TT / ST 分布', () => {
+  it('tt_version 非空归为 TT，其余归为 ST；空值与空白不算 TT', () => {
+    const items = tavernHosts([
+      { tt_version: '2.4.0' },
+      { tt_version: ' 2.3.1 ' },
+      { tt_version: null },
+      { tt_version: '' },
+      { tt_version: '   ' },
+      {},
+    ]);
+    expect(items).toEqual([
+      { label: 'TT 酒馆', count: 2 },
+      { label: 'ST 酒馆', count: 4 },
+    ]);
+    expect(items.reduce((sum, item) => sum + item.count, 0)).toBe(6);
+  });
+
+  it('空数据返回零计数，不报错', () => {
+    expect(tavernHosts([])).toEqual([
+      { label: 'TT 酒馆', count: 0 },
+      { label: 'ST 酒馆', count: 0 },
+    ]);
   });
 });

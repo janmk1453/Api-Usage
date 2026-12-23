@@ -9,10 +9,16 @@ var SELF_MARKERS = ["api-usage"];
 var SELF_FRAME_CLIP = 220;
 /**
 * 酒馆「发送脚本」：真正执行 fetch 的那两个文件。聊天补全走
-* openai.js#sendOpenAIRequest，文本补全走 textgen-settings.js#generateTextGenWithStreaming，
-* 全站只此两处，所以文件级判断就够、不必认函数名（改名 / 压缩都不影响）。
+* openai.js#sendOpenAIRequest，文本补全走 textgen-settings.js#generateTextGenWithStreaming；
+* 酒馆 1.20.0 起还新增 custom-request.js（ChatCompletionService / TextCompletionService），
+* 扩展 / 脚本经它发请求也是真实 fetch 入口，同样作为发送锚点——否则只包装 fetch 的
+* 内层扩展帧会被误判成发起者。文件级判断就够、不必认函数名（改名 / 压缩都不影响）。
 */
-var SEND_SCRIPTS = ["/scripts/openai.js", "/scripts/textgen-settings.js"];
+var SEND_SCRIPTS = [
+	"/scripts/openai.js",
+	"/scripts/textgen-settings.js",
+	"/scripts/custom-request.js"
+];
 /** 酒馆主链脚本（含发送脚本）：仅用于「认不出扩展/脚本时兜底判酒馆」 */
 var TAVERN_SCRIPTS = [
 	"/script.js",

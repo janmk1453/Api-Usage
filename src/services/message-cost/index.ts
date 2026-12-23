@@ -5,6 +5,7 @@
  * 这里只做「消息 ↔ 记录」配对与 DOM 绘制，不改采集链路，也不写聊天数据。
  */
 import { state } from '../../store/index';
+import { DataEvents, on } from '../../data/events';
 import { MESSAGE_META_CLASS, anchorOfMessage, buildMessageMetaParts, hasNativeGenerationInfo, paintMessageMeta } from './render';
 import type { MessageMetaOptions } from './render';
 import { installMessageCostRows, removeMessageCostRows, syncMessageCostRows } from './settings-row';
@@ -18,6 +19,7 @@ let installed = false;
 let observer: MutationObserver | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let painting = false;
+let stopDataEvents: Array<() => void> = [];
 
 function ctx(): any {
   try {
@@ -107,6 +109,12 @@ export function refreshMessageCost(delay = 0): void {
 export function installMessageCost(): void {
   if (installed) return;
   installed = true;
+  // 配置/同步价格后 recalcWallet 会重写历史里的金额与 pricingSource 并发出 UPDATED；
+  // 历史页会随事件刷新，消息头若只靠酒馆生成事件与 DOM 变更，旧「待定价」就会一直留着。
+  stopDataEvents = [
+    on(DataEvents.UPDATED, () => schedule(0)),
+    on(DataEvents.HISTORY_ADDED, () => schedule(0)),
+  ];
   installMessageCostRows(() => schedule(0));
   const es = ctx()?.eventSource;
   const et = ctx()?.event_types;
@@ -145,6 +153,10 @@ export function installMessageCost(): void {
 
 export function uninstallMessageCost(): void {
   installed = false;
+  for (const stop of stopDataEvents) {
+    try { stop(); } catch {}
+  }
+  stopDataEvents = [];
   if (timer) {
     clearTimeout(timer);
     timer = null;

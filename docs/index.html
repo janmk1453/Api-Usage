@@ -456,7 +456,6 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--bg);
-      scroll-margin-top: 82px;
     }
 
     .doc-section + .doc-section {
@@ -484,7 +483,7 @@
       color: var(--text);
       font-size: 17px;
       line-height: 1.4;
-      scroll-margin-top: 82px;
+      scroll-margin-top: 16px;
     }
 
     .doc-section h3::before {
@@ -901,6 +900,695 @@
       }
     }
 
+
+    /* ===== 隐私声明 / 免责声明 ===== */
+    .legal-section {
+      --legal-orange: #b54708;
+      --legal-green: #087443;
+      --legal-red: #b91c1c;
+      --legal-purple: #4338ca;
+      --legal-yellow: #92400e;
+    }
+
+    html[data-theme="dark"] .legal-section {
+      --legal-orange: var(--accent);
+      --legal-green: var(--green);
+      --legal-red: var(--red);
+      --legal-purple: var(--purple);
+      --legal-yellow: var(--yellow);
+    }
+
+    .legal-section .lead {
+      margin-bottom: 14px;
+      font-size: 14.5px;
+    }
+
+    .legal-section a:not(.heading-anchor) {
+      color: var(--legal-orange);
+    }
+
+    .legal-section a:not(.heading-anchor):hover {
+      color: var(--text);
+    }
+
+    .legal-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 0.8fr);
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .legal-meta-item {
+      min-width: 0;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    .legal-meta dt {
+      margin: 0 0 2px;
+      color: var(--text-2);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .legal-meta dd {
+      margin: 0;
+      color: var(--text);
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .legal-meta dd a {
+      text-decoration: none;
+    }
+
+    .legal-banner {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.78;
+    }
+
+    .legal-banner.is-warning {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .legal-banner.is-tip {
+      border-left-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .legal-banner p {
+      margin: 0;
+    }
+
+    .legal-banner strong {
+      color: var(--text);
+    }
+
+    .legal-summary {
+      margin: 0 0 18px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .legal-summary-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .legal-summary-head::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      content: "";
+    }
+
+    .legal-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .legal-summary-card {
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .legal-summary-card strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .legal-summary-card span {
+      display: block;
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.72;
+    }
+
+    .legal-block {
+      margin-top: 14px;
+      padding: 20px 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .legal-block > h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      scroll-margin-top: 20px;
+    }
+
+    .legal-block > h4 {
+      margin: 20px 0 8px;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .legal-block > p {
+      margin: 8px 0;
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.8;
+    }
+
+    .legal-block > p:last-child,
+    .legal-block > ul:last-child,
+    .legal-block > ol:last-child,
+    .legal-block > .legal-fact-list:last-child,
+    .legal-block > .legal-endpoint-list:last-child,
+    .legal-block > .legal-note:last-child {
+      margin-bottom: 0;
+    }
+
+    .legal-block > ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--text-2);
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    .legal-block > ul > li + li {
+      margin-top: 6px;
+    }
+
+    .legal-block > ul > li::marker {
+      color: var(--legal-orange);
+    }
+
+    .legal-block > ul > li strong,
+    .legal-block > p strong {
+      color: var(--text);
+    }
+
+    .legal-pact-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .legal-pact {
+      position: relative;
+      min-width: 0;
+      padding: 12px 14px 12px 46px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .legal-pact::before {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--green-soft);
+      color: var(--legal-green);
+      font-size: 10.5px;
+      font-weight: 800;
+      content: attr(data-no);
+    }
+
+    .legal-pact strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .legal-pact span {
+      display: block;
+      color: var(--text-2);
+      font-size: 12.5px;
+      line-height: 1.75;
+    }
+
+    .legal-checklist {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 12px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .legal-checklist > li {
+      position: relative;
+      margin: 0;
+      padding-left: 25px;
+      color: var(--text-2);
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    .legal-checklist > li + li {
+      margin-top: 0;
+    }
+
+    .legal-checklist > li::before {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      color: var(--legal-green);
+      font-size: 9.5px;
+      font-weight: 800;
+      content: "✓";
+    }
+
+    .legal-chip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .legal-chip {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .legal-chip strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .legal-chip span {
+      display: block;
+      color: var(--text-2);
+      font-size: 12.5px;
+      line-height: 1.72;
+    }
+
+    .legal-endpoint-list {
+      display: grid;
+      gap: 9px;
+      margin: 12px 0 14px;
+    }
+
+    .legal-endpoint {
+      min-width: 0;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+
+    .legal-endpoint-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .legal-endpoint-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--legal-orange);
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legal-endpoint-title {
+      flex: 1 1 auto;
+      min-width: 140px;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .legal-tag {
+      flex: none;
+      padding: 1px 8px;
+      border-radius: var(--pill);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.7;
+      white-space: nowrap;
+    }
+
+    .legal-tag--ok {
+      background: var(--green-soft);
+      color: var(--legal-green);
+    }
+
+    .legal-tag--user {
+      background: var(--accent-soft);
+      color: var(--legal-orange);
+    }
+
+    .legal-tag--quiet {
+      background: var(--purple-soft);
+      color: var(--legal-purple);
+    }
+
+    .legal-tag--warn {
+      background: var(--red-soft);
+      color: var(--legal-red);
+    }
+
+    .legal-tag--neutral {
+      background: var(--card);
+      color: var(--text-2);
+    }
+
+    .legal-kv {
+      display: grid;
+      gap: 4px;
+      margin: 0;
+    }
+
+    .legal-kv > div {
+      display: grid;
+      grid-template-columns: 68px minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+    }
+
+    .legal-kv dt {
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.8;
+    }
+
+    .legal-kv dd {
+      min-width: 0;
+      margin: 0;
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.78;
+      overflow-wrap: anywhere;
+    }
+
+    .legal-kv dd strong {
+      color: var(--text);
+    }
+
+    .legal-kv dd .code {
+      display: inline-block;
+      max-width: 100%;
+      font-size: 12px;
+      word-break: normal;
+      overflow-wrap: break-word;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .legal-note {
+      padding: 12px 14px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.78;
+    }
+
+    .legal-note p {
+      margin: 6px 0;
+    }
+
+    .legal-note p:first-child {
+      margin-top: 0;
+    }
+
+    .legal-note p:last-child {
+      margin-bottom: 0;
+    }
+
+    .legal-note strong {
+      color: var(--text);
+    }
+
+    .legal-perm-list {
+      display: grid;
+      gap: 7px;
+      margin: 8px 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .legal-perm-list > li {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .legal-perm-list > li + li {
+      margin-top: 0;
+    }
+
+    .legal-perm {
+      display: inline-block;
+      margin-right: 6px;
+      padding: 0 8px;
+      border-radius: var(--pill);
+      background: var(--card);
+      color: var(--text-2);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.75;
+      vertical-align: 1px;
+    }
+
+    .legal-perm.is-write {
+      background: var(--yellow-soft);
+      color: var(--legal-yellow);
+    }
+
+    .legal-perm.is-danger {
+      background: var(--red-soft);
+      color: var(--legal-red);
+    }
+
+    .legal-perm-list strong {
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+
+    .legal-perm-use {
+      display: block;
+      margin-top: 2px;
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .legal-clauses {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: legal-clause;
+    }
+
+    .legal-clauses > li {
+      position: relative;
+      min-width: 0;
+      margin: 0;
+      counter-increment: legal-clause;
+      padding: 10px 13px 10px 42px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 13.5px;
+      line-height: 1.78;
+    }
+
+    .legal-clauses > li + li {
+      margin-top: 0;
+    }
+
+    .legal-clauses > li::before {
+      position: absolute;
+      top: 11px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--legal-orange);
+      font-size: 10.5px;
+      font-weight: 800;
+      content: counter(legal-clause);
+    }
+
+    .legal-clauses strong {
+      color: var(--text);
+    }
+
+    .legal-clauses.is-danger > li {
+      border-color: var(--red);
+      background: var(--red-soft);
+      color: var(--text);
+    }
+
+    .legal-clauses.is-danger > li::before {
+      background: var(--red);
+      color: var(--bg);
+    }
+
+    .legal-fact-list {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0 0;
+    }
+
+    .legal-fact {
+      min-width: 0;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .legal-fact.is-safe {
+      border-left-color: var(--green);
+    }
+
+    .legal-fact.is-warn {
+      border-left-color: var(--red);
+    }
+
+    .legal-fact strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .legal-fact p {
+      margin: 0;
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1.78;
+    }
+
+    .legal-fact p strong {
+      display: inline;
+      font-size: inherit;
+    }
+
+    .legal-block .callout {
+      margin: 12px 0 0;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.78;
+    }
+
+    .legal-block > .legal-clauses + .legal-banner,
+    .legal-block > .legal-fact-list + p,
+    .legal-block > .legal-endpoint-list + .legal-note {
+      margin-top: 14px;
+    }
+
+    .legal-block > .legal-clauses + .legal-banner {
+      margin-bottom: 0;
+    }
+
+    .legal-block > .legal-clauses + .legal-banner + .legal-banner {
+      margin-top: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .legal-meta,
+      .legal-summary-grid,
+      .legal-pact-grid,
+      .legal-checklist,
+      .legal-chip-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .legal-block {
+        padding: 16px 14px;
+      }
+
+      .legal-summary {
+        padding: 14px;
+      }
+
+      .legal-endpoint {
+        padding: 11px 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .legal-kv > div {
+        display: block;
+      }
+
+      .legal-kv dt {
+        margin-bottom: 1px;
+      }
+
+      .legal-endpoint-title {
+        flex-basis: 100%;
+      }
+    }
+
+
     @media print {
       :root {
         --bg: #ffffff;
@@ -949,6 +1637,57 @@
         padding-top: 24px;
         border-top: 1px solid #cccccc;
       }
+
+      .doc-section.legal-section {
+        break-inside: auto;
+      }
+
+      .legal-summary,
+      .legal-block,
+      .legal-banner,
+      .legal-fact,
+      .legal-endpoint,
+      .legal-pact,
+      .legal-summary-card,
+      .legal-chip,
+      .legal-note,
+      .legal-perm-list > li,
+      .legal-clauses > li,
+      .legal-meta-item {
+        background: #ffffff !important;
+        border-color: #cccccc;
+      }
+
+      .legal-summary,
+      .legal-block,
+      .legal-endpoint,
+      .legal-fact,
+      .legal-pact,
+      .legal-summary-card,
+      .legal-chip,
+      .legal-note,
+      .legal-perm-list > li,
+      .legal-clauses > li,
+      .legal-meta-item,
+      .legal-banner {
+        break-inside: avoid;
+      }
+
+      .legal-clauses.is-danger > li {
+        border-color: #b45309;
+        background: #fffbeb !important;
+      }
+
+      .legal-tag,
+      .legal-perm,
+      .legal-endpoint-no,
+      .legal-pact::before,
+      .legal-clauses > li::before,
+      .legal-checklist > li::before {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
 
       .table-wrap {
         overflow: visible;
@@ -1108,7 +1847,7 @@
         </ol>
 
         <h3 id="update-steps">更新</h3>
-        <p>在“关于 → 检查更新”中先选择更新分支：<span class="code">main</span>（默认，稳定）或 <span class="code">dev</span>（测试）。查询更新状态后点击“立即更新”，扩展会调用酒馆服务端接口切换到所选分支并直接拉取最新提交，成功约 1.5 秒后自动刷新网页。临时更新失败或当前是非 Git 安装时，可在管理扩展程序中点击更新，完成后手动刷新网页。</p>
+        <p>在“关于 → 检查更新”中先选择更新分支：<span class="code">main</span>（默认，稳定）或 <span class="code">dev</span>（测试）。查询更新状态后点击“更新并刷新”，扩展会调用酒馆服务端接口切换到所选分支并直接拉取最新提交，成功约 1.5 秒后自动刷新网页。临时更新失败或当前是非 Git 安装时，可在管理扩展程序中点击更新，完成后手动刷新网页。</p>
 
         <h3 id="install-data-compat">旧数据兼容</h3>
         <p>旧版导出数据可以通过导入功能进入当前版本。导入后，扩展会按记录时间、模型、Token、钱包、接入和密钥信息进行去重；钱包配置也会随兼容格式一并恢复。</p>
@@ -1615,7 +2354,7 @@
 
         <h3 id="settings-peak-dot">峰值提示小圆点</h3>
         <ul>
-          <li><strong>新安装默认关闭</strong>：开启后在面板外显示一个可拖动的小圆点，用颜色提示当前处于高峰还是空闲时段，位置会自动记忆。</li>
+          <li><strong>新安装默认关闭</strong>：开启后在面板外显示一个可拖动的小圆点，用颜色提示当前处于高峰还是空闲时段（周末、中国法定节假日或额外空闲日期按全天低谷显示），位置会自动记忆。</li>
           <li>从旧版本升级的用户保持原有开关状态（旧版本默认开启且已写入设置，本次调整只影响全新安装；极早版本没有该字段时按旧的「开启」迁移，不会无声消失）。</li>
           <li>圆点丢失或位置跑偏时，可在设置页点「重置位置」恢复默认位置。</li>
         </ul>
@@ -1657,10 +2396,6 @@
             </tbody>
           </table>
         </div>
-        </div>
-
-        <h3 id="settings-peak-dot">峰值提示圆点</h3>
-        <p>峰值提示圆点用于在扩展入口附近提示当前是否处于高峰时段，处于周末、中国法定节假日或补充的额外空闲日期时显示为全天低谷。可以关闭提示，也可以重置圆点位置。</p>
 
         <h3 id="settings-debug">调试模式</h3>
         <ul>
@@ -1789,8 +2524,8 @@
           <li>进入“关于”页，点击“检查更新”可以主动查询新版本，结果（含“已是最新版本”）都会给出提示。</li>
           <li>检查更新会同时尝试 GitHub 直连与几个公开加速镜像，哪个先返回有效结果就用哪个；实时源全部不可用时才退到 CDN 缓存源，因此网络受限的环境下也能查到版本。</li>
           <li>如果连提交比对都拿不到，扩展会退回用分支上的清单版本号判断是否有新版本，此时提示里给的是版本号（如 <span class="code">v3.2.1</span>）而不是提交哈希。</li>
-          <li>扩展打开后也会按节流策略针对所选分支进行自动检查；发现更新、或当前分支与所选分支不一致时，会显示提示与“立即更新”按钮；<strong>已是最新版本时不弹提示</strong>，避免每次打开面板都打扰。</li>
-          <li>点击“立即更新”后，扩展通过酒馆服务端接口切换到所选分支并执行更新，成功后自动刷新网页。</li>
+          <li>扩展打开后也会按节流策略针对所选分支进行自动检查；发现更新、或当前分支与所选分支不一致时，会显示提示与“更新并刷新”按钮；<strong>已是最新版本时不弹提示</strong>，避免每次打开面板都打扰。</li>
+          <li>点击“更新并刷新”后，扩展通过酒馆服务端接口切换到所选分支并执行更新，成功后自动刷新网页。</li>
           <li>全局扩展需要管理员权限；非 Git 安装或服务端更新失败时，检查失败不等于扩展失效，可以稍后重试或通过管理扩展程序更新。</li>
           <li>更新完成后刷新网页，确保脚本和样式同步生效。</li>
         </ul>
@@ -1940,251 +2675,424 @@
         </div>
       </section>
 
-      <section class="doc-section" id="privacy" data-keywords="隐私 密钥 校准密钥 XOR WebDAV models.dev 数据上传 聊天内容 网络请求 域名 权限 删除 匿名使用统计 遥测 上报 匿名标识 关闭 卸载 清理数据 请求日志 问题反馈 上传日志 诊断包 脱敏 打码 接收地址 IP 哈希">
+      <section class="doc-section legal-section" id="privacy" data-keywords="隐私 密钥 校准密钥 XOR WebDAV models.dev 数据上传 聊天内容 网络请求 域名 权限 删除 匿名使用统计 遥测 上报 匿名标识 关闭 卸载 清理数据 请求日志 问题反馈 上传日志 诊断包 脱敏 打码 接收地址 IP 哈希">
         <div class="section-kicker">隐私声明</div>
         <h2 id="privacy-title">隐私声明</h2>
-        <p class="lead">本扩展是纯前端、本地运行的 SillyTavern 原生扩展，完整代码开源（MIT 许可证），可随时审查。本声明基于实际代码行为编写，逐项如实披露本扩展的全部网络请求与敏感操作。</p>
-        <p><strong>适用对象：</strong>SillyTavern 扩展「API用量统计」（Api-Usage，仓库：<a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">janmk1453/Api-Usage</a>）<br>
-        <strong>适用版本：</strong>当前发行版本及功能行为一致的后续版本<br>
-        <strong>最后更新：</strong>2026年11月15日</p>
+        <p class="lead">本扩展是纯前端、本地运行的 SillyTavern 原生扩展，完整代码公开（MITNC-1.0 许可证，源可用许可），可随时审查。本声明基于实际代码行为编写，逐项如实披露本扩展的全部网络请求与敏感操作。</p>
+        <dl class="legal-meta">
+          <div class="legal-meta-item"><dt>适用对象</dt><dd>SillyTavern 扩展「API用量统计」（Api-Usage）<br><a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">janmk1453/Api-Usage</a></dd></div>
+          <div class="legal-meta-item"><dt>适用版本</dt><dd>当前发行版本及功能行为一致的后续版本</dd></div>
+          <div class="legal-meta-item"><dt>最后更新</dt><dd>2026年12月20日</dd></div>
+        </dl>
 
-        <h3 id="privacy-commitments">一、核心承诺</h3>
-        <ol class="steps">
-          <li>本扩展<strong>不主动采集、不上传任何可识别个人身份的数据</strong>。离开设备的数据只有两类：一是可在「设置 → 匿名使用统计」一键关闭的匿名使用统计（随机设备标识、环境分桶、页面使用次数、扩展版本与渲染耗时分桶），其中不含聊天内容、模型名、密钥、余额、费用与接口地址，详见第十节；二是你在「问题反馈」里<strong>主动点「同意并上传」</strong>之后才发送的诊断包，内容与接收方见第十一节。除这两类，本扩展不会自行向外发送任何数据。</li>
-          <li>本扩展发起的所有网络请求<strong>仅限于本声明第四节列出的域名</strong>，除该清单外不存在任何其他网络访问。</li>
-          <li>本扩展<strong>无法获取用户储存在酒馆中的明文 API 密钥</strong>，详见第五节。</li>
-          <li>用户主动填入本扩展的校准密钥<strong>不会被上传到除钱包所对应厂商的余额/额度接口以外的任何位置</strong>，且由浏览器直连、不经过任何第三方中转，详见第六节。</li>
-        </ol>
-
-        <h3 id="privacy-not-doing">二、本扩展明确不做的事</h3>
-        <ul>
-          <li>不读取、不保存、不上传用户储存在酒馆中的完整明文密钥；</li>
-          <li>不修改、不删除酒馆的聊天记录、角色卡数据、世界书、预设或酒馆密钥本体；</li>
-          <li>除你主动上传的「问题反馈」诊断包外，不将对话正文发送到本扩展自身或开发者的任何服务器（该诊断包含请求正文里的聊天与提示词，上传与否完全由你决定，详见第十一节）；</li>
-          <li>不进行任何形式的用户画像、行为追踪或数据售卖；</li>
-          <li>不参与导入导出与云同步的数据：<strong>校准密钥</strong>与<strong>对话正文明细</strong>（详见第六、八节）。</li>
-        </ul>
-
-        <h3 id="privacy-scope">三、数据处理的总体范围</h3>
-        <p>本扩展在本地处理的数据包括：</p>
-        <ul>
-          <li>请求元数据：模型名称、接口来源类型（官方、自定义、反代）、自定义接口地址、密钥条目标签、消息条数；</li>
-          <li>用量数据：Token 数（输入、输出、缓存命中、未命中）、耗时、首字延迟、思维链耗时、结束原因、本地估算费用；</li>
-          <li>接入标识：接口地址、密钥条目编号、备注与掩码末三位组成的来源标签；</li>
-          <li>对话归属：当前对话的标识与名称（仅用于「按对话筛选、统计」的展示）；</li>
-          <li>明细快照：最近若干次请求的消息与响应快照（有严格截断与保留上限，详见第八节）。</li>
-        </ul>
-        <p>以上数据<strong>全部仅存储于用户本地</strong>（浏览器 IndexedDB、localStorage 及酒馆自身的扩展设置中），除用户主动触发 WebDAV 同步、或主动上传「问题反馈」诊断包（见第十一节）外不会离开用户设备。</p>
-
-        <h3 id="privacy-endpoints">四、网络请求域名完整披露</h3>
-        <p>下表为本扩展代码中<strong>全部</strong>可能发起的网络请求：</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>域名</th><th>资源</th><th>功能</th><th>触发条件</th><th>发送内容</th></tr></thead>
-            <tbody>
-              <tr><td>1</td><td><span class="code">api.deepseek.com</span>、<span class="code">api.moonshot.cn</span>、<span class="code">api.moonshot.ai</span>、<span class="code">api.siliconflow.cn</span>、<span class="code">openrouter.ai</span>、<span class="code">api.stepfun.com</span>、<span class="code">api.novita.ai</span></td><td><span class="code">/user/balance</span>、<span class="code">/v1/users/me/balance</span>、<span class="code">/v1/user/info</span>、<span class="code">/api/v1/credits</span>、<span class="code">/v1/accounts</span>、<span class="code">/v3/user/balance</span></td><td>查询对应厂商钱包余额（校准）</td><td>仅当该钱包被识别为对应厂商（或用户在钱包内手动指定查询适配器）、且用户填写查询密钥后：手动查询，或开启「自动校准」后按设定间隔（1–1440 分钟）触发</td><td>仅 <span class="code">Authorization</span> / <span class="code">api-key</span> 请求头；不含任何聊天内容或统计数据</td></tr>
-              <tr><td>1b</td><td><span class="code">open.bigmodel.cn</span>（海外 <span class="code">api.z.ai</span>）、<span class="code">api.minimaxi.com</span>、<strong>用户自行填写的中转站地址</strong>（new-api / one-api 站点）</td><td><span class="code">/api/monitor/usage/quota/limit</span>、<span class="code">/v1/api/openplatform/coding_plan/remains</span>、<span class="code">/dashboard/billing/subscription</span>、<span class="code">/dashboard/billing/usage</span></td><td>查询套餐额度 / 中转站订阅额度（仅展示）</td><td>仅当用户为钱包选择了对应查询适配器并填写查询密钥（中转站另需用户 ID）后手动查询，或在开启「自动校准」后按设定间隔触发</td><td>仅认证请求头（<span class="code">Authorization</span>，智谱为裸密钥）与 <span class="code">New-Api-User</span> 用户 ID；不含任何聊天内容或统计数据</td></tr>
-              <tr><td>2</td><td><span class="code">models.dev</span></td><td><span class="code">/api.json</span>、<span class="code">/catalog.json</span></td><td>模型价格目录同步（「同步价格」按钮与自动同步间隔）</td><td><strong>默认不请求</strong>；仅在用户点「同步价格」或按设定间隔触发</td><td>无用户数据（纯 GET 拉取公开目录）</td></tr>
-              <tr><td>3</td><td><span class="code">raw.githubusercontent.com</span></td><td><span class="code">anomalyco/opencode/main/models.json</span></td><td>价格同步的备用数据源</td><td>同上，仅在主源拉取失败时依序尝试</td><td>无用户数据</td></tr>
-              <tr><td>4</td><td><span class="code">raw.githubusercontent.com</span>、<span class="code">ghproxy.net</span>、<span class="code">gh-proxy.com</span>、<span class="code">gh-proxy.org</span>、<span class="code">raw.gitmirror.com</span>、<span class="code">cdn.jsdelivr.net</span>、<span class="code">fastly.jsdelivr.net</span>、<span class="code">cdn.jsdmirror.com</span>、<span class="code">jsd.onmicrosoft.cn</span>（同一份 <span class="code">manifest.json</span> / <span class="code">update-policy.json</span> 的多源镜像，均为公开只读加速）</td><td><span class="code">janmk1453/Api-Usage/{main|dev}/manifest.json</span></td><td>检查所选分支的扩展更新（九个来源分两梯队并发，实时源优先、CDN 缓存源仅兜底）</td><td>面板打开后的自动检查与手动“检查更新”（每梯队 3 秒超时）</td><td>无用户数据（仅缓存破坏用的时间戳参数）</td></tr>
-              <tr><td>5</td><td><span class="code">api.github.com</span>、<span class="code">gh-proxy.com</span>（包装 <span class="code">api.github.com</span>）</td><td><span class="code">repos/janmk1453/Api-Usage/compare/.../{main|dev}</span></td><td>检查所选分支的扩展更新（提交比对）</td><td>同上，仅在本地版本与清单版本不一致时</td><td>无用户数据（仅比较目标与缓存破坏时间戳）</td></tr>
-              <tr><td>6</td><td><span class="code">open.er-api.com</span>、<span class="code">api.exchangerate-api.com</span></td><td><span class="code">USD</span> 汇率</td><td>美元→人民币汇率换算</td><td>仅在启用价格同步或美元展示功能时拉取（有缓存间隔）</td><td>无用户数据</td></tr>
-              <tr><td>7</td><td><strong>用户自行填写的 WebDAV 服务器</strong>（设置中的占位示例为 <span class="code">dav.jianguoyun.com</span>，实际地址完全由用户决定）</td><td>用户指定路径下的单一同步文件 <span class="code">DeepSeekStatSync.json</span></td><td>多设备备份与合并同步</td><td>仅当用户显式填写地址、用户名与密码并手动触发同步时；方法仅为 <span class="code">GET</span>（读取）、<span class="code">MKCOL</span>（建目录）、<span class="code">PUT</span>（写入该文件）</td><td>统计历史（<strong>已剥离消息与请求、响应明细</strong>）、聚合数据、钱包配置、扩展设置（<strong>已剔除 WebDAV 凭证</strong>）；不含校准密钥、不含对话正文</td></tr>
-              <tr><td>8</td><td><strong>用户自行填写的 CORS 代理</strong>（可选）</td><td>透传上述 WebDAV 请求</td><td>部分网盘不提供 CORS 响应头时的中转</td><td>仅当用户主动填写代理地址</td><td>与第 7 项相同（经代理转发）</td></tr>
-              <tr><td>9</td><td><strong>本机酒馆服务端</strong></td><td><span class="code">POST /api/extensions/version</span>、<span class="code">POST /api/extensions/switch</span>、<span class="code">POST /api/extensions/update</span></td><td>读取扩展当前提交、切换所选分支并执行扩展内一键更新</td><td>检查更新时自动或手动触发；点击“立即更新”时触发</td><td>仅发送扩展目录名、所选分支名与本地/全局标记，无用户数据</td></tr>
-              <tr><td>10</td><td><span class="code">stat.janmk.us.ci</span>（部署者自有的 Cloudflare Worker 域名，未使用 workers.dev）</td><td><span class="code">POST /collect</span></td><td>匿名使用统计上报（仅聚合数据，可在「设置 → 匿名使用统计」关闭）</td><td>默认开启；面板关闭或页面隐藏时合并上报（同一会话内只在结束时发一次，失败最多重试三次），关闭开关后不再发起任何请求</td><td>随机匿名标识、上报序号、客户端本地日期、上报时刻（分钟精度）、时区偏移、扩展版本、酒馆版本号、浏览器名与主版本、操作系统、CPU 架构、语言、窄屏分桶、系统深色偏好、扩展颜色模式设置（浅色 / 深色 / 跟随系统）、standalone、触屏标记、8 个页面使用次数、打开次数、会话时长、面板渲染耗时分桶；<strong>不含</strong>对话名称与内容、模型名、密钥、余额、费用、接口地址，服务端不记录 IP 地址，也不保存原始请求体</td></tr>
-              <tr><td>11</td><td><span class="code">stat.janmk.us.ci</span>（默认接收地址，可在上传弹窗「上传地址（高级）」里改成你自己的地址）</td><td><span class="code">POST /api/log</span></td><td>接收「问题反馈」诊断包（仅在你主动点「同意并上传」时触发）</td><td>只有你打开反馈弹窗、核对内容后点上传才有一次请求；取消或关闭弹窗不发任何数据</td><td>问题类型与你的补充说明、浏览器与系统环境、本扩展最近一轮请求日志（<strong>请求正文含当前对话的聊天、提示词与角色设定</strong>，敏感标头与可识别的密钥已打码）、最近报错、设置与「其他请求」探针摘要、对话名与角色名；服务端只保存上报体、接收时刻、扩展版本、大小与<strong>所连接 IP 的哈希值</strong>（SHA-256 前 8 字节，用于限流去重），<strong>不保存原始 IP 地址</strong></td></tr>
-              <tr><td>12</td><td><span class="code">raw.githubusercontent.com</span>、<span class="code">ghproxy.net</span>、<span class="code">gh-proxy.com</span>、<span class="code">gh-proxy.org</span>、<span class="code">raw.gitmirror.com</span>、<span class="code">cdn.jsdelivr.net</span>、<span class="code">fastly.jsdelivr.net</span>、<span class="code">cdn.jsdmirror.com</span>、<span class="code">jsd.onmicrosoft.cn</span>（与第 4 项同一组镜像）</td><td><span class="code">janmk1453/Api-Usage/announce/announcement.json</span></td><td>拉取扩展公告（有未读公告时在打开面板后弹窗，关于页的「公告」块也用它）</td><td>打开面板时触发，同一浏览器 30 分钟内最多一次；进入「关于」页时再强制拉一次（不受该节流限制）；拉取失败静默跳过，不影响任何功能</td><td>无用户数据（仅缓存破坏用的时间戳参数）</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p><strong>关于聊天生成请求本身：</strong>对话生成请求（SillyTavern 后端路径 <span class="code">/api/backends/chat-completions/generate</span>）始终由 SillyTavern 前端本身发往其自身后端或用户配置的接口。本扩展对该请求<strong>仅做本地观察</strong>（克隆响应用于解析用量数据），不发起、不转发、不复制、不修改该请求，也不会将其中内容发送到任何上述服务器。</p>
-        <p><strong>关于第 11 项的读取接口：</strong>接收端同一域名下的 <span class="code">GET /api/logs</span>（列表）、<span class="code">GET /api/log/view?id=…</span>（单条详情）需要部署者设置的看板口令，只由部署者本人在统计看板的「反馈」页使用；扩展本身除上传那一次 <span class="code">POST /api/log</span> 外，不会调用这两个接口。</p>
-        <p><strong>纯跳转链接（不发送任何数据）：</strong>扩展界面中存在指向 <span class="code">janmk1453.github.io/Api-Usage/</span>（使用文档）、<span class="code">github.com/janmk1453/Api-Usage</span>、<span class="code">github.com/janmk1453/deepseek-tavern-script</span>（仓库与致谢）的超链接，仅在用户主动点击时由浏览器打开，不随附任何数据。</p>
-
-        <h3 id="privacy-tavern-keys">五、关于酒馆中已储存的密钥</h3>
-        <p>本扩展为了在统计中区分「哪一条密钥发起了请求」，会通过 SillyTavern 官方扩展接口读取酒馆密钥管理模块的<strong>状态信息</strong>。本扩展有且只能获得：</p>
-        <ul>
-          <li>密钥条目的<strong>编号</strong>（id）；</li>
-          <li>密钥条目的<strong>用户备注</strong>（label）；</li>
-          <li>密钥条目<strong>掩码值的末三位字符</strong>。</li>
-        </ul>
-        <p>以上信息仅用于生成独立区分请求来源的标签（如 <span class="code">密钥A •••x9f</span>），<strong>不会且无法读取、保存或上传完整明文密钥</strong>。用户储存在酒馆本身的密钥是安全的，本扩展无法获取真实密钥；当请求经由反向代理发出时，本扩展也不会记录任何密钥归属信息。</p>
-
-        <h3 id="privacy-calibration-key">六、关于用户主动填入的校准密钥</h3>
-        <ul>
-          <li>用户在钱包页主动填写的校准密钥是<strong>实际可用</strong>的密钥，且<strong>仅会被用于查询该钱包所对应厂商的余额或套餐额度接口</strong>（域名与路径见第四节第 1、1b 项），这类查询不会产生任何扣费或消耗；</li>
-          <li>查询由<strong>浏览器直接</strong>发送至厂商接口，不经过任何第三方；扩展不提供、也不内置任何余额查询代理服务；对于未开放跨域（CORS）的厂商，查询会在浏览器端直接失败并提示，不会改用其他途径绕过；</li>
-          <li>校准密钥仅经 <strong>XOR 混淆</strong>后存放于 SillyTavern 的扩展设置与浏览器本地存储中；</li>
-          <li>校准密钥<strong>不进入</strong>历史记录、统计聚合、调试日志、导入导出文件或 WebDAV 同步；</li>
-          <li><strong>XOR 不是安全加密</strong>，仅能防止明文直接可见。请使用权限受限的密钥（如仅具只读余额权限的密钥）并自行评估风险。</li>
-        </ul>
-        <p>用户填写的 WebDAV 应用密码同样仅经 XOR 混淆后存放于本地，仅用于 WebDAV 同步的 Basic 认证，不参与导出与同步。</p>
-
-        <h3 id="privacy-sensitive-ops">七、高权限 / 敏感操作声明</h3>
-        <h4 id="privacy-outside-chat">A. 卡外数据操作（酒馆当前对话之外的数据）</h4>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>权限类型</th><th>操作对象</th><th>用途说明</th></tr></thead>
-            <tbody>
-              <tr><td>读取</td><td>酒馆密钥管理状态（条目编号、用户备注、掩码末三位）</td><td>生成来源标签，在统计中区分请求由哪条密钥发起</td></tr>
-              <tr><td>读取</td><td>对话生成请求参数（模型、来源类型、自定义接口地址、反代地址、密钥条目编号、消息条数）</td><td>识别请求的接入方式与计费归属（钱包、接口、密钥）</td></tr>
-              <tr><td>读取</td><td>当前对话标识与名称（酒馆上下文 <span class="code">getCurrentChatId</span> 与当前角色卡的对话字段）</td><td>仅用于「按对话筛选、统计」与「最耗对话」等展示功能</td></tr>
-              <tr><td>读取 + 写入</td><td>酒馆扩展设置中本扩展自己的命名空间（<span class="code">api_usage_stat</span>）</td><td>保存本扩展的设置项、最近 200 条历史镜像（旧版降级用）、XOR 混淆的校准密钥与 WebDAV 密码、匿名使用统计的匿名标识与待重发上报数据；该命名空间随酒馆自身设置保存在用户本地服务端，本扩展不写入其他扩展的命名空间</td></tr>
-              <tr><td>读取 + 写入 + 删除</td><td>浏览器 IndexedDB（数据库名 <span class="code">api_usage_stat_db_v2</span>，旧版 <span class="code">api_usage_stat_db</span> 仅迁移/回退只读）与 localStorage</td><td>存储全部历史记录（records 完整记录 + stats 轻量投影）、更新检查时间戳、峰值圆点位置、调试日志等本扩展自身数据；删除仅针对本扩展自己的键</td></tr>
-              <tr><td>读取 + 写入</td><td>用户配置的 WebDAV 服务器上<strong>用户指定路径</strong>下的单一同步文件（<span class="code">DeepSeekStatSync.json</span>）</td><td>备份与多设备合并同步；不会读取、覆盖或删除该路径之外的任何文件；仅在用户显式配置并手动触发时执行</td></tr>
-              <tr><td>删除</td><td>仅限本扩展自身数据</td><td>卸载扩展时（<span class="code">onDelete</span> 钩子）只移除界面与运行时、数据保留；在酒馆删除确认框里勾选“同时清理扩展数据”后，再由 <span class="code">onClean</span> 钩子删除酒馆设置中本扩展命名空间的数据、浏览器 IndexedDB 中的冷历史与迁移备份、以及全部本地缓存键（不可恢复）</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>本扩展<strong>不读取</strong>其他角色卡数据、世界书、预设、酒馆聊天文件，也<strong>不访问</strong>SillyTavern 服务端文件系统或浏览器本地数据之外的内容。</p>
-
-        <h4 id="privacy-inside-chat">B. 卡内数据操作（与当前对话相关的数据）</h4>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>权限类型</th><th>操作对象</th><th>用途说明</th></tr></thead>
-            <tbody>
-              <tr><td>读取（仅本地观察）</td><td>最近一次对话生成请求的末尾消息（最多 10 条）及对应响应</td><td>用于「历史记录」页展示单次请求、响应详情（模型参数、用量、耗时等）</td></tr>
-              <tr><td>本地保存</td><td>上述消息内容（每条正文截断至 600 字符）与响应文本（截断至 200,000 字符）</td><td>仅保存于用户本地；<strong>持久化后仅最近 5 条记录保留明细，其余记录的明细字段会被自动剥离</strong>，且<strong>不参与导入导出与 WebDAV 同步</strong></td></tr>
-              <tr><td>写入 / 删除</td><td><strong>无</strong></td><td>本扩展不会写入、修改或删除酒馆的任何聊天记录、消息、角色卡数据或世界书</td></tr>
-            </tbody>
-          </table>
+        <div class="legal-summary">
+          <div class="legal-summary-head">先看重点</div>
+          <div class="legal-summary-grid">
+            <div class="legal-summary-card"><strong>默认只留在本机</strong><span>历史、设置、钱包与日志保存在本地；离开设备的数据只有两类——可关闭的匿名使用统计，以及由你主动点「同意并上传」的诊断包；此外仅在你主动触发 WebDAV 同步时才会写入你指定的服务器。</span></div>
+            <div class="legal-summary-card"><strong>域名清单即全部网络访问</strong><span>本扩展可能发起的每一个网络请求都在第四节逐项列出，清单之外不存在其他网络访问。</span></div>
+            <div class="legal-summary-card"><strong>读不到酒馆的明文密钥</strong><span>只能取得密钥条目的编号、备注与掩码末三位，用来区分请求来源；不会也无法读取、保存或上传完整明文密钥。</span></div>
+            <div class="legal-summary-card"><strong>敏感操作逐项交代</strong><span>校准密钥只用于直连厂商查询余额与额度；破坏性操作只作用于本扩展自身数据，卸载默认不删数据。</span></div>
+          </div>
         </div>
 
-        <h4 id="privacy-destructive">C. 破坏性操作声明</h4>
-        <p>本扩展存在以下<strong>不可恢复的删除操作</strong>，且全部<strong>仅作用于本扩展自身记录的统计数据</strong>，不涉及酒馆任何原生数据：</p>
-        <ol class="steps">
-          <li><strong>清理记录：</strong>清空历史或移除调试记录，仅删除本扩展本地统计；</li>
-          <li><strong>删除钱包 / 校准密钥：</strong>删除对应钱包配置及其本地保存的校准密钥；</li>
-          <li><strong>卸载扩展：</strong>默认只移除界面与运行时，统计、设置与钱包配置原样保留（重新安装后仍能看到之前的数据）；只有删除确认框里的“同时清理扩展数据”被勾选时，才会连酒馆设置中本扩展命名空间的数据、浏览器 IndexedDB 中的历史记录库（含旧冷库）与迁移备份、以及全部本地缓存键一起删除，该操作<strong>不可恢复</strong>。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="privacy-commitments">一、核心承诺</h3>
+          <div class="legal-pact-grid">
+            <div class="legal-pact" data-no="01"><strong>不主动采集、不上传可识别个人身份数据</strong><span>本扩展不主动采集、不上传任何可识别个人身份的数据。离开设备的数据只有两类：一是可在「设置 → 匿名使用统计」一键关闭的匿名使用统计（随机设备标识、环境分桶、页面使用次数、扩展版本与渲染耗时分桶），其中不含聊天内容、模型名、密钥、余额、费用与接口地址，详见第十节；二是你在「问题反馈」里主动点「同意并上传」之后才发送的诊断包，内容与接收方见第十一节。除这两类，本扩展不会自行向外发送任何数据。</span></div>
+            <div class="legal-pact" data-no="02"><strong>网络请求仅限于白名单域名</strong><span>本扩展发起的所有网络请求仅限于本声明第四节列出的域名，除该清单外不存在任何其他网络访问。</span></div>
+            <div class="legal-pact" data-no="03"><strong>无法获取酒馆中的明文 API 密钥</strong><span>本扩展无法获取用户储存在酒馆中的明文 API 密钥，详见第五节。</span></div>
+            <div class="legal-pact" data-no="04"><strong>校准密钥只发往对应厂商</strong><span>用户主动填入本扩展的校准密钥不会被上传到除钱包所对应厂商的余额/额度接口以外的任何位置，且由浏览器直连、不经过任何第三方中转，详见第六节。</span></div>
+          </div>
+        </div>
 
-        <h3 id="privacy-storage">八、数据存储、留存与删除</h3>
-        <ul>
-          <li><strong>设置与镜像：</strong>全部设置与最近 200 条历史镜像存于酒馆扩展设置（随酒馆保存于用户本地服务端）；</li>
-          <li><strong>历史记录：</strong>全部存于浏览器 IndexedDB 分片库（records 完整记录 + stats 轻量投影，不设条数上限，按页读取）；酒馆设置里只保留最近 200 条镜像用于旧版降级；</li>
-          <li><strong>明细：</strong>最近 5 条记录会额外在浏览器 IndexedDB（库 <span class="code">api_usage_detail_db</span>）里保留完整请求体、打码后的请求头与完整响应原文，详情页按可折叠 JSON 树展示；超出 5 条自动删除，<strong>不进导入导出、云同步与任何上传</strong>；其余记录只保留统计字段与限量摘要（消息每条最多 600 字、响应最多 200,000 字符）；</li>
-          <li><strong>调试日志：</strong>仅存于本地 localStorage，可随时清除，不含聊天正文；</li>
-          <li><strong>请求日志：</strong>最近一轮对话请求的标头、正文与响应只存于本地 localStorage（键 <span class="code">aus_last_request_v1</span>，正文上限 200,000 字符、敏感标头打码），每次请求整体覆盖；另有一份最近三轮对话摘要（键 <span class="code">aus_recent_turns_v1</span>，只存角色、每条前 400 字与字符数，整体上限 8 KB，随新对话滚动覆盖），用于反馈时定位上下文。两者都可在「设置 → 问题反馈 / 请求日志」随时清空，<strong>不进入历史记录、统计、导出与云同步</strong>。正文按原文保存，其中含有该轮的聊天与提示词；</li>
-          <li><strong>已上传的反馈：</strong>上传成功后数据由接收方（默认是本项目自建接收端，或你自己填写的地址）保存，本扩展无法读取、修改或代为删除，需要删除请联系对应接收方；</li>
-          <li><strong>旧版迁移备份：</strong>升级到当前数据结构时会留下一份包含旧版存档、设置、余额与旧密钥字段的原始字符串快照，存于浏览器 IndexedDB（键名 <span class="code">migration_backup_&lt;时间戳&gt;</span>）。程序不会读取它，用户可在设置页“存储占用”中一键清理（二次确认，仅删除该键）；升级前仍想找回旧数据时再保留。</li>
-          <li><strong>卸载行为：</strong>默认卸载只移除界面与运行时，酒馆设置中本扩展的数据、IndexedDB 中的历史记录库（含旧冷库）、详情原文与迁移备份、以及上述本地缓存键都会保留；在酒馆的删除确认框里勾选“同时清理扩展数据”，才会把这几处（含 v2 历史库与旧冷库）一并删除（<strong>不可恢复</strong>，建议先导出备份）。酒馆版本低于 1.18.0 时不会出现该勾选项，此时需要彻底清除请在浏览器「清除站点数据、存储」中清理；</li>
-          <li>用户可随时通过导出功能取得全部统计数据的明文 JSON 副本。</li>
-        </ul>
+        <div class="legal-block">
+          <h3 id="privacy-not-doing">二、本扩展明确不做的事</h3>
+          <ul class="legal-checklist">
+            <li>不读取、不保存、不上传用户储存在酒馆中的完整明文密钥；</li>
+            <li>不修改、不删除酒馆的聊天记录、角色卡数据、世界书、预设或酒馆密钥本体；</li>
+            <li>除你主动上传的「问题反馈」诊断包外，不将对话正文发送到本扩展自身或开发者的任何服务器（该诊断包含请求正文里的聊天与提示词，上传与否完全由你决定，详见第十一节）；</li>
+            <li>不进行任何形式的用户画像、行为追踪或数据售卖；</li>
+            <li>不参与导入导出与云同步的数据：<strong>校准密钥</strong>与<strong>对话正文明细</strong>（详见第六、八节）。</li>
+          </ul>
+        </div>
 
-        <h3 id="privacy-third-parties">九、第三方服务说明</h3>
-        <ul>
-          <li><a href="https://models.dev" target="_blank" rel="noreferrer">models.dev</a> 为公开的第三方模型价格目录。本扩展仅拉取其中的价格数据用于本地展示与估算，不发送任何用户数据；</li>
-          <li>汇率、价格目录等第三方公开接口的可用性与准确性不由本扩展控制；</li>
-          <li>WebDAV 同步的数据安全<strong>取决于用户自行选择的存储服务与网络环境</strong>（含可选的 CORS 代理），请选择可信的服务商。</li>
-        </ul>
+        <div class="legal-block">
+          <h3 id="privacy-scope">三、数据处理的总体范围</h3>
+          <p>本扩展在本地处理的数据包括：</p>
+          <div class="legal-chip-grid">
+            <div class="legal-chip"><strong>请求元数据</strong><span>模型名称、接口来源类型（官方、自定义、反代）、自定义接口地址、密钥条目标签、消息条数；</span></div>
+            <div class="legal-chip"><strong>用量数据</strong><span>Token 数（输入、输出、缓存命中、未命中）、耗时、首字延迟、思维链耗时、结束原因、本地估算费用；</span></div>
+            <div class="legal-chip"><strong>接入标识</strong><span>接口地址、密钥条目编号、备注与掩码末三位组成的来源标签；</span></div>
+            <div class="legal-chip"><strong>对话归属</strong><span>当前对话的标识与名称（仅用于「按对话筛选、统计」的展示）；</span></div>
+            <div class="legal-chip"><strong>明细快照</strong><span>最近若干次请求的消息与响应快照（有严格截断与保留上限，详见第八节）。</span></div>
+          </div>
+          <div class="callout tip">以上数据<strong>全部仅存储于用户本地</strong>（浏览器 IndexedDB、localStorage 及酒馆自身的扩展设置中），除用户主动触发 WebDAV 同步、或主动上传「问题反馈」诊断包（见第十一节）外不会离开用户设备。</div>
+        </div>
 
-        <h3 id="privacy-telemetry">十、匿名使用统计（可关闭）</h3>
-        <p>从加入该功能的版本开始，扩展默认开启一份<strong>匿名、聚合、去标识化</strong>的使用统计，用于了解功能的使用规模与改进方向。数据由部署者自建的 Cloudflare Worker 接收并存入 Cloudflare D1 数据库，不经过任何商业统计服务，接入地址见第四节第 10 项。</p>
-        <ul>
-          <li><strong>采集内容：</strong>随机生成的匿名标识（首次运行时在本地生成，不包含任何设备指纹）、上报序号、客户端本地日期、上报时刻（时间戳，服务端归一为分钟精度）、时区偏移、扩展版本、酒馆版本号（经酒馆上下文或同源 <span class="code">/version</span> 接口在本地获取；在 TauriTavern 宿主下为内嵌前端基线版本）、TauriTavern 版本号（仅 TauriTavern 宿主有值，用于区分宿主与版本分布，上游 SillyTavern 不产生该字段）、浏览器名与主版本、操作系统、CPU 架构、语言、面板宽度分桶、系统深色偏好、扩展颜色模式设置（浅色 / 深色 / 跟随系统）、是否 standalone、触屏标记、8 个页面的使用次数、打开面板次数、会话时长、面板首帧渲染耗时分桶。</li>
-          <li><strong>明确不采集：</strong>对话名称与内容、模型名、密钥信息、余额与费用、接口地址、User-Agent 原文、精确屏幕分辨率、设备型号；服务端<strong>不记录 IP 地址</strong>，也不保存原始请求体，只把校验后的白名单字段写入数据库。</li>
-          <li><strong>上报时机：</strong>面板关闭或页面隐藏时，把本次会话累计的数据合并成一次请求发出（每次打开扩展通常只产生 1 个请求）；发送失败时最多重试三次，仍失败则保留一条待重发数据，下次会话合并上报。</li>
-          <li><strong>存储与保留：</strong>匿名标识与待发数据保存在酒馆扩展设置中本扩展自己的命名空间内，<strong>不参与导入导出与 WebDAV 同步</strong>；服务端只保存去标识化后的聚合数据：每台匿名设备的<strong>最近一次环境状态与累计计数</strong>（累计打开次数、累计使用时长、各页面累计次数、首次出现日期），逐设备日数据（保留 730 天后自动清理），以及逐设备小时数据（保留 180 天后自动清理）。分钟级上报时刻仅用于按小时聚合使用趋势，无法定位到秒级行为；设备维度汇总长期保留。</li>
-          <li><strong>如何关闭：</strong>「设置 → 匿名使用统计」可一键关闭，关闭后立即停止采集与上报，不再产生任何相关网络请求；同一位置提供「重置匿名标识」，重置后服务端会按一台新设备计数，无法再与此前数据关联。</li>
-          <li>被采集的只有分桶与计数，无法还原任何具体对话、模型使用情况或金额；即便如此，如果你不希望参与，可在上述位置随时关闭。</li>
-        </ul>
-        <p>该功能完整实现可审查：客户端 <span class="code">src/services/telemetry.ts</span>，服务端 <span class="code">cloudflare/</span>（Worker、D1 建表脚本与看板页）。</p>
+        <div class="legal-block">
+          <h3 id="privacy-endpoints">四、网络请求域名完整披露</h3>
+          <p>以下清单为本扩展代码中<strong>全部</strong>可能发起的网络请求：</p>
+          <div class="legal-endpoint-list">
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">1</span><strong class="legal-endpoint-title">查询厂商钱包余额（校准）</strong><span class="legal-tag legal-tag--ok">浏览器直连厂商</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">api.deepseek.com</span>、<span class="code">api.moonshot.cn</span>、<span class="code">api.moonshot.ai</span>、<span class="code">api.siliconflow.cn</span>、<span class="code">openrouter.ai</span>、<span class="code">api.stepfun.com</span>、<span class="code">api.novita.ai</span></dd></div>
+                <div><dt>资源</dt><dd><span class="code">/user/balance</span>、<span class="code">/v1/users/me/balance</span>、<span class="code">/v1/user/info</span>、<span class="code">/api/v1/credits</span>、<span class="code">/v1/accounts</span>、<span class="code">/v3/user/balance</span></dd></div>
+                <div><dt>功能</dt><dd>查询对应厂商钱包余额（校准）</dd></div>
+                <div><dt>触发条件</dt><dd>仅当该钱包被识别为对应厂商（或用户在钱包内手动指定查询适配器）、且用户填写查询密钥后：手动查询，或开启「自动校准」后按设定间隔（1–1440 分钟）触发</dd></div>
+                <div><dt>发送内容</dt><dd>仅 <span class="code">Authorization</span> / <span class="code">api-key</span> 请求头；不含任何聊天内容或统计数据</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">1b</span><strong class="legal-endpoint-title">查询套餐额度 / 中转站订阅额度（仅展示）</strong><span class="legal-tag legal-tag--ok">浏览器直连厂商 / 中转站</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">open.bigmodel.cn</span>（海外 <span class="code">api.z.ai</span>）、<span class="code">api.minimaxi.com</span>、<strong>用户自行填写的中转站地址</strong>（new-api / one-api 站点）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">/api/monitor/usage/quota/limit</span>、<span class="code">/v1/api/openplatform/coding_plan/remains</span>、<span class="code">/dashboard/billing/subscription</span>、<span class="code">/dashboard/billing/usage</span></dd></div>
+                <div><dt>功能</dt><dd>查询套餐额度 / 中转站订阅额度（仅展示）</dd></div>
+                <div><dt>触发条件</dt><dd>仅当用户为钱包选择了对应查询适配器并填写查询密钥（中转站另需用户 ID）后手动查询，或在开启「自动校准」后按设定间隔触发</dd></div>
+                <div><dt>发送内容</dt><dd>仅认证请求头（<span class="code">Authorization</span>，智谱为裸密钥）与 <span class="code">New-Api-User</span> 用户 ID；不含任何聊天内容或统计数据</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">2</span><strong class="legal-endpoint-title">同步模型价格目录</strong><span class="legal-tag legal-tag--neutral">默认不请求</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">models.dev</span></dd></div>
+                <div><dt>资源</dt><dd><span class="code">/api.json</span>、<span class="code">/catalog.json</span></dd></div>
+                <div><dt>功能</dt><dd>模型价格目录同步（「同步价格」按钮与自动同步间隔）</dd></div>
+                <div><dt>触发条件</dt><dd><strong>默认不请求</strong>；仅在用户点「同步价格」或按设定间隔触发</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据（纯 GET 拉取公开目录）</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">3</span><strong class="legal-endpoint-title">价格同步备用数据源</strong><span class="legal-tag legal-tag--neutral">仅主源失败时</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">raw.githubusercontent.com</span></dd></div>
+                <div><dt>资源</dt><dd><span class="code">anomalyco/opencode/main/models.json</span></dd></div>
+                <div><dt>功能</dt><dd>价格同步的备用数据源</dd></div>
+                <div><dt>触发条件</dt><dd>同上，仅在主源拉取失败时依序尝试</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">4</span><strong class="legal-endpoint-title">检查扩展更新（清单比对）</strong><span class="legal-tag legal-tag--neutral">公开只读 · 多源镜像</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">raw.githubusercontent.com</span>、<span class="code">ghproxy.net</span>、<span class="code">gh-proxy.com</span>、<span class="code">gh-proxy.org</span>、<span class="code">raw.gitmirror.com</span>、<span class="code">cdn.jsdelivr.net</span>、<span class="code">fastly.jsdelivr.net</span>、<span class="code">cdn.jsdmirror.com</span>、<span class="code">jsd.onmicrosoft.cn</span>（同一份 <span class="code">manifest.json</span> / <span class="code">update-policy.json</span> 的多源镜像，均为公开只读加速）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">janmk1453/Api-Usage/{main|dev}/manifest.json</span></dd></div>
+                <div><dt>功能</dt><dd>检查所选分支的扩展更新（九个来源分两梯队并发，实时源优先、CDN 缓存源仅兜底）</dd></div>
+                <div><dt>触发条件</dt><dd>面板打开后的自动检查与手动“检查更新”（每梯队 3 秒超时）</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据（仅缓存破坏用的时间戳参数）</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">5</span><strong class="legal-endpoint-title">检查扩展更新（提交比对）</strong><span class="legal-tag legal-tag--neutral">仅版本不一致时</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">api.github.com</span>、<span class="code">gh-proxy.com</span>（包装 <span class="code">api.github.com</span>）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">repos/janmk1453/Api-Usage/compare/.../{main|dev}</span></dd></div>
+                <div><dt>功能</dt><dd>检查所选分支的扩展更新（提交比对）</dd></div>
+                <div><dt>触发条件</dt><dd>同上，仅在本地版本与清单版本不一致时</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据（仅比较目标与缓存破坏时间戳）</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">6</span><strong class="legal-endpoint-title">美元 → 人民币汇率换算</strong><span class="legal-tag legal-tag--neutral">公开汇率接口</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">open.er-api.com</span>、<span class="code">api.exchangerate-api.com</span></dd></div>
+                <div><dt>资源</dt><dd><span class="code">USD</span> 汇率</dd></div>
+                <div><dt>功能</dt><dd>美元→人民币汇率换算</dd></div>
+                <div><dt>触发条件</dt><dd>仅在启用价格同步或美元展示功能时拉取（有缓存间隔）</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">7</span><strong class="legal-endpoint-title">多设备备份与合并同步（WebDAV）</strong><span class="legal-tag legal-tag--user">仅你手动触发</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><strong>用户自行填写的 WebDAV 服务器</strong>（设置中的占位示例为 <span class="code">dav.jianguoyun.com</span>，实际地址完全由用户决定）</dd></div>
+                <div><dt>资源</dt><dd>用户指定路径下的单一同步文件 <span class="code">DeepSeekStatSync.json</span></dd></div>
+                <div><dt>功能</dt><dd>多设备备份与合并同步</dd></div>
+                <div><dt>触发条件</dt><dd>仅当用户显式填写地址、用户名与密码并手动触发同步时；方法仅为 <span class="code">GET</span>（读取）、<span class="code">MKCOL</span>（建目录）、<span class="code">PUT</span>（写入该文件）</dd></div>
+                <div><dt>发送内容</dt><dd>统计历史（<strong>已剥离消息与请求、响应明细</strong>）、聚合数据、钱包配置、扩展设置（<strong>已剔除 WebDAV 凭证</strong>）；不含校准密钥、不含对话正文</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">8</span><strong class="legal-endpoint-title">透传 WebDAV 请求（CORS 代理）</strong><span class="legal-tag legal-tag--user">仅你填写代理时</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><strong>用户自行填写的 CORS 代理</strong>（可选）</dd></div>
+                <div><dt>资源</dt><dd>透传上述 WebDAV 请求</dd></div>
+                <div><dt>功能</dt><dd>部分网盘不提供 CORS 响应头时的中转</dd></div>
+                <div><dt>触发条件</dt><dd>仅当用户主动填写代理地址</dd></div>
+                <div><dt>发送内容</dt><dd>与第 7 项相同（经代理转发）</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">9</span><strong class="legal-endpoint-title">扩展内更新与分支切换</strong><span class="legal-tag legal-tag--ok">本机酒馆服务端</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><strong>本机酒馆服务端</strong></dd></div>
+                <div><dt>资源</dt><dd><span class="code">POST /api/extensions/version</span>、<span class="code">POST /api/extensions/switch</span>、<span class="code">POST /api/extensions/update</span></dd></div>
+                <div><dt>功能</dt><dd>读取扩展当前提交、切换所选分支并执行扩展内一键更新</dd></div>
+                <div><dt>触发条件</dt><dd>检查更新时自动或手动触发；点击“更新并刷新”时触发</dd></div>
+                <div><dt>发送内容</dt><dd>仅发送扩展目录名、所选分支名与本地/全局标记，无用户数据</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">10</span><strong class="legal-endpoint-title">匿名使用统计上报（仅聚合数据）</strong><span class="legal-tag legal-tag--quiet">默认开启 · 可关闭</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">stat.janmk.us.ci</span>（部署者自有的 Cloudflare Worker 域名，未使用 workers.dev）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">POST /collect</span></dd></div>
+                <div><dt>功能</dt><dd>匿名使用统计上报（仅聚合数据，可在「设置 → 匿名使用统计」关闭）</dd></div>
+                <div><dt>触发条件</dt><dd>默认开启；面板关闭或页面隐藏时合并上报（同一会话内只在结束时发一次，失败最多重试三次），关闭开关后不再发起任何请求</dd></div>
+                <div><dt>发送内容</dt><dd>随机匿名标识、上报序号、客户端本地日期、上报时刻（分钟精度）、时区偏移、扩展版本、酒馆版本号、浏览器名与主版本、操作系统、CPU 架构、语言、窄屏分桶、系统深色偏好、扩展颜色模式设置（浅色 / 深色 / 跟随系统）、standalone、触屏标记、8 个页面使用次数、打开次数、会话时长、面板渲染耗时分桶；<strong>不含</strong>对话名称与内容、模型名、密钥、余额、费用、接口地址，服务端不记录 IP 地址，也不保存原始请求体</dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">11</span><strong class="legal-endpoint-title">上传「问题反馈」诊断包</strong><span class="legal-tag legal-tag--warn">仅你同意后上传</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">stat.janmk.us.ci</span>（默认接收地址，可在上传弹窗「上传地址（高级）」里改成你自己的地址）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">POST /api/log</span></dd></div>
+                <div><dt>功能</dt><dd>接收「问题反馈」诊断包（仅在你主动点「同意并上传」时触发）</dd></div>
+                <div><dt>触发条件</dt><dd>只有你打开反馈弹窗、核对内容后点上传才有一次请求；取消或关闭弹窗不发任何数据</dd></div>
+                <div><dt>发送内容</dt><dd>问题类型与你的补充说明、浏览器与系统环境、本扩展最近一轮请求日志（<strong>请求正文含当前对话的聊天、提示词与角色设定</strong>，敏感标头与可识别的密钥已打码）、最近报错、设置与「其他请求」探针摘要、对话名与角色名；服务端只保存上报体、接收时刻、扩展版本、大小与<strong>所连接 IP 的哈希值</strong>（SHA-256 前 8 字节，用于限流去重），<strong>不保存原始 IP 地址</strong></dd></div>
+              </dl>
+            </article>
+            <article class="legal-endpoint">
+              <div class="legal-endpoint-head"><span class="legal-endpoint-no">12</span><strong class="legal-endpoint-title">拉取扩展公告</strong><span class="legal-tag legal-tag--neutral">公开只读 · 多源镜像</span></div>
+              <dl class="legal-kv">
+                <div><dt>域名</dt><dd><span class="code">raw.githubusercontent.com</span>、<span class="code">ghproxy.net</span>、<span class="code">gh-proxy.com</span>、<span class="code">gh-proxy.org</span>、<span class="code">raw.gitmirror.com</span>、<span class="code">cdn.jsdelivr.net</span>、<span class="code">fastly.jsdelivr.net</span>、<span class="code">cdn.jsdmirror.com</span>、<span class="code">jsd.onmicrosoft.cn</span>（与第 4 项同一组镜像）</dd></div>
+                <div><dt>资源</dt><dd><span class="code">janmk1453/Api-Usage/announce/announcement.json</span></dd></div>
+                <div><dt>功能</dt><dd>拉取扩展公告（有未读公告时在打开面板后弹窗，关于页的「公告」块也用它）</dd></div>
+                <div><dt>触发条件</dt><dd>打开面板时触发，同一浏览器 30 分钟内最多一次；进入「关于」页时再强制拉一次（不受该节流限制）；拉取失败静默跳过，不影响任何功能</dd></div>
+                <div><dt>发送内容</dt><dd>无用户数据（仅缓存破坏用的时间戳参数）</dd></div>
+              </dl>
+            </article>
+          </div>
+          <div class="legal-note">
+            <p><strong>关于聊天生成请求本身：</strong>对话生成请求（SillyTavern 后端路径 <span class="code">/api/backends/chat-completions/generate</span>）始终由 SillyTavern 前端本身发往其自身后端或用户配置的接口。本扩展对该请求<strong>仅做本地观察</strong>（克隆响应用于解析用量数据），不发起、不转发、不复制、不修改该请求，也不会将其中内容发送到任何上述服务器。</p>
+            <p><strong>关于第 11 项的读取接口：</strong>接收端同一域名下的 <span class="code">GET /api/logs</span>（列表）、<span class="code">GET /api/log/view?id=…</span>（单条详情）需要部署者设置的看板口令，只由部署者本人在统计看板的「反馈」页使用；扩展本身除上传那一次 <span class="code">POST /api/log</span> 外，不会调用这两个接口。</p>
+            <p><strong>纯跳转链接（不发送任何数据）：</strong>扩展界面中存在指向 <span class="code">janmk1453.github.io/Api-Usage/</span>（使用文档）、<span class="code">github.com/janmk1453/Api-Usage</span>、<span class="code">github.com/janmk1453/deepseek-tavern-script</span>（仓库与致谢）的超链接，仅在用户主动点击时由浏览器打开，不随附任何数据。</p>
+          </div>
+        </div>
 
-        <h3 id="privacy-feedback">十一、请求日志与「问题反馈」上传</h3>
-        <p>「问题反馈 / 请求日志」（设置页「问题反馈」按钮进入，历史记录页工具栏的「反馈」也能直接进入；历史记录页顶部在出现异常时还会给出提示）是本扩展的诊断功能，用于在对话没被记录、Token 或费用明显不对时定位问题。日常使用中它<strong>不向任何地方发送数据</strong>，分两部分：</p>
-        <ul>
-          <li><strong>本地请求日志：</strong>每次对话请求开始时，把该请求的标头、正文与响应元数据写入本机 localStorage，只保留最近一轮并整体覆盖。请求头中的 <span class="code">Authorization</span>、<span class="code">x-api-key</span>、<span class="code">cookie</span>、<span class="code">x-csrf-token</span> 等敏感项打码后落盘；<strong>请求正文按原文保存</strong>（排查问题需要看真实结构），因此其中含有这一轮发给模型的聊天记录、你的输入、角色设定、世界书与系统提示词。你可以在日志页随时「清空」，清理站点数据或卸载扩展同样会删除它。</li>
-          <li><strong>上传由你主动触发：</strong>只有你在反馈弹窗里选好问题类型、展开看过「会一并上传的内容」，再点击<strong>「同意并上传」</strong>时，才会把诊断包发往弹窗里显示的接收地址（默认是本项目自建的 Cloudflare Worker，见第四节第 11 项；可改成你自己的接收端）。取消、关闭弹窗、什么都不点，都不会产生任何网络请求。</li>
-        </ul>
-        <p><strong>上传内容清单：</strong></p>
-        <ol class="steps">
-          <li>你选择的问题类型，以及你填写的补充说明（可选）；</li>
-          <li><strong>最近一轮请求日志</strong>：请求地址、请求头、请求正文（含聊天与提示词）、响应状态与耗时、模型名、<span class="code">finish_reason</span>、上游返回的用量对象；</li>
-          <li><strong>本次反馈指向的轮次</strong>（从历史记录页进入时才有）：每条被点名的历史记录摘要（模型、Token、费用、耗时、记录状态、中断原因、估算方式等）以及它前后各一条、同一归因的探针请求、发生时刻前后约两分钟的控制台报错；「上传这一条」点名 1 条，「上传反馈日志」点名提示里列出的全部异常（最多 8 条，超出的只记条数）；从日志页进入时不存在这一项；</li>
-          <li><strong>最近三轮对话</strong>：角色、每条前 400 字与字符数，用于核对上下文是否被完整记录。这一项在弹窗里默认不勾选，只有你自己勾上才会上传，不勾选时完全不包含任何对话正文；</li>
-          <li><strong>诊断摘要</strong>：最近 10 条历史记录的模型、Token、费用与接入名称（不含聊天正文）；「其他请求」探针最近 20 条请求的模型、状态与错误；最近 40 条控制台报错与未处理的 Promise 异常（可能含有酒馆或其他扩展打印的内容）；本扩展相关设置项与运行环境（时区、语言、视口尺寸、设备像素比、User-Agent）；当前对话名与角色名；已安装扩展的名称与版本清单。</li>
-        </ol>
-        <p><strong>上传前会做的清洗，以及做不到的事：</strong>上传前会把请求头、请求正文、URL 查询串与诊断数据再统一扫一遍，把键名类似 <span class="code">api_key</span> / <span class="code">token</span> / <span class="code">secret</span> / <span class="code">password</span> 的字段，以及 <span class="code">sk-</span>、<span class="code">ghp_</span>、<span class="code">Bearer</span>、<span class="code">Basic</span> 等内联凭据替换为 <span class="code">***</span>。但这只是规则匹配的尽力而为：<strong>无法保证识别聊天正文、脚本输出或自定义字段中的全部敏感信息</strong>，不要把上传的日志当作已完全脱敏，上传前请自行判断是否介意。</p>
-        <p><strong>接收与保存：</strong>数据会发送到弹窗里显示的地址，接收服务的运营者与有权限的收件人可能查看、下载并长期保存；保存期限与删除方式由接收方决定，<strong>上传后无法代为撤回或删除</strong>。请核对地址，只向信任的接收方上传。默认接收端只保存上报内容、接收时刻、扩展版本、大小与所连接 IP 的哈希值（SHA-256 前 8 字节，用于限流与去重），不保存原始 IP 地址。<strong>不想用这个功能就不点上传</strong>；「设置 → 问题反馈 / 请求日志」里的总开关可关掉历史记录页顶部的异常提示，让整条提示不再出现，日志页里的手动清空与上传入口不受影响。</p>
+        <div class="legal-block">
+          <h3 id="privacy-tavern-keys">五、关于酒馆中已储存的密钥</h3>
+          <p>本扩展为了在统计中区分「哪一条密钥发起了请求」，会通过 SillyTavern 官方扩展接口读取酒馆密钥管理模块的<strong>状态信息</strong>。本扩展有且只能获得：</p>
+          <ul>
+            <li>密钥条目的<strong>编号</strong>（id）；</li>
+            <li>密钥条目的<strong>用户备注</strong>（label）；</li>
+            <li>密钥条目<strong>掩码值的末三位字符</strong>。</li>
+          </ul>
+          <div class="callout tip">以上信息仅用于生成独立区分请求来源的标签（如 <span class="code">密钥A •••x9f</span>），<strong>不会且无法读取、保存或上传完整明文密钥</strong>。用户储存在酒馆本身的密钥是安全的，本扩展无法获取真实密钥；当请求经由反向代理发出时，本扩展也不会记录任何密钥归属信息。</div>
+        </div>
 
-        <h3 id="privacy-opensource">十二、开源与验证</h3>
-        <p>本扩展完整代码开源（MIT 许可证）：<a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage</a>。本声明所述全部行为均可通过审查源码验证。若未来版本的数据处理方式发生变化，本声明将随之更新，并在仓库中说明变更内容。</p>
+        <div class="legal-block">
+          <h3 id="privacy-calibration-key">六、关于用户主动填入的校准密钥</h3>
+          <ul>
+            <li>用户在钱包页主动填写的校准密钥是<strong>实际可用</strong>的密钥，且<strong>仅会被用于查询该钱包所对应厂商的余额或套餐额度接口</strong>（域名与路径见第四节第 1、1b 项），这类查询不会产生任何扣费或消耗；</li>
+            <li>查询由<strong>浏览器直接</strong>发送至厂商接口，不经过任何第三方；扩展不提供、也不内置任何余额查询代理服务；对于未开放跨域（CORS）的厂商，查询会在浏览器端直接失败并提示，不会改用其他途径绕过；</li>
+            <li>校准密钥仅经 <strong>XOR 混淆</strong>后存放于 SillyTavern 的扩展设置与浏览器本地存储中；</li>
+            <li>校准密钥<strong>不进入</strong>历史记录、统计聚合、调试日志、导入导出文件或 WebDAV 同步；</li>
+            <li><strong>XOR 不是安全加密</strong>，仅能防止明文直接可见。请使用权限受限的密钥（如仅具只读余额权限的密钥）并自行评估风险。</li>
+          </ul>
+          <div class="callout">用户填写的 WebDAV 应用密码同样仅经 XOR 混淆后存放于本地，仅用于 WebDAV 同步的 Basic 认证，不参与导出与同步。</div>
+        </div>
 
-        <h3 id="privacy-contact">十三、联系与反馈</h3>
-        <p>如对本声明或扩展行为有任何疑问，欢迎通过仓库 Issues 提出：<a href="https://github.com/janmk1453/Api-Usage/issues" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage/issues</a>。</p>
+        <div class="legal-block">
+          <h3 id="privacy-sensitive-ops">七、高权限 / 敏感操作声明</h3>
+          <h4 id="privacy-outside-chat">A. 卡外数据操作（酒馆当前对话之外的数据）</h4>
+          <ul class="legal-perm-list">
+            <li><span class="legal-perm">读取</span><strong>酒馆密钥管理状态（条目编号、用户备注、掩码末三位）</strong><span class="legal-perm-use">生成来源标签，在统计中区分请求由哪条密钥发起</span></li>
+            <li><span class="legal-perm">读取</span><strong>对话生成请求参数（模型、来源类型、自定义接口地址、反代地址、密钥条目编号、消息条数）</strong><span class="legal-perm-use">识别请求的接入方式与计费归属（钱包、接口、密钥）</span></li>
+            <li><span class="legal-perm">读取</span><strong>当前对话标识与名称（酒馆上下文 <span class="code">getCurrentChatId</span> 与当前角色卡的对话字段）</strong><span class="legal-perm-use">仅用于「按对话筛选、统计」与「最耗对话」等展示功能</span></li>
+            <li><span class="legal-perm is-write">读取 + 写入</span><strong>酒馆扩展设置中本扩展自己的命名空间（<span class="code">api_usage_stat</span>）</strong><span class="legal-perm-use">保存本扩展的设置项、最近 200 条历史镜像（旧版降级用）、XOR 混淆的校准密钥与 WebDAV 密码、匿名使用统计的匿名标识与待重发上报数据；该命名空间随酒馆自身设置保存在用户本地服务端，本扩展不写入其他扩展的命名空间</span></li>
+            <li><span class="legal-perm is-danger">读取 + 写入 + 删除</span><strong>浏览器 IndexedDB（数据库名 <span class="code">api_usage_stat_db_v2</span>，旧版 <span class="code">api_usage_stat_db</span> 仅迁移/回退只读）与 localStorage</strong><span class="legal-perm-use">存储全部历史记录（records 完整记录 + stats 轻量投影）、更新检查时间戳、峰值圆点位置、调试日志等本扩展自身数据；删除仅针对本扩展自己的键</span></li>
+            <li><span class="legal-perm is-write">读取 + 写入</span><strong>用户配置的 WebDAV 服务器上用户指定路径下的单一同步文件（<span class="code">DeepSeekStatSync.json</span>）</strong><span class="legal-perm-use">备份与多设备合并同步；不会读取、覆盖或删除该路径之外的任何文件；仅在用户显式配置并手动触发时执行</span></li>
+            <li><span class="legal-perm is-danger">删除</span><strong>仅限本扩展自身数据</strong><span class="legal-perm-use">卸载扩展时（<span class="code">onDelete</span> 钩子）只移除界面与运行时、数据保留；在酒馆删除确认框里勾选“同时清理扩展数据”后，再由 <span class="code">onClean</span> 钩子删除酒馆设置中本扩展命名空间的数据、浏览器 IndexedDB 中的冷历史与迁移备份、以及全部本地缓存键（不可恢复）</span></li>
+          </ul>
+          <p>本扩展<strong>不读取</strong>其他角色卡数据、世界书、预设、酒馆聊天文件，也<strong>不访问</strong>SillyTavern 服务端文件系统或浏览器本地数据之外的内容。</p>
+
+          <h4 id="privacy-inside-chat">B. 卡内数据操作（与当前对话相关的数据）</h4>
+          <ul class="legal-perm-list">
+            <li><span class="legal-perm">读取（仅本地观察）</span><strong>最近一次对话生成请求的末尾消息（最多 10 条）及对应响应</strong><span class="legal-perm-use">用于「历史记录」页展示单次请求、响应详情（模型参数、用量、耗时等）</span></li>
+            <li><span class="legal-perm">本地保存</span><strong>上述消息内容（每条正文截断至 600 字符）与响应文本（截断至 200,000 字符）</strong><span class="legal-perm-use">仅保存于用户本地；<strong>持久化后仅最近 5 条记录保留明细，其余记录的明细字段会被自动剥离</strong>，且<strong>不参与导入导出与 WebDAV 同步</strong></span></li>
+            <li><span class="legal-perm">写入 / 删除</span><strong>无</strong><span class="legal-perm-use">本扩展不会写入、修改或删除酒馆的任何聊天记录、消息、角色卡数据或世界书</span></li>
+          </ul>
+
+          <h4 id="privacy-destructive">C. 破坏性操作声明</h4>
+          <p>本扩展存在以下<strong>不可恢复的删除操作</strong>，且全部<strong>仅作用于本扩展自身记录的统计数据</strong>，不涉及酒馆任何原生数据：</p>
+          <ol class="legal-clauses is-danger">
+            <li><strong>清理记录：</strong>清空历史或移除调试记录，仅删除本扩展本地统计；</li>
+            <li><strong>删除钱包 / 校准密钥：</strong>删除对应钱包配置及其本地保存的校准密钥；</li>
+            <li><strong>卸载扩展：</strong>默认只移除界面与运行时，统计、设置与钱包配置原样保留（重新安装后仍能看到之前的数据）；只有删除确认框里的“同时清理扩展数据”被勾选时，才会连酒馆设置中本扩展命名空间的数据、浏览器 IndexedDB 中的历史记录库（含旧冷库）与迁移备份、以及全部本地缓存键一起删除，该操作<strong>不可恢复</strong>。</li>
+          </ol>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-storage">八、数据存储、留存与删除</h3>
+          <div class="legal-fact-list">
+            <div class="legal-fact"><strong>设置与镜像</strong><p>全部设置与最近 200 条历史镜像存于酒馆扩展设置（随酒馆保存于用户本地服务端）；</p></div>
+            <div class="legal-fact"><strong>历史记录</strong><p>全部存于浏览器 IndexedDB 分片库（records 完整记录 + stats 轻量投影，不设条数上限，按页读取）；酒馆设置里只保留最近 200 条镜像用于旧版降级；</p></div>
+            <div class="legal-fact"><strong>明细</strong><p>最近 5 条记录会额外在浏览器 IndexedDB（库 <span class="code">api_usage_detail_db</span>）里保留完整请求体、打码后的请求头与完整响应原文，详情页按可折叠 JSON 树展示；超出 5 条自动删除，<strong>不进导入导出、云同步与任何上传</strong>；其余记录只保留统计字段与限量摘要（消息每条最多 600 字、响应最多 200,000 字符）；</p></div>
+            <div class="legal-fact is-safe"><strong>调试日志</strong><p>仅存于本地 localStorage，可随时清除，不含聊天正文；</p></div>
+            <div class="legal-fact is-warn"><strong>请求日志</strong><p>最近一轮对话请求的标头、正文与响应只存于本地 localStorage（键 <span class="code">aus_last_request_v1</span>，正文上限 200,000 字符、敏感标头打码），每次请求整体覆盖；另有一份最近三轮对话摘要（键 <span class="code">aus_recent_turns_v1</span>，只存角色、每条前 400 字与字符数，整体上限 8 KB，随新对话滚动覆盖），用于反馈时定位上下文。两者都可在「设置 → 问题反馈 / 请求日志」随时清空，<strong>不进入历史记录、统计、导出与云同步</strong>。正文按原文保存，其中含有该轮的聊天与提示词；</p></div>
+            <div class="legal-fact"><strong>已上传的反馈</strong><p>上传成功后数据由接收方（默认是本项目自建接收端，或你自己填写的地址）保存，本扩展无法读取、修改或代为删除，需要删除请联系对应接收方；</p></div>
+            <div class="legal-fact"><strong>旧版迁移备份</strong><p>升级到当前数据结构时会留下一份包含旧版存档、设置、余额与旧密钥字段的原始字符串快照，存于浏览器 IndexedDB（键名 <span class="code">migration_backup_&lt;时间戳&gt;</span>）。程序不会读取它，用户可在设置页“存储占用”中一键清理（二次确认，仅删除该键）；升级前仍想找回旧数据时再保留。</p></div>
+            <div class="legal-fact"><strong>卸载行为</strong><p>默认卸载只移除界面与运行时，酒馆设置中本扩展的数据、IndexedDB 中的历史记录库（含旧冷库）、详情原文与迁移备份、以及上述本地缓存键都会保留；在酒馆的删除确认框里勾选“同时清理扩展数据”，才会把这几处（含 v2 历史库与旧冷库）一并删除（<strong>不可恢复</strong>，建议先导出备份）。酒馆版本低于 1.18.0 时不会出现该勾选项，此时需要彻底清除请在浏览器「清除站点数据、存储」中清理；</p></div>
+            <div class="legal-fact"><strong>导出备份</strong><p>用户可随时通过导出功能取得全部统计数据的明文 JSON 副本。</p></div>
+          </div>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-third-parties">九、第三方服务说明</h3>
+          <ul>
+            <li><a href="https://models.dev" target="_blank" rel="noreferrer">models.dev</a> 为公开的第三方模型价格目录。本扩展仅拉取其中的价格数据用于本地展示与估算，不发送任何用户数据；</li>
+            <li>汇率、价格目录等第三方公开接口的可用性与准确性不由本扩展控制；</li>
+            <li>WebDAV 同步的数据安全<strong>取决于用户自行选择的存储服务与网络环境</strong>（含可选的 CORS 代理），请选择可信的服务商。</li>
+          </ul>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-telemetry">十、匿名使用统计（可关闭）</h3>
+          <p>从加入该功能的版本开始，扩展默认开启一份<strong>匿名、聚合、去标识化</strong>的使用统计，用于了解功能的使用规模与改进方向。数据由部署者自建的 Cloudflare Worker 接收并存入 Cloudflare D1 数据库，不经过任何商业统计服务，接入地址见第四节第 10 项。</p>
+          <div class="legal-fact-list">
+            <div class="legal-fact"><strong>采集内容</strong><p>随机生成的匿名标识（首次运行时在本地生成，不包含任何设备指纹）、上报序号、客户端本地日期、上报时刻（时间戳，服务端归一为分钟精度）、时区偏移、扩展版本、酒馆版本号（经酒馆上下文或同源 <span class="code">/version</span> 接口在本地获取；在 TauriTavern 宿主下为内嵌前端基线版本）、TauriTavern 版本号（仅 TauriTavern 宿主有值，用于区分宿主与版本分布，上游 SillyTavern 不产生该字段）、浏览器名与主版本、操作系统、CPU 架构、语言、面板宽度分桶、系统深色偏好、扩展颜色模式设置（浅色 / 深色 / 跟随系统）、是否 standalone、触屏标记、8 个页面的使用次数、打开面板次数、会话时长、面板首帧渲染耗时分桶。</p></div>
+            <div class="legal-fact is-safe"><strong>明确不采集</strong><p>对话名称与内容、模型名、密钥信息、余额与费用、接口地址、User-Agent 原文、精确屏幕分辨率、设备型号；服务端<strong>不记录 IP 地址</strong>，也不保存原始请求体，只把校验后的白名单字段写入数据库。</p></div>
+            <div class="legal-fact"><strong>上报时机</strong><p>面板关闭或页面隐藏时，把本次会话累计的数据合并成一次请求发出（每次打开扩展通常只产生 1 个请求）；发送失败时最多重试三次，仍失败则保留一条待重发数据，下次会话合并上报。</p></div>
+            <div class="legal-fact"><strong>存储与保留</strong><p>匿名标识与待发数据保存在酒馆扩展设置中本扩展自己的命名空间内，<strong>不参与导入导出与 WebDAV 同步</strong>；服务端只保存去标识化后的聚合数据：每台匿名设备的<strong>最近一次环境状态与累计计数</strong>（累计打开次数、累计使用时长、各页面累计次数、首次出现日期），逐设备日数据（保留 730 天后自动清理），以及逐设备小时数据（保留 180 天后自动清理）。分钟级上报时刻仅用于按小时聚合使用趋势，无法定位到秒级行为；设备维度汇总长期保留。</p></div>
+            <div class="legal-fact is-safe"><strong>如何关闭</strong><p>「设置 → 匿名使用统计」可一键关闭，关闭后立即停止采集与上报，不再产生任何相关网络请求；同一位置提供「重置匿名标识」，重置后服务端会按一台新设备计数，无法再与此前数据关联。</p></div>
+            <div class="legal-fact"><strong>分桶与计数无法还原具体行为</strong><p>被采集的只有分桶与计数，无法还原任何具体对话、模型使用情况或金额；即便如此，如果你不希望参与，可在上述位置随时关闭。</p></div>
+          </div>
+          <p>该功能完整实现可审查：客户端 <span class="code">src/services/telemetry.ts</span>，服务端 <span class="code">cloudflare/</span>（Worker、D1 建表脚本与看板页）。</p>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-feedback">十一、请求日志与「问题反馈」上传</h3>
+          <p>「问题反馈 / 请求日志」（设置页「问题反馈」按钮进入，历史记录页工具栏的「反馈」也能直接进入；历史记录页顶部在出现异常时还会给出提示）是本扩展的诊断功能，用于在对话没被记录、Token 或费用明显不对时定位问题。日常使用中它<strong>不向任何地方发送数据</strong>，分两部分：</p>
+          <div class="legal-fact-list">
+            <div class="legal-fact is-warn"><strong>本地请求日志</strong><p>每次对话请求开始时，把该请求的标头、正文与响应元数据写入本机 localStorage，只保留最近一轮并整体覆盖。请求头中的 <span class="code">Authorization</span>、<span class="code">x-api-key</span>、<span class="code">cookie</span>、<span class="code">x-csrf-token</span> 等敏感项打码后落盘；<strong>请求正文按原文保存</strong>（排查问题需要看真实结构），因此其中含有这一轮发给模型的聊天记录、你的输入、角色设定、世界书与系统提示词。你可以在日志页随时「清空」，清理站点数据或卸载扩展同样会删除它。</p></div>
+            <div class="legal-fact is-safe"><strong>上传由你主动触发</strong><p>只有你在反馈弹窗里选好问题类型、展开看过「会一并上传的内容」，再点击<strong>「同意并上传」</strong>时，才会把诊断包发往弹窗里显示的接收地址（默认是本项目自建的 Cloudflare Worker，见第四节第 11 项；可改成你自己的接收端）。取消、关闭弹窗、什么都不点，都不会产生任何网络请求。</p></div>
+          </div>
+          <p><strong>上传内容清单：</strong></p>
+          <ol class="legal-clauses">
+            <li>你选择的问题类型，以及你填写的补充说明（可选）；</li>
+            <li><strong>最近一轮请求日志</strong>：请求地址、请求头、请求正文（含聊天与提示词）、响应状态与耗时、模型名、<span class="code">finish_reason</span>、上游返回的用量对象；</li>
+            <li><strong>本次反馈指向的轮次</strong>（从历史记录页进入时才有）：每条被点名的历史记录摘要（模型、Token、费用、耗时、记录状态、中断原因、估算方式等）以及它前后各一条、同一归因的探针请求、发生时刻前后约两分钟的控制台报错；「上传这一条」点名 1 条，「上传反馈日志」点名提示里列出的全部异常（最多 8 条，超出的只记条数）；从日志页进入时不存在这一项；</li>
+            <li><strong>最近三轮对话</strong>：角色、每条前 400 字与字符数，用于核对上下文是否被完整记录。这一项在弹窗里默认不勾选，只有你自己勾上才会上传，不勾选时完全不包含任何对话正文；</li>
+            <li><strong>诊断摘要</strong>：最近 10 条历史记录的模型、Token、费用与接入名称（不含聊天正文）；「其他请求」探针最近 20 条请求的模型、状态与错误；最近 40 条控制台报错与未处理的 Promise 异常（可能含有酒馆或其他扩展打印的内容）；本扩展相关设置项与运行环境（时区、语言、视口尺寸、设备像素比、User-Agent）；当前对话名与角色名；已安装扩展的名称与版本清单。</li>
+          </ol>
+          <div class="legal-banner is-warning"><p><strong>上传前会做的清洗，以及做不到的事：</strong>上传前会把请求头、请求正文、URL 查询串与诊断数据再统一扫一遍，把键名类似 <span class="code">api_key</span> / <span class="code">token</span> / <span class="code">secret</span> / <span class="code">password</span> 的字段，以及 <span class="code">sk-</span>、<span class="code">ghp_</span>、<span class="code">Bearer</span>、<span class="code">Basic</span> 等内联凭据替换为 <span class="code">***</span>。但这只是规则匹配的尽力而为：<strong>无法保证识别聊天正文、脚本输出或自定义字段中的全部敏感信息</strong>，不要把上传的日志当作已完全脱敏，上传前请自行判断是否介意。</p></div>
+          <div class="legal-banner is-warning"><p><strong>接收与保存：</strong>数据会发送到弹窗里显示的地址，接收服务的运营者与有权限的收件人可能查看、下载并长期保存；保存期限与删除方式由接收方决定，<strong>上传后无法代为撤回或删除</strong>。请核对地址，只向信任的接收方上传。默认接收端只保存上报内容、接收时刻、扩展版本、大小与所连接 IP 的哈希值（SHA-256 前 8 字节，用于限流与去重），不保存原始 IP 地址。<strong>不想用这个功能就不点上传</strong>；「设置 → 问题反馈 / 请求日志」里的总开关可关掉历史记录页顶部的异常提示，让整条提示不再出现，日志页里的手动清空与上传入口不受影响。</p></div>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-opensource">十二、代码公开与验证</h3>
+          <p>本扩展完整代码公开（MITNC-1.0 许可证，源可用许可）：<a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage</a>。本声明所述全部行为均可通过审查源码验证。若未来版本的数据处理方式发生变化，本声明将随之更新，并在仓库中说明变更内容。</p>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="privacy-contact">十三、联系与反馈</h3>
+          <p>如对本声明或扩展行为有任何疑问，欢迎通过仓库 Issues 提出：<a href="https://github.com/janmk1453/Api-Usage/issues" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage/issues</a>。</p>
+        </div>
       </section>
 
-      <section class="doc-section" id="disclaimer" data-keywords="免责声明 第三方价格 models.dev 中转站 推荐 统计参考 密钥安全 数据安全 责任限制">
+      <section class="doc-section legal-section" id="disclaimer" data-keywords="免责声明 第三方价格 models.dev 中转站 推荐 统计参考 密钥安全 数据安全 责任限制">
         <div class="section-kicker">免责声明</div>
         <h2 id="disclaimer-title">免责声明</h2>
-        <p class="lead">请在安装或使用本扩展前仔细阅读本声明。<strong>一旦安装、启用或使用本扩展，即视为您已阅读、理解并同意本声明的全部内容。</strong>如不同意，请立即停止使用并卸载本扩展。</p>
-        <p><strong>适用对象：</strong>SillyTavern 扩展「API用量统计」（Api-Usage，仓库：<a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">janmk1453/Api-Usage</a>）<br>
-        <strong>适用版本：</strong>当前发行版本及功能行为一致的后续版本<br>
-        <strong>最后更新：</strong>2026年11月15日</p>
+        <p class="lead">请在安装或使用本扩展前仔细阅读本声明。</p>
+        <div class="legal-banner is-warning"><p><strong>使用即视为同意：</strong>一旦安装、启用或使用本扩展，即视为您已阅读、理解并同意本声明的全部内容。如不同意，请立即停止使用并卸载本扩展。</p></div>
+        <dl class="legal-meta">
+          <div class="legal-meta-item"><dt>适用对象</dt><dd>SillyTavern 扩展「API用量统计」（Api-Usage）<br><a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">janmk1453/Api-Usage</a></dd></div>
+          <div class="legal-meta-item"><dt>适用版本</dt><dd>当前发行版本及功能行为一致的后续版本</dd></div>
+          <div class="legal-meta-item"><dt>最后更新</dt><dd>2026年12月20日</dd></div>
+        </dl>
 
-        <h3 id="disclaimer-as-is">一、按「现状」提供，不作任何担保</h3>
-        <p>本扩展按「现状」（AS IS）提供，开发者以开源社区志愿者的身份尽力维护，但<strong>不对本扩展作出任何形式的明示或默示担保</strong>，包括但不限于对适销性、特定用途适用性、不侵权、无错误或漏洞、不间断运行的担保。本扩展的功能表现可能随 SillyTavern 版本、浏览器环境、上游接口变化而受影响。</p>
+        <div class="legal-summary">
+          <div class="legal-summary-head">阅读前先看这四点</div>
+          <div class="legal-summary-grid">
+            <div class="legal-summary-card"><strong>按「现状」提供</strong><span>不对本扩展作出任何形式的明示或默示担保；功能表现可能随 SillyTavern 版本、浏览器环境或上游接口变化而受影响。</span></div>
+            <div class="legal-summary-card"><strong>估算不是账单</strong><span>费用、余额、套餐额度、峰谷计价、汇率换算与趋势预测均为估算或参考，一切以厂商官方账单为准。</span></div>
+            <div class="legal-summary-card"><strong>密钥与数据安全需自行评估</strong><span>XOR 不是安全加密；WebDAV 同步取决于你选择的存储服务与网络环境，建议使用权限受限的密钥，并只向信任的接收方上传反馈。</span></div>
+            <div class="legal-summary-card"><strong>责任限制</strong><span>在法律允许的最大范围内，开发者对因使用或无法使用本扩展而产生的任何损失不承担责任。</span></div>
+          </div>
+        </div>
 
-        <h3 id="disclaimer-quota">二、关于「余额自动校准」「套餐额度」等第三方接口功能</h3>
-        <ol class="steps">
-          <li>余额与套餐额度查询由<strong>浏览器直接访问厂商接口</strong>，接口地址、字段与鉴权方式由各厂商自行决定，可能随时变更、限流（如 429）或关闭。因接口变更导致查询失败、数值不准或功能不可用，本扩展不承担责任。</li>
-          <li>「套餐额度」中的本地估算基于本扩展记录的历史数据推算，<strong>不包含未经过本扩展的请求</strong>（例如在其他设备、其他客户端或厂商网页端的消耗），因此估算值可能高于实际剩余额度。该数据<strong>仅供展示参考</strong>，不参与计费、导出与云同步，不能作为账单依据，一切以厂商官方账单为准。</li>
-          <li>对于未提供公开接口或未开放跨域的厂商（OpenAI、Anthropic、Google、Mistral、Cohere、Together、Groq、Fireworks、百炼、火山、混元，以及 Claude Code、Codex、OpenCode Zen/Go、GitHub Copilot、Cursor、讯飞星辰等订阅套餐），本扩展<strong>不提供、也不会绕过限制去提供</strong>自动查询，这些钱包请手工维护余额并使用本地估算。</li>
-          <li>用户在中转站（new-api / one-api 等）场景下填写的「系统访问令牌」属于高权限凭据，请自行评估风险并优先使用只读或受限令牌。</li>
-          <li>界面中的厂商图标仅用于标识接入来源，商标与图形归各自所有者，不构成本扩展与任何厂商之间的关联、合作或背书关系。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-as-is">一、按「现状」提供，不作任何担保</h3>
+          <p>本扩展按「现状」（AS IS）提供，开发者以个人志愿者的身份尽力维护，但<strong>不对本扩展作出任何形式的明示或默示担保</strong>，包括但不限于对适销性、特定用途适用性、不侵权、无错误或漏洞、不间断运行的担保。本扩展的功能表现可能随 SillyTavern 版本、浏览器环境、上游接口变化而受影响。</p>
+        </div>
 
-        <h3 id="disclaimer-models-dev">三、关于「同步价格」「自动同步」等基于 models.dev 数据的功能</h3>
-        <ol class="steps">
-          <li>本扩展的「同步价格」「自动同步」等功能利用 <a href="https://models.dev" target="_blank" rel="noreferrer">models.dev</a> 获取的公开数据在<strong>本地</strong>进行价格展示与费用估算。</li>
-          <li>本扩展<strong>不对上述数据中出现或可能出现的任何商业化中转站（中转、代理服务）负责</strong>。我们不建议使用任何商业化中转站。</li>
-          <li>尽管我们已经尽力筛选数据，但由于对大量第三方数据进行完全筛选难以实现，因此我们<strong>不对可能出现的任何商业化中转站名称负责</strong>——其出现不构成推荐、不构成背书，与本扩展亦无任何关联。</li>
-          <li>本扩展与 models.dev、上述数据涉及的任何供应商或中转站<strong>均无任何商业往来</strong>，不接受赞助分成，不进行流量导购，<strong>坚定不移地反对商业化</strong>。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-quota">二、关于「余额自动校准」「套餐额度」等第三方接口功能</h3>
+          <ol class="legal-clauses">
+            <li>余额与套餐额度查询由<strong>浏览器直接访问厂商接口</strong>，接口地址、字段与鉴权方式由各厂商自行决定，可能随时变更、限流（如 429）或关闭。因接口变更导致查询失败、数值不准或功能不可用，本扩展不承担责任。</li>
+            <li>「套餐额度」中的本地估算基于本扩展记录的历史数据推算，<strong>不包含未经过本扩展的请求</strong>（例如在其他设备、其他客户端或厂商网页端的消耗），因此估算值可能高于实际剩余额度。该数据<strong>仅供展示参考</strong>，不参与计费、导出与云同步，不能作为账单依据，一切以厂商官方账单为准。</li>
+            <li>对于未提供公开接口或未开放跨域的厂商（OpenAI、Anthropic、Google、Mistral、Cohere、Together、Groq、Fireworks、百炼、火山、混元，以及 Claude Code、Codex、OpenCode Zen/Go、GitHub Copilot、Cursor、讯飞星辰等订阅套餐），本扩展<strong>不提供、也不会绕过限制去提供</strong>自动查询，这些钱包请手工维护余额并使用本地估算。</li>
+            <li>用户在中转站（new-api / one-api 等）场景下填写的「系统访问令牌」属于高权限凭据，请自行评估风险并优先使用只读或受限令牌。</li>
+            <li>界面中的厂商图标仅用于标识接入来源，商标与图形归各自所有者，不构成本扩展与任何厂商之间的关联、合作或背书关系。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-key-security">四、密钥安全与数据安全免责</h3>
-        <ol class="steps">
-          <li>我们将尽可能维护本扩展的安全和隐私性（XOR 混淆、密钥不落盘到导出与同步、明细自动剥离等，详见隐私声明），但<strong>本扩展不对因酒馆（SillyTavern）或本扩展的安全漏洞、或因其他间接原因导致的任何形式的密钥泄露及由此产生的损失负责</strong>。</li>
-          <li>XOR 混淆<strong>不是安全加密</strong>，仅用于避免明文直接可见。用户应自行评估风险，并建议使用权限受限的密钥（如仅具余额只读权限的密钥）。</li>
-          <li>用户通过 WebDAV 进行的云同步，其数据安全<strong>取决于用户自行选择的存储服务、账号凭证与网络环境</strong>（含可选的 CORS 代理）；因第三方存储服务导致的数据泄露、丢失或损坏，本扩展不承担责任。</li>
-          <li>请从官方仓库 <a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage</a> 获取本扩展。经第三方渠道分发、篡改的版本不在本声明保障范围内。</li>
-          <li>「问题反馈」上传的内容<strong>由你自行核对与决定</strong>：诊断包中的请求正文与脚本报错可能含有聊天内容、提示词或其他敏感信息，脱敏只能尽力而为；一旦上传，数据由接收方保存，本扩展无法撤回或代为删除。因你主动上传而产生的任何信息暴露、泄露或损失，本扩展不承担责任。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-models-dev">三、关于「同步价格」「自动同步」等基于 models.dev 数据的功能</h3>
+          <ol class="legal-clauses">
+            <li>本扩展的「同步价格」「自动同步」等功能利用 <a href="https://models.dev" target="_blank" rel="noreferrer">models.dev</a> 获取的公开数据在<strong>本地</strong>进行价格展示与费用估算。</li>
+            <li>本扩展<strong>不对上述数据中出现或可能出现的任何商业化中转站（中转、代理服务）负责</strong>。我们不建议使用任何商业化中转站。</li>
+            <li>尽管我们已经尽力筛选数据，但由于对大量第三方数据进行完全筛选难以实现，因此我们<strong>不对可能出现的任何商业化中转站名称负责</strong>——其出现不构成推荐、不构成背书，与本扩展亦无任何关联。</li>
+            <li>本扩展与 models.dev、上述数据涉及的任何供应商或中转站<strong>均无任何商业往来</strong>，不接受赞助分成，不进行流量导购，<strong>坚定不移地反对商业化</strong>。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-cost">五、费用与统计估算免责</h3>
-        <ol class="steps">
-          <li>本扩展展示的费用、余额、峰谷计价、汇率换算等数据均为<strong>基于本地配置与第三方公开数据的估算值</strong>，仅供参考，<strong>不构成任何账单依据</strong>。实际消费请以模型服务商的官方账单为准。</li>
-          <li>峰谷时段计价依据 DeepSeek 公开的计费规则，并结合内置的中国法定节假日数据（覆盖 2024–2027 年）合成；超出覆盖范围的年份需用户在设置中自行补充「额外空闲日期」。节假日数据或规则如发生变更（如官方调整计费规则），可能导致估算偏差，本扩展不对该偏差及据此作出的任何决策（如消费预算、用量规划）负责。</li>
-          <li>汇率数据来自第三方公开接口，可能存在延迟或误差。</li>
-          <li>「趋势预测」功能基于历史数据的统计模型，其预测结果不构成任何承诺或建议。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-key-security">四、密钥安全与数据安全免责</h3>
+          <ol class="legal-clauses">
+            <li>我们将尽可能维护本扩展的安全和隐私性（XOR 混淆、密钥不落盘到导出与同步、明细自动剥离等，详见隐私声明），但<strong>本扩展不对因酒馆（SillyTavern）或本扩展的安全漏洞、或因其他间接原因导致的任何形式的密钥泄露及由此产生的损失负责</strong>。</li>
+            <li>XOR 混淆<strong>不是安全加密</strong>，仅用于避免明文直接可见。用户应自行评估风险，并建议使用权限受限的密钥（如仅具余额只读权限的密钥）。</li>
+            <li>用户通过 WebDAV 进行的云同步，其数据安全<strong>取决于用户自行选择的存储服务、账号凭证与网络环境</strong>（含可选的 CORS 代理）；因第三方存储服务导致的数据泄露、丢失或损坏，本扩展不承担责任。</li>
+            <li>请从官方仓库 <a href="https://github.com/janmk1453/Api-Usage" target="_blank" rel="noreferrer">https://github.com/janmk1453/Api-Usage</a> 获取本扩展。经第三方渠道分发、篡改的版本不在本声明保障范围内。</li>
+            <li>「问题反馈」上传的内容<strong>由你自行核对与决定</strong>：诊断包中的请求正文与脚本报错可能含有聊天内容、提示词或其他敏感信息，脱敏只能尽力而为；一旦上传，数据由接收方保存，本扩展无法撤回或代为删除。因你主动上传而产生的任何信息暴露、泄露或损失，本扩展不承担责任。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-third-party-apis">六、第三方接口使用免责</h3>
-        <ol class="steps">
-          <li>本扩展可在 SillyTavern 支持的范围内记录用户自行配置的各种接口（官方 API、自定义接口、反向代理等）的用量。用户接入何种服务、以何种密钥接入，均为用户自己的决定，<strong>用户应自行遵守相应服务商的服务条款</strong>。</li>
-          <li>使用任何第三方接口（包括商业化中转站）所带来的费用风险、封号风险、数据安全风险由用户自行承担，与本扩展无关。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-cost">五、费用与统计估算免责</h3>
+          <ol class="legal-clauses">
+            <li>本扩展展示的费用、余额、峰谷计价、汇率换算等数据均为<strong>基于本地配置与第三方公开数据的估算值</strong>，仅供参考，<strong>不构成任何账单依据</strong>。实际消费请以模型服务商的官方账单为准。</li>
+            <li>峰谷时段计价依据 DeepSeek 公开的计费规则，并结合内置的中国法定节假日数据（覆盖 2024–2027 年）合成；超出覆盖范围的年份需用户在设置中自行补充「额外空闲日期」。节假日数据或规则如发生变更（如官方调整计费规则），可能导致估算偏差，本扩展不对该偏差及据此作出的任何决策（如消费预算、用量规划）负责。</li>
+            <li>汇率数据来自第三方公开接口，可能存在延迟或误差。</li>
+            <li>「趋势预测」功能基于历史数据的统计模型，其预测结果不构成任何承诺或建议。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-availability">七、数据与功能可用性免责</h3>
-        <ol class="steps">
-          <li>本扩展的统计准确度受限于 SillyTavern 及上游接口返回的用量数据。部分接口不返回标准用量字段、流式响应格式异常或中途断开时，可能出现<strong>漏记、少记或估算偏差</strong>，本扩展不对此负责。</li>
-          <li>因浏览器存储配额、隐私模式、用户清理浏览器数据、IndexedDB 写入失败等原因导致的历史数据丢失，本扩展不承担责任。<strong>建议用户定期通过导出功能备份数据。</strong></li>
-          <li>因 SillyTavern 版本更新导致扩展功能失效或行为异常的，开发者将尽力适配，但不承诺任何修复时限。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-third-party-apis">六、第三方接口使用免责</h3>
+          <ol class="legal-clauses">
+            <li>本扩展可在 SillyTavern 支持的范围内记录用户自行配置的各种接口（官方 API、自定义接口、反向代理等）的用量。用户接入何种服务、以何种密钥接入，均为用户自己的决定，<strong>用户应自行遵守相应服务商的服务条款</strong>。</li>
+            <li>使用任何第三方接口（包括商业化中转站）所带来的费用风险、封号风险、数据安全风险由用户自行承担，与本扩展无关。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-liability">八、责任限制</h3>
-        <p>在法律允许的最大范围内，对于因使用或无法使用本扩展而产生的任何直接、间接、附带、特殊、惩罚性损失（包括但不限于数据丢失、密钥泄露、费用损失、利润损失、业务中断），本扩展开发者<strong>不承担任何责任</strong>。无论该等损失是否源于本扩展的缺陷、漏洞或本声明所述的任何情形。</p>
+        <div class="legal-block">
+          <h3 id="disclaimer-availability">七、数据与功能可用性免责</h3>
+          <ol class="legal-clauses">
+            <li>本扩展的统计准确度受限于 SillyTavern 及上游接口返回的用量数据。部分接口不返回标准用量字段、流式响应格式异常或中途断开时，可能出现<strong>漏记、少记或估算偏差</strong>，本扩展不对此负责。</li>
+            <li>因浏览器存储配额、隐私模式、用户清理浏览器数据、IndexedDB 写入失败等原因导致的历史数据丢失，本扩展不承担责任。<strong>建议用户定期通过导出功能备份数据。</strong></li>
+            <li>因 SillyTavern 版本更新导致扩展功能失效或行为异常的，开发者将尽力适配，但不承诺任何修复时限。</li>
+          </ol>
+        </div>
 
-        <h3 id="disclaimer-misc">九、其他</h3>
-        <ol class="steps">
-          <li>本扩展完整代码开源（MIT 许可证）并接受公众审查，本声明与源码具有同等的解释参照意义；当描述与实际行为不一致时，以实际代码行为为准，并欢迎通过 Issues 指出，我们将及时修正。</li>
-          <li>开发者保留更新本声明的权利，更新后将发布于仓库；重大变更将尽量在发布说明中提示。</li>
-          <li>本声明的任何条款被认定为无效的，不影响其余条款的效力。</li>
-        </ol>
+        <div class="legal-block">
+          <h3 id="disclaimer-liability">八、责任限制</h3>
+          <div class="legal-banner is-warning"><p>在法律允许的最大范围内，对于因使用或无法使用本扩展而产生的任何直接、间接、附带、特殊、惩罚性损失（包括但不限于数据丢失、密钥泄露、费用损失、利润损失、业务中断），本扩展开发者<strong>不承担任何责任</strong>。无论该等损失是否源于本扩展的缺陷、漏洞或本声明所述的任何情形。</p></div>
+        </div>
+
+        <div class="legal-block">
+          <h3 id="disclaimer-misc">九、其他</h3>
+          <ol class="legal-clauses">
+            <li>本扩展完整代码公开（MITNC-1.0 许可证，源可用许可）并接受公众审查，本声明与源码具有同等的解释参照意义；当描述与实际行为不一致时，以实际代码行为为准，并欢迎通过 Issues 指出，我们将及时修正。</li>
+            <li>开发者保留更新本声明的权利，更新后将发布于仓库；重大变更将尽量在发布说明中提示。</li>
+            <li>本声明的任何条款被认定为无效的，不影响其余条款的效力。</li>
+          </ol>
+        </div>
       </section>
 
-      <section class="doc-section" id="credits" data-keywords="致谢 许可 MIT 开源 作者">
+      <section class="doc-section" id="credits" data-keywords="致谢 许可 MITNC MITNC-1.0 LicenseRef 源可用 作者">
         <div class="section-kicker">致谢与许可</div>
         <h2 id="credits-title">致谢与许可</h2>
         <p class="lead">关于项目来源、维护者和许可信息。</p>
@@ -2202,7 +3110,7 @@
         <p>钱包卡上的厂商图标内联自 <a href="https://simpleicons.org" target="_blank" rel="noreferrer">simple-icons</a>（其 SVG 数据以 CC0 发布），全部本地内联，不加载任何远程图片或字体。<strong>各品牌名称与图形商标归各自所有者</strong>，本扩展仅将其用于标识接入来源，不代表任何关联、合作、认可或背书；未收录图标的厂商（如 Cohere、Groq、Z.AI、硅基流动、阶跃、Novita、讯飞等）显示为文字标识。</p>
 
         <h3 id="credits-license">许可证</h3>
-        <p>本项目使用 MIT 许可证。许可证全文以仓库中的 <span class="code">LICENSE</span> 文件为准。</p>
+        <p>本项目使用 <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noreferrer">MIT + NO CLAUDE License (MITNC-1.0)</a>（SPDX：<span class="code">LicenseRef-MITNC-1.0</span>）。该许可证基于 MIT 条款，属于源可用许可：允许使用、修改与再分发，但排除 Anthropic, PBC 及其关联方、为其行事的个人与由其拥有或控制的自动化系统，并保留针对其的全部权利（包括文本与数据挖掘）。许可证全文以仓库中的 <span class="code">LICENSE</span> 文件为准。</p>
 
         <div class="callout tip"><strong>文档使用：</strong>本页可直接离线打开，也可以随扩展仓库一起托管。文档本身不记录用户数据，不加载远程字体、图片或脚本。</div>
       </section>
@@ -2238,7 +3146,7 @@
       const backToTop = document.getElementById('back-to-top');
       const progress = document.getElementById('reading-progress');
       const toast = document.getElementById('toast');
-      let activeSectionId = sections[0]?.id || '';
+      let activeSectionId = '';
       let toastTimer = 0;
 
       const prefersReducedMotion = () =>
@@ -2551,12 +3459,9 @@
       }
 
       const observer = 'IntersectionObserver' in window
-        ? new IntersectionObserver((entries) => {
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]) setActiveSection(visible[0].target.id);
-        }, { rootMargin: '-90px 0px -68% 0px', threshold: [0, 0.1] })
+        ? new IntersectionObserver(() => {
+          syncActiveFromScroll();
+        }, { rootMargin: '0px 0px -68% 0px', threshold: [0, 0.1] })
         : null;
 
       if (observer) sections.forEach((section) => observer.observe(section));

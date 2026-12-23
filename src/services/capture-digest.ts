@@ -8,6 +8,8 @@
  * 阶段（按时间顺序）：
  * - fetch-start   命中对话接口，请求发出
  * - fetch-parse   响应解析完成（是否解析到 usage、usage 是否全 0）
+ * - xhr-start     XMLHttpRequest 命中对话接口，请求发出
+ * - xhr-parse     XMLHttpRequest 响应解析完成（与 fetch-parse 同口径）
  * - event-drop    GENERATION_ENDED 时没拿到任何有效 usage，本轮被丢弃
  * - entry-added   repository.addEntry 已调用（唯一落库点）
  * - entry-error   addEntry 抛错
@@ -21,6 +23,8 @@
 export type CaptureStage =
   | 'fetch-start'
   | 'fetch-parse'
+  | 'xhr-start'
+  | 'xhr-parse'
   | 'event-drop'
   | 'entry-added'
   | 'entry-error'
@@ -57,6 +61,9 @@ export const CAPTURE_STORAGE_KEY = 'aus_capture_stages_v1';
 const CAPTURE_STAGE_SET = new Set<string>([
   'fetch-start',
   'fetch-parse',
+  // XHR 与 fetch 同列为正式采集入口；缺了它们，刷新后诊断包会静默丢掉 XHR 证据
+  'xhr-start',
+  'xhr-parse',
   'event-drop',
   'entry-added',
   'entry-error',

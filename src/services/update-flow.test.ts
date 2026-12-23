@@ -195,7 +195,8 @@ describe('checkUpdate：先比提交，失败再比版本', () => {
 
     expect(res?.hasUpdate).toBe(true);
     expect(env.toasts.some(t => t.msg.includes('切换到 dev 分支'))).toBe(true);
-    // 只提示、不替用户切：切分支必须由「立即更新」触发
+    expect(env.dom.banner.innerHTML).toContain('点击“更新并刷新”');
+    // 只提示、不替用户切：切分支必须由「更新并刷新」触发
     expect(env.calls.some(c => c.url.includes('/api/extensions/switch'))).toBe(false);
   });
 

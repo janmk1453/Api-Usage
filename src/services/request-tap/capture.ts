@@ -5,7 +5,7 @@
  * 绝不做：不改 URL、不改 body、不注入参数、不拦响应流（只读 clone）。
  * 因此它和 src/services/interception.ts 的采集链路完全并行，不改变任何现有行为。
  */
-import { TAP_SCHEMA_VERSION, type TapEndpointKind, type TapRecord, type TapUsage } from './types';
+import { TAP_SCHEMA_VERSION, type TapEndpointKind, type TapRecord, type TapTransport, type TapUsage } from './types';
 import { classifyPurpose, actorFromLocation, actorFromStack, stackTopFrame, promptHintOf, fingerprint, type TapActor } from './classify';
 import { upsertTapRecord, patchTapRecord, listTapRecords } from './store';
 
@@ -122,6 +122,7 @@ interface Ctx {
   actor: TapActor;
   attribution: 'A' | 'B' | 'C';
   stackTop: string;
+  transport: TapTransport;
   body: any;
   promptChars: number;
 }
@@ -150,7 +151,7 @@ function promptCharsOf(body: any): number {
   return 0;
 }
 
-function begin(url: string, endpoint: TapEndpointKind, ctxActor: TapActor, body: any): Ctx {
+function begin(url: string, endpoint: TapEndpointKind, ctxActor: TapActor, body: any, transport: TapTransport): Ctx {
   const now = Date.now();
   let stack = '';
   try { stack = String(new Error().stack || ''); } catch {}
@@ -174,6 +175,7 @@ function begin(url: string, endpoint: TapEndpointKind, ctxActor: TapActor, body:
     actor,
     attribution,
     stackTop: stackTopFrame(stack),
+    transport,
     body,
     promptChars: promptCharsOf(body),
     ...({ __purpose: purpose } as any),
@@ -199,6 +201,7 @@ function toRecord(ctx: Ctx, endedAt: number, status: number | null, error: strin
     model: String(body?.model || ''),
     requestType: String(body?.type || ''),
     stream: body?.stream === true,
+    transport: ctx.transport,
     messageCount: Array.isArray(body?.messages) ? body.messages.length : 0,
     promptChars: ctx.promptChars,
     structured: !!(body?.json_schema || body?.response_format || body?.tools),
@@ -335,7 +338,7 @@ function patchWindow(w: any): void {
       try {
         const url = String(typeof input === 'string' ? input : input?.url || '');
         const endpoint = endpointOf(url);
-        if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input));
+        if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input), 'fetch');
       } catch {
         ctx = null;
       }
@@ -406,16 +409,20 @@ function patchWindow(w: any): void {
     if (XP && !xhrInPlace) {
       const prevOpen = XP.open;
       const prevSend = XP.send;
-      XP.open = function (this: any, method: string, url: string) {
+      const tapOpen = function (this: any, method: string, url: string) {
+        // 被正式采集包到外层后，下一轮扫描会重装新一代 tap；旧包装只直通，绝不能再记一次。
+        // 认当前 state 的 XHR 函数，而不是 fetch 代际：宿主只重绑 fetch 时 XHR 老包装继续有效。
+        if (w[WIN_STATE]?.xhrOpen !== tapOpen) return prevOpen.apply(this, arguments as any);
         try { this.__ausTapUrl = String(url || ''); } catch {}
         return prevOpen.apply(this, arguments as any);
       };
-      XP.send = function (this: any, body?: any) {
+      const tapSend = function (this: any, body?: any) {
+        if (w[WIN_STATE]?.xhrSend !== tapSend) return prevSend.apply(this, arguments as any);
         let record: Ctx | null = null;
         try {
           const url = String(this.__ausTapUrl || '');
           const endpoint = endpointOf(url);
-          if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null));
+          if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null), 'xhr');
         } catch {
           record = null;
         }
@@ -462,8 +469,15 @@ function patchWindow(w: any): void {
           throw err;
         }
       };
-      state.xhrOpen = XP.open;
-      state.xhrSend = XP.send;
+      // 链指针供正式采集在岗判定穿过探针层：两边都保留自己与下一层的链接，不互相重包。
+      try {
+        (tapOpen as any).__ausXhrInnerOpen = prevOpen;
+        (tapSend as any).__ausXhrInnerSend = prevSend;
+      } catch {}
+      XP.open = tapOpen;
+      XP.send = tapSend;
+      state.xhrOpen = tapOpen;
+      state.xhrSend = tapSend;
       if (!state.xhrRawOpen) state.xhrRawOpen = prevOpen;
       if (!state.xhrRawSend) state.xhrRawSend = prevSend;
     }
@@ -551,7 +565,7 @@ export function uninstallTapCapture(): void {
 
 /** 供调试用：把一段请求手工记进来（不涉及网络） */
 export function tapDebugRecord(input: { url: string; body?: any; actorLabel?: string }): TapRecord {
-  const ctx = begin(input.url, endpointOf(input.url) || 'chat', { kind: 'unknown', id: '', label: input.actorLabel || '手工' }, input.body || null);
+  const ctx = begin(input.url, endpointOf(input.url) || 'chat', { kind: 'unknown', id: '', label: input.actorLabel || '手工' }, input.body || null, 'unknown');
   const rec = toRecord(ctx, Date.now(), null, null);
   upsertTapRecord(rec);
   return rec;

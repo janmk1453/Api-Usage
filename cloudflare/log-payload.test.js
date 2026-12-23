@@ -6,6 +6,13 @@ import {
   MAX_DIAG_HISTORY,
   MAX_DIAG_TAP,
   MAX_EVIDENCE_ITEMS,
+  MAX_CAPTURE_CHAIN_CHARS,
+  MAX_CAPTURE_ERROR_CHARS,
+  MAX_ORIGIN_ID_CHARS,
+  MAX_ORIGIN_LABEL_CHARS,
+  MAX_REQUEST_ID_CHARS,
+  MAX_TAP_STACK_CHARS,
+  MAX_TAP_URL_CHARS,
   MAX_EVIDENCE_TAP,
   MAX_HEADER_PAIRS,
   MAX_NOTE_CHARS,
@@ -439,5 +446,134 @@ describe('诊断摘要保留排查关键字段', () => {
     const settings = normalizeLogUpload(pack, NOW).value.diagnostics.settings;
     expect(settings.buildNo).toBe('2');
     expect(settings.buildTag).toBe('3.2.3|2');
+  });
+});
+
+/**
+ * 采集自检、历史来源与探针定位字段曾经在接收端白名单里整段缺失：
+ * 客户端补了字段，上传成功后又被静默清掉，反馈包仍然无法定位。
+ */
+describe('诊断摘要保留采集自检与定位字段', () => {
+  it('历史行保留 requestId 与 requestOrigin，并按上限截断', () => {
+    const longId = 'i'.repeat(MAX_ORIGIN_ID_CHARS + 25);
+    const longLabel = 'L'.repeat(MAX_ORIGIN_LABEL_CHARS + 25);
+    const pack = v2Pack({
+      diagnostics: {
+        history: [
+          {
+            timestamp: NOW - 3000,
+            model: 'm',
+            usageSource: 'estimated',
+            requestId: 'r'.repeat(MAX_REQUEST_ID_CHARS + 30),
+            requestOrigin: { kind: 'script', id: longId, label: longLabel, secret: 'drop' },
+          },
+          { timestamp: NOW - 2000, model: 'm', requestOrigin: { kind: '', id: 'x', label: 'y' } },
+          { timestamp: NOW - 1000, model: 'm', requestOrigin: 'script' },
+        ],
+      },
+    });
+    const rows = normalizeLogUpload(pack, NOW).value.diagnostics.history;
+    expect(rows[0].requestId.length).toBe(MAX_REQUEST_ID_CHARS);
+    expect(rows[0].requestOrigin).toEqual({
+      kind: 'script',
+      id: 'i'.repeat(MAX_ORIGIN_ID_CHARS),
+      label: 'L'.repeat(MAX_ORIGIN_LABEL_CHARS),
+    });
+    expect(rows[0].requestOrigin).not.toHaveProperty('secret');
+    // 旧客户端没带这两个字段：必须稳定给 null，不能编造来源。
+    expect(rows[1].requestId).toBe(null);
+    expect(rows[1].requestOrigin).toBe(null);
+    expect(rows[2].requestOrigin).toBe(null);
+  });
+
+  it('保留 captureHealth 的 fetch 链、陷阱、守卫心跳与 XHR 自检，未知字段丢弃', () => {
+    const pack = v2Pack({
+      diagnostics: {
+        captureHealth: {
+          installed: true,
+          generations: 4,
+          failures: 2,
+          staleFlags: 3,
+          depth: 2,
+          lastError: 'E'.repeat(MAX_CAPTURE_ERROR_CHARS + 20),
+          lastInstallAt: NOW - 100,
+          trap: true,
+          guardTicks: 99,
+          guardLastTickAt: NOW - 50,
+          backoffMs: 4000,
+          hasActive: true,
+          guardMs: 4000,
+          fetchChain: 'trap>capture>other>active'.repeat(20),
+          xhr: { installed: true, windows: 2, generations: 3, failures: 1, secret: 'drop' },
+          windows: 1,
+          secret: 'drop',
+        },
+      },
+    });
+    const health = normalizeLogUpload(pack, NOW).value.diagnostics.captureHealth;
+    expect(health).toMatchObject({
+      installed: true, generations: 4, failures: 2, staleFlags: 3, depth: 2,
+      lastInstallAt: NOW - 100, trap: true, guardTicks: 99, guardLastTickAt: NOW - 50,
+      backoffMs: 4000, hasActive: true, guardMs: 4000, windows: 1,
+      xhr: { installed: true, windows: 2, generations: 3, failures: 1 },
+    });
+    expect(health.lastError.length).toBe(MAX_CAPTURE_ERROR_CHARS);
+    expect(health.fetchChain.length).toBe(MAX_CAPTURE_CHAIN_CHARS);
+    expect(health).not.toHaveProperty('secret');
+    expect(health.xhr).not.toHaveProperty('secret');
+  });
+
+  it('captureHealth 缺省或字段非法时给稳定回退', () => {
+    const missing = normalizeLogUpload(v2Pack({ diagnostics: { history: [] } }), NOW).value.diagnostics;
+    expect(missing.captureHealth).toBe(null);
+    const health = normalizeLogUpload(v2Pack({ diagnostics: { captureHealth: {
+      installed: 'yes', generations: -4, failures: 'not-a-number', staleFlags: Number.NaN, depth: 1e9,
+      lastError: '', trap: 1, guardTicks: -1, backoffMs: 1e12, hasActive: 1,
+      fetchChain: 123, xhr: null, windows: -5,
+    } } }), NOW).value.diagnostics.captureHealth;
+    expect(health).toMatchObject({
+      installed: false, generations: 0, failures: 0, staleFlags: 0, depth: 100,
+      lastError: null, lastInstallAt: 0, trap: false, guardTicks: 0, guardLastTickAt: 0,
+      backoffMs: 3600000, hasActive: false, guardMs: 0, fetchChain: '', windows: 0,
+      xhr: { installed: false, windows: 0, generations: 0, failures: 0 },
+    });
+    expect(normalizeLogUpload(v2Pack({ diagnostics: { captureHealth: [] } }), NOW).value.diagnostics.captureHealth).toBe(null);
+  });
+
+  it('探针行保留 url、stackTop、attribution、stream、transport，超长截断且非法枚举回退', () => {
+    const pack = v2Pack({
+      diagnostics: {
+        tap: [
+          {
+            id: 'tap-new', at: NOW, transport: 'xhr', stream: false, attribution: 'B',
+            stackTop: 's'.repeat(MAX_TAP_STACK_CHARS + 10),
+            url: 'u'.repeat(MAX_TAP_URL_CHARS + 10),
+          },
+          { id: 'tap-fetch', at: NOW - 1, transport: 'fetch', stream: true, attribution: 'A' },
+          { id: 'tap-bad', at: NOW - 2, transport: 'beacon', stream: 'true', attribution: 'Z', url: 123, stackTop: null },
+          { id: 'tap-old', at: NOW - 3 },
+        ],
+      },
+    });
+    const rows = normalizeLogUpload(pack, NOW).value.diagnostics.tap;
+    expect(rows[0]).toMatchObject({
+      transport: 'xhr', stream: false, attribution: 'B',
+      stackTop: 's'.repeat(MAX_TAP_STACK_CHARS), url: 'u'.repeat(MAX_TAP_URL_CHARS),
+    });
+    expect(rows[1]).toMatchObject({ transport: 'fetch', stream: true, attribution: 'A' });
+    expect(rows[2]).toMatchObject({ transport: 'unknown', stream: null, attribution: '', url: '', stackTop: '' });
+    expect(rows[3]).toMatchObject({ transport: 'unknown', stream: null, attribution: '', url: '', stackTop: '' });
+  });
+
+  it('采集阶段白名单覆盖 XHR 与拒绝/恢复阶段，未知阶段仍丢弃', () => {
+    const stages = [
+      'fetch-start', 'fetch-parse', 'xhr-start', 'xhr-parse', 'event-drop', 'entry-added', 'entry-error', 'entry-rejected',
+      'turn-interrupted', 'turn-estimated', 'turn-unmatched', 'install-failed', 'guard-recovered',
+    ];
+    const pack = v2Pack({
+      diagnostics: { capture: [...stages.map((stage, i) => ({ at: NOW - i, stage, model: 'm' })), { at: NOW, stage: 'unknown-stage' }] },
+    });
+    const rows = normalizeLogUpload(pack, NOW).value.diagnostics.capture;
+    expect(rows.map((row) => row.stage)).toEqual(stages);
   });
 });

@@ -184,6 +184,12 @@ describe('历史记录页健康信号', () => {
     expect(signals[0].detail).toContain('本扩展代码');
   });
 
+  it('TT 宿主版本探测网络超时不提示「功能报错」', () => {
+    noteConsole('error', ['TauriTavern route handler failed {"traceId":"req-mxrsnlux-n","method":"POST","path":"/api/extensions/version","durationMs":601233.6000000015,"message":"请求超时：目标服务没有及时响应，可能是网络、VPN 不稳定或服务繁忙。 (https://github.com/janmk1453/Api-Usage/info/refs)","error":{"details":{"code":"network.timeout","category":"network","endpoint":"https://github.com/janmk1453/Api-Usage/info/refs","messageKey":"tauritavern.error.network.timeout"}}}'], 1794719010000);
+    noteConsole('error', ['Chat completion status failed: Error: 请求超时：目标服务没有及时响应，可能是网络、VPN 不稳定或服务繁忙。 (https://revnovel.org/v1/models)'], 1794719011000);
+    expect(scanConsoleHealth()).toHaveLength(0);
+  });
+
   it('同一簇内的同类信号只算一次，换模型各算各的', () => {
     noteCaptureStage('event-drop', { model: 'a', at: 1794719000000 });
     noteCaptureStage('event-drop', { model: 'a', at: 1794719000000 + 1000 });

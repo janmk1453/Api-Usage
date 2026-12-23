@@ -49,6 +49,53 @@ describe('scanTapHealth 提示文案', () => {
     expect(out[0].detail).toContain('结构化输出');
     expect(out[0].detail).toContain('酒馆主窗');
     expect(out[0].detail).toContain('12 条消息');
+    expect(out[0].detail).toContain('疑似正常对话');
+    expect(out[0].reason).toBe('missing');
+  });
+
+  it('quiet 单列为后台静默请求未入账，仍是真实用量 warn，不重复「静默请求」', () => {
+    const base = 1_790_000_000_000;
+    const out = scanTapHealth([
+      tap({ id: 'tap:q1', at: base, requestType: 'quiet', purposeLabel: '静默请求', messageCount: 7 }),
+      tap({ id: 'tap:q2', at: base + 60_000, requestType: 'quiet', purposeLabel: '静默请求', messageCount: 7 }),
+      tap({ id: 'tap:q3', at: base + 120_000, requestType: 'quiet', purposeLabel: '静默请求', messageCount: 7 }),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].kind).toBe('missing-usage');
+    expect(out[0].severity).toBe('warn');
+    expect(out[0].reason).toBe('quiet-missing');
+    expect(out[0].detail).toContain('3 次后台静默请求未入账');
+    expect(out[0].detail).not.toContain('疑似正常对话');
+    expect(out[0].detail).toContain('酒馆主窗');
+    expect(out[0].detail).toContain('7 条消息');
+    // 正文已说明是后台静默请求，后缀不再重复同一词。
+    expect(out[0].detail.match(/静默请求/g)).toHaveLength(1);
+  });
+
+  it('按 30 分钟滑窗统计两个 quiet 簇：取最新簇的真实 3 条与最后一条锚点', () => {
+    const base = 1_790_000_000_000;
+    const old = [0, 250_000, 280_000].map((ms, i) => tap({
+      id: 'tap:old' + i, at: base + ms, requestType: 'quiet', purposeLabel: '静默请求', messageCount: 7, model: 'deepseek-flash',
+    }));
+    const fresh = [3_581_000, 4_417_000, 4_735_000].map((ms, i) => tap({
+      id: 'tap:fresh' + i, at: base + ms, requestType: 'quiet', purposeLabel: '静默请求', messageCount: 7, model: 'deepseek-flash',
+    }));
+    const out = scanTapHealth([...fresh, ...old]);
+    expect(out).toHaveLength(1);
+    expect(out[0].detail).toContain('3 次后台静默请求未入账');
+    expect(out[0].at).toBe(base + 4_735_000);
+    expect(out[0].tapId).toBe('tap:fresh2');
+  });
+
+  it('同组后续请求到达后，锚点与次数都移到最新窗口', () => {
+    const base = 1_790_000_000_000;
+    const out = scanTapHealth([0, 1_000, 2_000, 40 * 60_000].map((ms, i) => tap({
+      id: 'tap:n' + i, at: base + ms, messageCount: 12,
+    })));
+    expect(out).toHaveLength(1);
+    expect(out[0].detail).toContain('3 次疑似正常对话');
+    expect(out[0].at).toBe(base + 2_000);
+    expect(out[0].tapId).toBe('tap:n2');
   });
 
   it('只有几毫秒的假探针不算「没记进历史」', () => {

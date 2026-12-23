@@ -30,6 +30,13 @@ export const MAX_USAGE_INNER_KEYS = 12;
 export const MAX_STATUS_TEXT = 120;
 export const MAX_MODEL_CHARS = 120;
 export const MAX_FINISH_CHARS = 80;
+export const MAX_REQUEST_ID_CHARS = 120;
+export const MAX_ORIGIN_ID_CHARS = 240;
+export const MAX_ORIGIN_LABEL_CHARS = 80;
+export const MAX_TAP_STACK_CHARS = 300;
+export const MAX_TAP_URL_CHARS = 300;
+export const MAX_CAPTURE_CHAIN_CHARS = 160;
+export const MAX_CAPTURE_ERROR_CHARS = 120;
 
 /** 诊断摘要上限：只留够定位问题的条目数，避免把整份历史搬上服务器 */
 export const MAX_DIAG_HISTORY = 10;
@@ -200,7 +207,7 @@ function normalizeTarget(value, now = Date.now()) {
     model: toStr(value.model, MAX_MODEL_CHARS),
     reason: toStr(value.reason, 200),
     signature: toStr(value.signature, 80),
-    requestId: toStr(value.requestId, 120),
+    requestId: toStr(value.requestId, MAX_REQUEST_ID_CHARS),
     tapId: toStr(value.tapId, 40),
     historyTimestamp: toStamp(value.historyTimestamp, 4102444800000),
   };
@@ -210,7 +217,7 @@ function normalizeTarget(value, now = Date.now()) {
 function normalizeRequestRef(value) {
   const row = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   return {
-    requestId: toStr(row.requestId, 120),
+    requestId: toStr(row.requestId, MAX_REQUEST_ID_CHARS),
     logAt: toStamp(row.logAt, 4102444800000),
     // 最近一轮请求日志是否真的就是被点名那一轮（false 时 logAt 为 null，别当成同轮现场）
     matched: row.matched === true,
@@ -306,6 +313,17 @@ function normalizeReport(value) {
  * usageSource/interrupted/estimateMethod 是判断「估算还是真用量」的关键，
  * 少了它们，服务端看到的一条记录跟正常记录长得一模一样。
  */
+function normalizeRequestOrigin(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const kind = toStr(value.kind, 20);
+  if (!kind) return null;
+  return {
+    kind,
+    id: toStr(value.id, MAX_ORIGIN_ID_CHARS),
+    label: toStr(value.label, MAX_ORIGIN_LABEL_CHARS),
+  };
+}
+
 function normalizeHistoryRow(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   return {
@@ -333,6 +351,9 @@ function normalizeHistoryRow(value) {
     pricingSource: toStr(value.pricingSource, 40),
     // 空字符串没有意义，缺省一律 null，避免摘要里出现一堆 ""
     usageSource: toStr(value.usageSource, 20) || null,
+    // 与 entryDigest 对齐：缺了它们，服务端仍无法把「哪条请求、谁发起的」对齐到探针。
+    requestId: toStr(value.requestId, MAX_REQUEST_ID_CHARS) || null,
+    requestOrigin: normalizeRequestOrigin(value.requestOrigin),
     interrupted: toStr(value.interrupted, 20) || null,
     interruptReason: toStr(value.interruptReason, 200) || null,
     modelFallback: value.modelFallback === true,
@@ -365,6 +386,11 @@ function normalizeTapRow(value) {
     requestType: toStr(value.requestType, 40),
     actorKind: toStr(value.actorKind, 20),
     actorLabel: toStr(value.actorLabel, MAX_MODEL_CHARS),
+    url: toStr(value.url, MAX_TAP_URL_CHARS),
+    stackTop: toStr(value.stackTop, MAX_TAP_STACK_CHARS),
+    attribution: value.attribution === 'A' || value.attribution === 'B' || value.attribution === 'C' ? value.attribution : '',
+    stream: toBoolOrNull(value.stream),
+    transport: value.transport === 'fetch' || value.transport === 'xhr' || value.transport === 'unknown' ? value.transport : 'unknown',
     state: toStr(value.state, 20),
     settledBy: toStr(value.settledBy, 40) || null,
     status: toInt(value.status, 0, 599, 0),
@@ -419,15 +445,20 @@ function normalizeStringList(value, max, itemMax) {
 const CAPTURE_STAGES = [
   'fetch-start',
   'fetch-parse',
+  // XHR 与 fetch 同为正式采集入口；缺了它们，新采集证据会在接收端被静默丢掉。
+  'xhr-start',
+  'xhr-parse',
   'event-drop',
   'entry-added',
   'entry-error',
+  'entry-rejected',
   'turn-interrupted',
   'turn-estimated',
   // 采集失聪的两种现场：生成结束事件对不上请求轮次、包装安装失败。
   // 客户端 capture-digest 会记，这里不同步就会被整行丢弃，反馈包里只剩「一切正常」。
   'turn-unmatched',
   'install-failed',
+  'guard-recovered',
 ];
 const CAPTURE_USAGE_KEYS = [
   'prompt_tokens',
@@ -461,7 +492,7 @@ function normalizeCaptureRow(value) {
   const row = { at: toInt(value.at, 0, 1e15, 0), stage };
   const model = toStr(value.model, MAX_MODEL_CHARS);
   if (model) row.model = model;
-  const requestId = toStr(value.requestId, 120);
+  const requestId = toStr(value.requestId, MAX_REQUEST_ID_CHARS);
   if (requestId) row.requestId = requestId;
   const url = toStr(value.url, 300);
   if (url) row.url = url;
@@ -478,6 +509,39 @@ function normalizeCaptureRow(value) {
   return row;
 }
 
+/**
+ * 采集包装自检：只留真岗判定与自愈心跳相关的白名单字段。
+ * fetchChain 看「顶层是谁、在岗代还有没有挂在链上」，trap/guardTicks/hasActive 看自愈是否在跑；
+ * xhr 子对象看 XHR 适配器是否装到窗口上。未知字段与超长文本全丢。
+ */
+function normalizeCaptureHealth(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const xhr = value.xhr && typeof value.xhr === 'object' && !Array.isArray(value.xhr) ? value.xhr : {};
+  return {
+    installed: value.installed === true,
+    generations: toInt(value.generations, 0, 1e6, 0),
+    failures: toInt(value.failures, 0, 1e6, 0),
+    staleFlags: toInt(value.staleFlags, 0, 1e6, 0),
+    depth: toInt(value.depth, 0, 100, 0),
+    lastError: toStr(value.lastError, MAX_CAPTURE_ERROR_CHARS) || null,
+    lastInstallAt: toInt(value.lastInstallAt, 0, 4102444800000, 0),
+    trap: value.trap === true,
+    guardTicks: toInt(value.guardTicks, 0, 1e9, 0),
+    guardLastTickAt: toInt(value.guardLastTickAt, 0, 4102444800000, 0),
+    backoffMs: toInt(value.backoffMs, 0, 3600000, 0),
+    hasActive: value.hasActive === true,
+    guardMs: toInt(value.guardMs, 0, 3600000, 0),
+    fetchChain: toStr(value.fetchChain, MAX_CAPTURE_CHAIN_CHARS),
+    xhr: {
+      installed: xhr.installed === true,
+      windows: toInt(xhr.windows, 0, 1000, 0),
+      generations: toInt(xhr.generations, 0, 1e6, 0),
+      failures: toInt(xhr.failures, 0, 1e6, 0),
+    },
+    windows: toInt(value.windows, 0, 1000, 0),
+  };
+}
+
 /** 诊断摘要归一：只保留定位问题需要的字段，全部按上限截断 */
 export function normalizeDiagnostics(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -488,6 +552,7 @@ export function normalizeDiagnostics(value) {
   return {
     history: listOf(value.history, MAX_DIAG_HISTORY, normalizeHistoryRow),
     capture: listOf(value.capture, MAX_DIAG_CAPTURE, normalizeCaptureRow),
+    captureHealth: normalizeCaptureHealth(value.captureHealth),
     tap: listOf(value.tap, MAX_DIAG_TAP, normalizeTapRow),
     tapSummary: {
       total: toInt(summary.total, 0, 1e9, 0),

@@ -20,9 +20,15 @@ export interface ClassifiedError {
   label: string;
 }
 
+/**
+ * 网络层失败特征：除 WebView 的英文传输错误外，还包括 TauriTavern 宿主路由的
+ * 结构化错误码与中文超时文案。这类失败不属于本扩展代码证据。
+ */
+const NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network\.timeout|tauritavern\.error\.network|\bcategory["']?\s*[:=]\s*["']?network\b|请求超时|目标服务没有及时响应/i;
+
 /** 明显不代表本扩展功能损坏的来源：网络、汇率、更新、余额、价格同步、同步、上报 */
 const MINOR_PATTERNS: Array<{ re: RegExp; label: string }> = [
-  { re: /ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network ?error|Failed to fetch|Load failed/i, label: '网络请求' },
+  { re: NETWORK_TRANSPORT_RE, label: '网络请求' },
   { re: /AbortError|aborted|The operation was aborted/i, label: '请求被中止' },
   { re: /\b(429|502|503|504)\b|too many requests|rate limit/i, label: '上游限流或网关错误' },
   { re: /exchange|汇率|open\.er-api|frankfurter|er-api/i, label: '汇率更新' },
@@ -38,13 +44,6 @@ const MAJOR_PATTERNS: Array<{ re: RegExp; label: string }> = [
   { re: /ApiUsageStat|api-usage-stat|api_usage_stat|aus[-_]|\/api-usage\//i, label: '本扩展代码' },
   { re: /addEntry|repository|interception|capture-digest|console-ring|health-signals|persist\b|saveHot|cold_history|IndexedDB|deleteDatabase|rebuildAggregates/i, label: '本扩展核心链路' },
 ];
-
-/**
- * 网络层失败特征：请求根本没到达或没拿到响应，跟是谁发起的无关。
- * 本扩展包了 window.fetch，别的扩展（脚本运行器、宿主、第三方）的请求失败时，
- * 栈里同样会出现 interception-*.js，因此这类文本不能单独当作本扩展的证据。
- */
-const NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed/i;
 
 /** 本扩展自身痕迹：URL 段、全局名、存储名，以及透传层文件名 */
 const OWN_EVIDENCE_RE = /api-usage|api_usage_stat|ApiUsageStat|interception/i;
@@ -92,6 +91,16 @@ export function errorTextOf(input: unknown): string {
 }
 
 /**
+ * 远端仓库 / 镜像 URL 里的仓库名只是网络请求目标，不是本扩展调用栈证据。
+ * 只在归因时剔除；errorSignature 与详情仍用原文，保持既有信号键连续。
+ */
+const REMOTE_REPO_URL_RE = /\bhttps?:\/\/(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|jsdelivr\.net|jsdmirror\.com|jsd\.onmicrosoft\.cn|ghproxy\.net|gh-proxy\.com|gh-proxy\.org|gitmirror\.com)\/[^\s"'<>()\[\]]*Api-Usage[^\s"'<>()\[\]]*/gi;
+
+function ownEvidenceText(text: string): string {
+  return text.replace(REMOTE_REPO_URL_RE, ' ');
+}
+
+/**
  * 分类一条控制台错误。
  * 默认判为 minor：宁可漏提示，也不拿无关报错去打扰用户。
  * 只有出现指向本扩展的证据时才升为 major。
@@ -99,17 +108,18 @@ export function errorTextOf(input: unknown): string {
 export function classifyErrorText(input: unknown): ClassifiedError {
   const text = errorTextOf(input);
   if (!text) return { severity: 'minor', signature: '', label: '空错误' };
+  const evidence = ownEvidenceText(text);
   // 先认「网络层透传」，再谈本扩展证据。
   // 反过来的话（先跑 MAJOR_PATTERNS），外部请求失败会在栈里带出
   // third-party/Api-Usage/interception-*.js，被 /\/api-usage\//i 与 interception 命中，
   // detail 变成「功能报错（本扩展代码）」，历史上真机误报过一次（plugin-error|8bd68160）。
   // 门槛两条：文本里确实有本扩展痕迹（否则 MINOR_PATTERNS 的「网络请求」本来就给 minor），
   // 且没有任何本扩展业务帧——才认定是透传进来的外部失败。
-  if (OWN_EVIDENCE_RE.test(text) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(text)) {
+  if (OWN_EVIDENCE_RE.test(evidence) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(evidence)) {
     return { severity: 'minor', signature: errorSignature(text), label: '网络请求（透传）' };
   }
   for (const rule of MAJOR_PATTERNS) {
-    if (rule.re.test(text)) {
+    if (rule.re.test(evidence)) {
       return { severity: 'major', signature: errorSignature(text), label: rule.label };
     }
   }
@@ -128,7 +138,7 @@ export function classifyErrorText(input: unknown): ClassifiedError {
 export function classifyUncaught(text: unknown, filename?: string | null): ClassifiedError {
   const base = classifyErrorText(text);
   const file = String(filename || '');
-  if (/api-usage|api_usage_stat|ApiUsageStat/i.test(file) || /api-usage/i.test(errorTextOf(text))) {
+  if (/api-usage|api_usage_stat|ApiUsageStat/i.test(file) || /api-usage/i.test(ownEvidenceText(errorTextOf(text)))) {
     return { severity: 'major', signature: errorSignature(text), label: '本扩展抛出' };
   }
   return base;

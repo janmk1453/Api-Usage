@@ -91,7 +91,7 @@ function createDb(fixtures, options) {
 
 function deviceRow(overrides) {
   const base = {
-    app_version: '3.1.2',
+    app_version: '3.1.2', app_build: '10',
     browser: 'Chrome', browser_major: '141', os: 'Windows', arch: 'x86_64',
     lang: 'zh-CN', width_bucket: 'gt1024', dark: 0, standalone: 0, touch: 0,
     tz_offset: 8, first_day: YESTERDAY, first_seen: 1000, st_version: '1.13.5', tt_version: null, theme_mode: 'auto',
@@ -109,7 +109,7 @@ function deviceRow(overrides) {
 const DEVICES = [
   deviceRow({}),
   deviceRow({
-    app_version: '3.1.1',
+    app_version: '3.1.1', app_build: '9',
     browser: 'Firefox', browser_major: '128', os: 'Android', arch: 'arm64',
     lang: 'ja-JP', width_bucket: 'le480', dark: 1, standalone: 1, touch: 1,
     tz_offset: 9, first_day: TODAY, first_seen: 2000, theme_mode: 'light', tt_version: '2.3.0',
@@ -535,6 +535,16 @@ describe('/api/summary 总计口径', () => {
     expect(data.pages.total).toBe(10);
     expect(data.pages.overview).toBe(5);
     expect(data.versions.map((item) => item.label).sort()).toEqual(['3.1.1', '3.1.2']);
+    // 构建号按「版本号 + 构建号」联合分组，从高到低输出；旧版无构建号归未知
+    expect(data.versionBuilds).toEqual([
+      { version: '3.1.2', build: '10', count: 1 },
+      { version: '3.1.1', build: '9', count: 1 },
+    ]);
+    // TT / ST 酒馆用户：tt_version 非空算 TT，其余算 ST，一台设备只归一类
+    expect(data.tavernHosts).toEqual([
+      { label: 'TT 酒馆', count: 1 },
+      { label: 'ST 酒馆', count: 1 },
+    ]);
     expect(data.env.browser).toEqual([
       { label: 'Chrome', count: 1 },
       { label: 'Firefox', count: 1 },
@@ -570,6 +580,8 @@ describe('/api/summary 总计口径', () => {
     const data = await res.json();
     expect(data.totals.users).toBe(2);
     expect(data.env.ttVersion).toEqual([]);
+    // 未迁移 tt_version 时不能把全部设备误报为 ST，宿主占比应明确为空
+    expect(data.tavernHosts).toEqual([]);
     expect(data.env.themeMode).toEqual([{ label: '未上报', count: 2 }]);
   });
 

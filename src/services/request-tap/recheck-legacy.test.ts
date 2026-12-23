@@ -6,7 +6,7 @@
  *  - 能对上已存历史 → settled（本来就是常规对话）
  *  - 几毫秒的假探针 → too-short
  *  - 仍对不上 → legacy（留在验证页，不再提示）
- * 以及：新版 v2 记录与已结算记录一律不动。
+ * 以及：新版 v3 记录与已结算记录一律不动，v2 的模型名路由串误报在升级后能对上历史。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,7 +83,26 @@ describe('旧版本孤儿探针重判', () => {
     const rec = store.listTapRecords()[0];
     expect(rec.state).toBe('settled');
     expect(rec.settledBy).toBe('tokens');
-    expect(rec.v).toBe(2);
+    expect(rec.v).toBe(3);
+  });
+
+  it('v2 留下的 ?provider= 路由串误报，升级后按真实用量重判为 settled', async () => {
+    histories.push({ timestamp: 1000500, model: 'deepseek/deepseek-v4.1-flash-1214', prompt_tokens: 18747, completion_tokens: 4194, total_tokens: 22941 });
+    const { store, index } = await reloadModules();
+    store.upsertTapRecord(legacyTap({
+      id: 'tap:provider',
+      v: 2,
+      actorKind: 'plugin',
+      actorLabel: 'ST-BaiBai-Image',
+      model: 'deepseek/deepseek-v4.1-flash-1214?provider=shujubao',
+      usage: { prompt: 18747, completion: 4194, total: 22941, hit: 14720, miss: 4027 },
+    }));
+    await index.hydrateLedgerFromHistory();
+    expect(index.recheckLegacyOrphans()).toBe(1);
+    const rec = store.listTapRecords()[0];
+    expect(rec.state).toBe('settled');
+    expect(rec.settledBy).toBe('model');
+    expect(rec.v).toBe(3);
   });
 
   it('几毫秒的假探针标成 too-short', async () => {
@@ -106,9 +125,9 @@ describe('旧版本孤儿探针重判', () => {
     expect(scanTapHealth(list as any)).toHaveLength(0);
   });
 
-  it('新版记录（v2）与已结算记录一律不动', async () => {
+  it('新版记录（v3）与已结算记录一律不动', async () => {
     const { store, index } = await reloadModules();
-    store.upsertTapRecord(legacyTap({ id: 'tap:new', v: 2 }));
+    store.upsertTapRecord(legacyTap({ id: 'tap:new', v: 3 }));
     store.upsertTapRecord(legacyTap({ id: 'tap:done', state: 'settled', settledBy: 'total' }));
     await index.hydrateLedgerFromHistory();
     expect(index.recheckLegacyOrphans()).toBe(0);

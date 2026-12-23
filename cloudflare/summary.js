@@ -144,6 +144,89 @@ export function tally(values, options = {}) {
   return limit > 0 ? items.slice(0, limit) : items;
 }
 
+/** 把版本号拆成可比较的数字段（忽略前缀 v / 后缀标记；没有数字时返回 null） */
+function versionNumberParts(value) {
+  const match = String(value ?? '').trim().match(/^v?(\d+(?:\.\d+)*)/i);
+  return match ? match[1].split('.').map(Number) : null;
+}
+
+/** 从构建号里取数值部分，供同版本下的多个构建排序（如 b9 > b8，b10 > b9） */
+function buildNumber(value) {
+  const match = String(value ?? '').match(/\d+/);
+  return match ? Number(match[0]) : -1;
+}
+
+/** 版本号从高到低比较；带版本号的永远排在无版本号的「未知」之前 */
+function compareVersionDesc(a, b) {
+  const pa = versionNumberParts(a);
+  const pb = versionNumberParts(b);
+  if (!pa && !pb) return 0;
+  if (!pa) return 1;
+  if (!pb) return -1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pb[i] || 0) - (pa[i] || 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
+function buildText(value) {
+  if (value === null || value === undefined) return '';
+  const text = String(value).trim();
+  if (!text || text === '未知' || text.toLowerCase() === 'unknown') return '';
+  return text;
+}
+
+/**
+ * 构建号分布：按「扩展版本 + 构建号」联合分组，避免把不同版本的同号构建混在一起，
+ * 例如旧版 3.1.7 的 b7 与 3.2.5 的 b7 是两台不同设备。
+ * 已知构建按版本号倒序、同版本内按构建号数值倒序；缺构建号的旧客户端统一合并为「未知」并始终置底。
+ */
+export function buildBreakdown(rows, options = {}) {
+  const limit = Number.isFinite(Number(options.limit)) ? Math.floor(Number(options.limit)) : 40;
+  const groups = new Map();
+  let unknown = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const build = buildText(row?.app_build);
+    if (!build) {
+      unknown += 1;
+      continue;
+    }
+    const version = buildText(row?.app_version);
+    const key = version + '\u0000' + build;
+    const item = groups.get(key);
+    if (item) item.count += 1;
+    else groups.set(key, { version, build, count: 1 });
+  }
+  let known = Array.from(groups.values()).sort((a, b) => {
+    const byVersion = compareVersionDesc(a.version, b.version);
+    if (byVersion) return byVersion;
+    return (buildNumber(b.build) - buildNumber(a.build)) || a.build.localeCompare(b.build);
+  });
+  if (limit > 0) known = known.slice(0, limit);
+  if (unknown > 0) known.push({ version: '', build: '', count: unknown });
+  return known;
+}
+
+/**
+ * 酒馆宿主（TT / ST）设备占比：每台设备取最近一次上报的状态。
+ * TauriTavern 的版本号字段只由 TT 客户端上报，因此 tt_version 非空归为 TT，其余归为 ST；
+ * 空值、纯空白与缺失字段一致处理。总数恒等于设备行数（TT + ST）。
+ */
+export function tavernHosts(rows) {
+  let tt = 0;
+  let st = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const value = row?.tt_version;
+    if (value !== null && value !== undefined && String(value).trim() !== '') tt += 1;
+    else st += 1;
+  }
+  return [
+    { label: 'TT 酒馆', count: tt },
+    { label: 'ST 酒馆', count: st },
+  ];
+}
+
 /** 取前 limit 项，其余合并为「其他」（保留在末尾） */
 export function mergeTail(items, limit = 8, otherLabel = '其他') {
   const list = Array.isArray(items) ? items : [];

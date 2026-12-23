@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { t as remoteSources } from "./update-BlYAQBe1.js";
+import { t as remoteSources } from "./update-C5kGZguq.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.6");
+var APP_VERSION = String("3.2.7");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -13,11 +13,29 @@ var APP_VERSION = String("3.2.6");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("9");
+var BUILD_NO = String("10");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.7",
+		buildNo: 10,
+		date: "2026-12-23",
+		sections: [{
+			kind: "improve",
+			items: [
+				"改进了一些误报问题",
+				"兼容 XHR",
+				"兼容 ST 1.20.1",
+				"将开源许可由 MIT 更改为 MITNC-1",
+				"更新使用文档"
+			]
+		}, {
+			kind: "fix",
+			items: ["对话顶部的定价展示同步", "其他已知问题"]
+		}]
+	},
 	{
 		version: "r3.2.6",
 		buildNo: 9,

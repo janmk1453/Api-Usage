@@ -3,13 +3,13 @@ import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./curre
 import { C as DEFAULT_PEAK_HOURS, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, j as WEBDAV_SYNC_FILE, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { o as detailStorageStats } from "./detail-store-BHnwe589.js";
-import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-CpFjrYhS.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-IJ3joFfY.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
-import { r as recalcAllCosts } from "./interception-CqHoaslT.js";
-import { i as saveApiKey } from "./balance-C7pw5dgF.js";
+import { r as recalcAllCosts } from "./interception-Cy25UlNM.js";
+import { i as saveApiKey } from "./balance-CZI43Ypk.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-5qUKDm3Q.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-BE_ooh-g.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -994,7 +994,7 @@ function bodyHtml(r) {
     </div>`);
 	}
 	parts.push(`<div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:9px;line-height:1.6;">
-    历史记录按最近 2000 条保存在酒馆设置中，更早的进入浏览器 IndexedDB；设置为 UTF-8 估算体积，与实际落盘大小可能略有差异。最近 5 条的完整请求体、打码后的请求头与响应原文单独放在浏览器 IndexedDB（详情原文），不进导入导出与云同步，也不单独提供清理入口——卸载扩展时随其它数据一并删除。旧版迁移备份是升级前的一次性快照，现有数据已迁移完成，确认无误后可点「清理」删除（不影响历史、设置与钱包）。
+    历史记录保存在浏览器 IndexedDB，酒馆设置中仅保留最近 200 条副本；占用体积为估算值，可能与实际略有差异。最近 5 条的完整请求体、打码后的请求头和响应原文另存于浏览器 IndexedDB（「详情原文」），不进导入导出与云同步，没有单独清理入口，卸载扩展时一并删除。旧版迁移备份是升级前快照，确认数据无误后可点「清理」，不影响历史、设置与钱包。
   </div>`);
 	return parts.join("");
 }
@@ -1443,7 +1443,7 @@ var inFlight = false;
 var bound = false;
 function appVersion() {
 	try {
-		return String("3.2.6");
+		return String("3.2.7");
 	} catch {
 		return "";
 	}
@@ -1454,7 +1454,7 @@ function appVersion() {
 */
 function appBuild() {
 	try {
-		return String("9");
+		return String("10");
 	} catch {
 		return "";
 	}
@@ -2183,7 +2183,7 @@ function renderSettings(doc) {
 		checked: s.mobileCompatUi !== false,
 		ariaLabel: "移动端兼容UI"
 	})}</div>
-        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">开启后使用类似 APP 的底栏模式，便于单手操作，多次点按底栏按钮可以返回上一页，关闭后使用旧版的左侧汉堡菜单，桌面端不受本开关控制</div>
+        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">开启后使用类似APP的底栏模式，再次点按底栏按钮可以返回上一页，关闭后使用旧版的左侧汉堡菜单，桌面端不受本开关控制</div>
       </div>
 
       <!-- 历史显示范围 -->
@@ -2201,13 +2201,13 @@ function renderSettings(doc) {
       <!-- 对话展示：控制按对话统计表与各页「对话」下拉胶囊里展示哪些对话（只影响显示） -->
       <div class="ds-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">对话展示</span><button id="aus-settings-chat-manage" type="button" class="aus-manage-chat-btn" title="管理对话在表格与下拉胶囊中的显示">${icon("menu", 14)}管理对话</button></div>
-        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">管理哪些对话出现在概览列表与「对话」下拉胶囊中；只影响显示隐藏，不影响数据统计</div>
+        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">管理概览列表与「对话」下拉胶囊中的对话展示；只影响显示隐藏，不影响数据统计</div>
       </div>
 
       <!-- 模型展示：控制模型汇总表与各页「模型」下拉胶囊里展示哪些模型（只影响显示） -->
       <div class="ds-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">模型展示</span><button id="aus-settings-model-manage" type="button" class="aus-manage-chat-btn" title="管理模型在汇总表与下拉胶囊中的显示">${icon("menu", 14)}管理模型</button></div>
-        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">管理哪些模型出现在「模型汇总」表与「模型」下拉胶囊中；只影响显示隐藏，不影响数据统计与预测</div>
+        <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;line-height:1.6;">管理「模型汇总」表与「模型」下拉胶囊中的模型展示；只影响显示隐藏，不影响数据统计</div>
       </div>
 
       <!-- 请求日志：最近一轮对话请求的标头 / 正文 / 响应元数据（只在本机保存） -->
@@ -2246,7 +2246,7 @@ function renderSettings(doc) {
       <!-- 汇率与价格同步（models.dev）：无总开关，同步与币种都由各钱包自己的设置决定 -->
       <div class="ds-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:var(--aus-fs-base);font-weight:600;color:var(--ds-text);">汇率与价格同步（models.dev）</span></div>
         <div id="aus-pricing-sync-panel" style="display:grid;margin-top:10px;gap:10px;">
-          <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);line-height:1.6;"><b style="color:var(--ds-text);">价格同步没有总开关</b>：钱包页点「同步价格」，或按下方的自动同步间隔跑时，会拿钱包里已识别的模型名去 <a href="https://models.dev" target="_blank" style="color:var(--ds-text);text-decoration:underline;">models.dev</a> 的全部厂商目录里模糊匹配（DeepSeek / OpenAI / 千问 / 混元 / 豆包等一起比，同名模型取官方直营价）；DeepSeek 峰价按谷价 2× 合成。<br /><b style="color:var(--ds-text);">显示币种同样由钱包决定</b>：未忽略的钱包全部为美元时全站按 $ 显示（按下方汇率换算），否则按 ¥ CNY；</div>
+          <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);line-height:1.6;"><b style="color:var(--ds-text);">价格同步没有总开关</b>：在钱包页点「同步价格」，或按下方设置的间隔自动同步。同步时会用已识别的模型名在 <a href="https://models.dev" target="_blank" style="color:var(--ds-text);text-decoration:underline;">models.dev</a> 的厂商目录中匹配，同名取官方直营价。<br /><b style="color:var(--ds-text);">显示币种由钱包决定</b>：未忽略的钱包全为美元时，全站按 $ 显示（按下方汇率换算）；否则按 ¥ CNY 显示。</div>
           <div style="display:flex;align-items:center;justify-content:space-between;position:relative;"><span style="font-size:var(--aus-fs-base);color:var(--ds-text);">同步模式</span><div id="aus-pricing-sync-mode-btn" class="aus-pill"><span id="aus-pricing-sync-mode-label" style="font-weight:600;color:var(--ds-text);">仅新增</span>${icon("chevron-down", 14)}</div><div id="aus-pricing-sync-mode-dropdown" style="display:none;position:absolute;top:40px;right:0;z-index:10;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:160px;padding:8px;"></div></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-bottom:4px;">汇率 USD→CNY</div><input id="aus-exchange-rate" type="number" step="0.0001" min="0" style="width:100%;padding:7px 8px;border:1px solid var(--ds-border);border-radius:8px;background:var(--ds-card-inner);font-size:var(--aus-fs-base);" /></div>
@@ -2501,7 +2501,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-C7pw5dgF.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-CZI43Ypk.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2547,7 +2547,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-CpFjrYhS.js").then((n) => n.n);
+				const { repository } = await import("./repository-IJ3joFfY.js").then((n) => n.n);
 				const removed = await repository.deleteEntriesWhere((entry) => entry?._debug === true);
 				try {
 					globalThis.ApiUsageStat?.refreshUI?.();
@@ -2699,7 +2699,7 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./pricing-sync-BE_ooh-g.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 						import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};

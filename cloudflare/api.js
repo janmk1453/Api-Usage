@@ -17,6 +17,7 @@ import {
   CACHE_TTL_SECONDS,
   beijingDayKey,
   beijingHourKey,
+  buildBreakdown,
   cumulativeGrowth,
   durationHistogram,
   envBreakdown,
@@ -31,6 +32,7 @@ import {
   shiftDay,
   shiftHour,
   sumBy,
+  tavernHosts,
   tally,
 } from './summary.js';
 
@@ -88,7 +90,10 @@ async function queryDevices(env) {
   let lastError;
   for (const sql of DEVICE_SELECT_SQLS) {
     try {
-      return await queryAll(env, sql);
+      const rows = await queryAll(env, sql);
+      // 记住本次成功语句是否带可选的 tt_version 列：未迁移的旧库不能把全部设备误判成 ST
+      rows.hasTtVersion = sql.includes('tt_version');
+      return rows;
     } catch (error) {
       lastError = error;
     }
@@ -314,6 +319,10 @@ async function buildSummary(env) {
     versions: tally(deviceRows.map((row) => row?.app_version), { limit: 40 }),
     // 构建号分布：同一版本号重发多个构建时，用来看各构建的实际采用情况
     builds: tally(deviceRows.map((row) => row?.app_build), { limit: 40 }),
+    // 构建号分布（版本感知）：按 app_version + app_build 联合分组，避免不同版本的同号构建混淆
+    versionBuilds: buildBreakdown(deviceRows, { limit: 40 }),
+    // TT / ST 酒馆用户占比：tt_version 非空即 TauriTavern；旧库未迁移该列时返回空数组，不伪造 ST 占比
+    tavernHosts: deviceRows.hasTtVersion ? tavernHosts(deviceRows) : [],
     env: envBreakdown(deviceRows),
     durationHistogram: durationHistogram(deviceRows.map((row) => row?.dur_ms_total)),
   };

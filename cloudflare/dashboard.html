@@ -528,6 +528,9 @@ html[data-theme="dark"] .seg button.on { background: var(--surface-3); }
 .db-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .db-head h3 { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
 .db-head span { font-size: 9.5px; color: var(--text-3); }
+.host-share-card .card-body { padding-top: 14px; }
+.host-share-card .donut-block { max-width: 380px; margin: 0 auto; }
+.host-share-note { max-width: 380px; margin: 10px auto 0; font-size: 10.5px; line-height: 1.6; color: var(--text-3); }
 
 /* 热力条 */
 .heat-wrap { padding-top: 4px; }
@@ -1547,6 +1550,16 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
       builds: (Array.isArray(summary.builds) ? summary.builds : []).map((item) => ({
         label: buildLabel(item && item.label), count: num(item && item.count),
       })),
+      // 构建号分布（版本感知）：保留原始版本与构建号，页面按“版本号倒序 → 构建号倒序”展示
+      versionBuilds: (Array.isArray(summary.versionBuilds) ? summary.versionBuilds : []).map((item) => ({
+        version: item && item.version != null ? String(item.version) : '',
+        build: item && item.build != null ? String(item.build) : '',
+        count: num(item && item.count),
+      })).filter((item) => item.count > 0),
+      // TT / ST 酒馆宿主占比：旧库未迁移 tt_version 时服务端返回空数组
+      tavernHosts: (Array.isArray(summary.tavernHosts) ? summary.tavernHosts : []).map((item) => ({
+        label: String(item && item.label ? item.label : ''), count: num(item && item.count),
+      })).filter((item) => item.label),
       env,
       durationHistogram: (Array.isArray(summary.durationHistogram) ? summary.durationHistogram : []).map((item) => ({
         label: String(item && item.label), count: num(item && item.count),
@@ -2041,6 +2054,7 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
       browserVersion: { label: '浏览器版本', unit: '台设备', items: env.browserVersion },
       stVersion: { label: '酒馆版本', unit: '台设备', items: env.stVersion },
       ttVersion: { label: 'TauriTavern 版本', unit: '台设备', items: env.ttVersion },
+      tavernHosts: { label: '酒馆宿主', unit: '台设备', items: D.tavernHosts },
       lang: { label: '界面语言', unit: '台设备', items: env.lang },
       width: { label: '面板宽度', unit: '台设备', items: env.width },
       themeMode: { label: '颜色模式', unit: '台设备', items: env.themeMode },
@@ -3687,10 +3701,12 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
     }).join('') + '</div>';
   }
 
-  function donutLegend(items, total) {
+  function donutLegend(items, total, opts) {
+    const o = opts || {};
     return '<div class="donut-legend">' + items.map((x, i) =>
       '<div class="dl-row"><i class="sw" style="background:' + (x.color || 'var(--chart-' + ((i % 8) + 1) + ')') + '"></i>'
-      + '<span class="dl-label">' + esc(x.label) + '</span><span class="dl-val">' + C.fmtPct(x.value / total) + '</span></div>'
+      + '<span class="dl-label">' + esc(x.label) + '</span><span class="dl-val">'
+      + (o.showCounts ? C.fmtInt(x.value) + ' 台 · ' : '') + C.fmtPct(x.value / total) + '</span></div>'
     ).join('') + '</div>';
   }
 
@@ -3772,9 +3788,39 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
     return items.slice().sort(byVersionDesc);
   }
 
+  /* 构建号分布：先按版本号倒序，同版本内按构建号数值倒序（b10 在 b9 前）；未知置底 */
+  function buildNumber(value) {
+    const m = String(value == null ? '' : value).match(/\d+/);
+    return m ? Number(m[0]) : -1;
+  }
+  function byBuildVersionDesc(a, b) {
+    const byVersion = byVersionDesc(
+      { label: a && a.version != null ? a.version : '' },
+      { label: b && b.version != null ? b.version : '' },
+    );
+    if (byVersion) return byVersion;
+    return buildNumber(b && b.build) - buildNumber(a && a.build);
+  }
+  function sortBuildGroups(items) {
+    return items.slice().sort(byBuildVersionDesc);
+  }
+
+  // 版本/构建号展示标签统一放在共享组件里，各页面调用同一口径
+  function versionLabel(value) {
+    const text = String(value === null || value === undefined ? '' : value).trim();
+    if (!text || text.toLowerCase() === 'unknown' || text === '未知') return '未知';
+    return /^v/i.test(text) ? text : 'v' + text;
+  }
+  function buildLabel(value) {
+    const text = String(value === null || value === undefined ? '' : value).trim();
+    if (!text || text.toLowerCase() === 'unknown' || text === '未知') return '未知';
+    return /^b/i.test(text) ? text : 'b' + text;
+  }
+
   TEL.comp = {
     head, chartCard, seg, legend, deltaChip, kpiCard, rankList, donutLegend,
-    tableHTML, empty, initCommon, seriesTable, sortVersionItems, byVersionDesc,
+    tableHTML, empty, initCommon, seriesTable, sortVersionItems, byVersionDesc, sortBuildGroups, byBuildVersionDesc,
+    versionLabel, buildLabel,
   };
 })();
 
@@ -4584,17 +4630,28 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
       + '</section>';
   }
 
-  function donutBlock(dim, title, colorStart, colorMap) {
+  function donutBlock(dim, title, colorStart, colorMap, opts) {
+    const o = opts || {};
     const d = C.dimensionItems(dim);
     const total = C.sum(d.items, (x) => x.count);
+    const height = Number(o.height) > 0 ? Number(o.height) : 150;
     const items = d.items.map((x, i) => ({
       label: x.label, value: x.count,
       color: (colorMap && colorMap[x.label]) || 'var(--chart-' + (((i + (colorStart || 0)) % 8) + 1) + ')',
     }));
     return '<div class="donut-block"><div class="db-head"><h3>' + title + '</h3><span>' + C.fmtInt(total) + ' 台</span></div>'
-      + '<div class="chart-host donut-host" id="donut-' + dim + '" style="height:150px"></div>'
-      + S.donutLegend(items, total)
+      + '<div class="chart-host donut-host" id="donut-' + dim + '" style="height:' + height + 'px"></div>'
+      + S.donutLegend(items, total, o)
       + '</div>';
+  }
+
+  const HOST_COLORS = { 'TT 酒馆': 'var(--chart-1)', 'ST 酒馆': 'var(--chart-2)' };
+
+  function hostShareCard() {
+    return '<section class="card rise host-share-card"><div class="card-body">'
+      + donutBlock('tavernHosts', 'TT / ST 酒馆用户占比', 0, HOST_COLORS, { height: 184, showCounts: true })
+      + '<p class="host-share-note">TT：最近一次上报带有 TauriTavern 版本号；ST：其余设备。每台设备只计一次。</p>'
+      + '</div></section>';
   }
 
   function donutItems(dim, start, colorMap) {
@@ -4609,23 +4666,29 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
     const maps = {
       dark: { '深色偏好': 'var(--chart-4)', '浅色偏好': 'var(--chart-5)' },
       themeMode: { '深色': 'var(--chart-4)', '浅色': 'var(--chart-5)', '跟随系统': 'var(--chart-2)', '未上报': 'var(--chart-8)' },
+      tavernHosts: HOST_COLORS,
     };
-    [['os', 0], ['arch', 2], ['dark', 4], ['themeMode', 5]].forEach(([dim, start]) => {
+    [['tavernHosts', 0], ['os', 0], ['arch', 2], ['dark', 4], ['themeMode', 5]].forEach(([dim, start]) => {
       const host = root.querySelector('#donut-' + dim);
       if (!host) return;
       const items = donutItems(dim, start, maps[dim]);
       const total = C.sum(items, (x) => x.value);
+      const aria = dim === 'tavernHosts' ? 'TT 与 ST 酒馆用户占比'
+        : dim === 'os' ? '操作系统'
+        : dim === 'arch' ? 'CPU 架构'
+        : dim === 'dark' ? '系统深浅色' : '扩展颜色模式';
       TEL.charts.donut(host, {
         items,
         value: C.fmtCompact(total),
         label: '台设备',
-        aria: (dim === 'os' ? '操作系统' : dim === 'arch' ? 'CPU 架构' : dim === 'dark' ? '系统深浅色' : '扩展颜色模式') + '占比',
+        aria: aria + '占比',
       });
     });
   }
 
   function deviceTab() {
-    return '<div class="grid g-2">'
+    return hostShareCard()
+      + '<div class="grid g-2">'
       + '<section class="card rise"><div class="card-body"><div class="donut-pair">'
       + donutBlock('os', '操作系统', 0) + donutBlock('arch', 'CPU 架构', 2)
       + '</div></div></section>'
@@ -4645,26 +4708,31 @@ html[data-rail="mini"] .tabs-collapse { display: none; }
   function softwareTab() {
     const total = TEL.data.meta.users;
     const versions = TEL.data.versions;
-    // 构建号分布：同一版本号可能先后重发多个构建（如 3.2.3 的 b2 → b4），用来看各构建的采用情况
-    const buildAll = TEL.data.builds || [];
-    const buildKnown = buildAll.filter((x) => x.label !== '未知');
-    const buildUnknown = buildAll.filter((x) => x.label === '未知');
+    // 构建号分布：先按版本号倒序，同版本内按构建号倒序；未知与更早构建始终排在已知项之后
+    const buildAll = TEL.data.versionBuilds || [];
+    const buildKnown = S.sortBuildGroups(buildAll.filter((x) => x.build));
     const buildTotal = C.sum(buildAll, (x) => x.count);
-    const buildItems = buildKnown.slice(0, 8).map((x, i) => ({
-      label: x.label, value: x.count, display: C.fmtInt(x.count), total: buildTotal,
-      color: i === 0 ? 'var(--accent)' : i < 3 ? 'var(--chart-2)' : 'var(--chart-8)',
-      tag: '',
-    }));
-    if (buildKnown.length > 8) {
-      const rest = buildKnown.slice(8).reduce((s, x) => s + x.count, 0);
-      buildItems.push({ label: '其他', value: rest, display: C.fmtInt(rest), total: buildTotal, color: 'var(--chart-8)' });
+    const buildRows = 8;
+    const buildItems = buildKnown.slice(0, buildRows).map((x, i) => {
+      const version = S.versionLabel(x.version);
+      return {
+        label: (version === '未知' ? '版本未知' : version) + ' · ' + S.buildLabel(x.build),
+        value: x.count, display: C.fmtInt(x.count), total: buildTotal,
+        color: i === 0 ? 'var(--accent)' : i < 3 ? 'var(--chart-2)' : 'var(--chart-8)',
+        tag: i === 0 && version !== '未知' ? '最新' : '', tagClass: 'is-latest',
+      };
+    });
+    if (buildKnown.length > buildRows) {
+      const rest = buildKnown.slice(buildRows).reduce((s, x) => s + x.count, 0);
+      buildItems.push({ label: '更早构建', value: rest, display: C.fmtInt(rest), total: buildTotal, color: 'var(--chart-8)' });
     }
-    buildUnknown.forEach((x) => buildItems.push({
-      label: '未知', value: x.count, display: C.fmtInt(x.count), total: buildTotal, color: 'var(--surface-3)',
-    }));
+    const buildUnknownCount = C.sum(buildAll.filter((x) => !x.build), (x) => x.count);
+    if (buildUnknownCount > 0) buildItems.push({
+      label: '未知', value: buildUnknownCount, display: C.fmtInt(buildUnknownCount), total: buildTotal, color: 'var(--surface-3)',
+    });
     const buildCard = buildItems.length
       ? '<section class="card dim-card rise">'
-        + S.head('构建号分布', '同一版本号重发的各构建 · 共 ' + C.fmtInt(buildTotal) + ' 台')
+        + S.head('构建号分布', '按版本号从高到低 · 共 ' + C.fmtInt(buildTotal) + ' 台')
         + '<div class="card-body">' + S.rankList(buildItems, { showShare: true, compact: true }) + '</div>'
         + '</section>'
       : '';

@@ -9,6 +9,9 @@
 /** 探针识别出的后端端点类型 */
 export type TapEndpointKind = 'chat' | 'text' | 'other';
 
+/** 实际发出请求的传输层；旧记录没有该字段，统一按 unknown 看待 */
+export type TapTransport = 'fetch' | 'xhr' | 'unknown';
+
 /** 请求发起方判定等级：A=上下文+栈，B=仅栈，C=仅结构特征 */
 export type TapAttribution = 'A' | 'B' | 'C';
 
@@ -50,8 +53,9 @@ export const MIN_TAP_DURATION_MS = 500;
  * v1：只按「模型名全等 + tokens 全等 + 60s 窗口」对账，模型名带 `[A]` 前缀的请求永远对不上，
  *     几百毫秒的假探针也会被算成「疑似对话」—— 旧版本遗留的一批误判就是它造成的。
  * v2：比较前剥前缀标签、过短探针单独归类（too-short），旧版本记录在安装时一次性重判。
+ * v3：宽松模型名比较先剥掉 `?provider=...` 这类路由查询串 / 锚点再比；v2 的旧孤儿在安装时一次性重判。
  */
-export const TAP_SCHEMA_VERSION = 2;
+export const TAP_SCHEMA_VERSION = 3;
 
 /** 一条探针记录（验证期结构，字段可以随时调整） */
 export interface TapRecord {
@@ -81,6 +85,8 @@ export interface TapRecord {
   /** 请求体里的 type（normal / quiet / ...），可能为空 */
   requestType: string;
   stream: boolean;
+  /** 这条探针是从 fetch 还是 XMLHttpRequest 截到的；旧版本记录缺省 */
+  transport?: TapTransport;
   messageCount: number;
   promptChars: number;
   /** 是否请求了结构化输出（json_schema / response_format） */

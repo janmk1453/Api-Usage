@@ -1,6 +1,6 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { n as originFromStack } from "./request-origin-C9kLQ_0W.js";
+import { n as originFromStack } from "./request-origin-DqpBionH.js";
 //#region src/services/request-tap/classify.ts
 /**
 * 请求探针 —— 发起方与用途归类（纯逻辑，无 DOM、无副作用，可直接单测）
@@ -404,7 +404,7 @@ function promptCharsOf(body) {
 	} catch {}
 	return 0;
 }
-function begin(url, endpoint, ctxActor, body) {
+function begin(url, endpoint, ctxActor, body, transport) {
 	const now = Date.now();
 	let stack = "";
 	try {
@@ -430,6 +430,7 @@ function begin(url, endpoint, ctxActor, body) {
 		actor,
 		attribution,
 		stackTop: stackTopFrame(stack),
+		transport,
 		body,
 		promptChars: promptCharsOf(body),
 		__purpose: purpose
@@ -440,7 +441,7 @@ function toRecord(ctx, endedAt, status, error) {
 	const hint = promptHintOf(body);
 	const purpose = ctx.__purpose;
 	return {
-		v: 2,
+		v: 3,
 		id: ctx.id,
 		at: ctx.at,
 		endedAt,
@@ -454,6 +455,7 @@ function toRecord(ctx, endedAt, status, error) {
 		model: String(body?.model || ""),
 		requestType: String(body?.type || ""),
 		stream: body?.stream === true,
+		transport: ctx.transport,
 		messageCount: Array.isArray(body?.messages) ? body.messages.length : 0,
 		promptChars: ctx.promptChars,
 		structured: !!(body?.json_schema || body?.response_format || body?.tools),
@@ -596,7 +598,7 @@ function patchWindow(w) {
 			try {
 				const url = String(typeof input === "string" ? input : input?.url || "");
 				const endpoint = endpointOf(url);
-				if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input));
+				if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input), "fetch");
 			} catch {
 				ctx = null;
 			}
@@ -653,18 +655,20 @@ function patchWindow(w) {
 		if (XP && !xhrInPlace) {
 			const prevOpen = XP.open;
 			const prevSend = XP.send;
-			XP.open = function(method, url) {
+			const tapOpen = function(method, url) {
+				if (w[WIN_STATE]?.xhrOpen !== tapOpen) return prevOpen.apply(this, arguments);
 				try {
 					this.__ausTapUrl = String(url || "");
 				} catch {}
 				return prevOpen.apply(this, arguments);
 			};
-			XP.send = function(body) {
+			const tapSend = function(body) {
+				if (w[WIN_STATE]?.xhrSend !== tapSend) return prevSend.apply(this, arguments);
 				let record = null;
 				try {
 					const url = String(this.__ausTapUrl || "");
 					const endpoint = endpointOf(url);
-					if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null));
+					if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null), "xhr");
 				} catch {
 					record = null;
 				}
@@ -704,8 +708,14 @@ function patchWindow(w) {
 					throw err;
 				}
 			};
-			state.xhrOpen = XP.open;
-			state.xhrSend = XP.send;
+			try {
+				tapOpen.__ausXhrInnerOpen = prevOpen;
+				tapSend.__ausXhrInnerSend = prevSend;
+			} catch {}
+			XP.open = tapOpen;
+			XP.send = tapSend;
+			state.xhrOpen = tapOpen;
+			state.xhrSend = tapSend;
 			if (!state.xhrRawOpen) state.xhrRawOpen = prevOpen;
 			if (!state.xhrRawSend) state.xhrRawSend = prevSend;
 		}
@@ -807,7 +817,7 @@ function tapDebugRecord(input) {
 		kind: "unknown",
 		id: "",
 		label: input.actorLabel || "手工"
-	}, input.body || null), Date.now(), null, null);
+	}, input.body || null, "unknown"), Date.now(), null, null);
 	upsertTapRecord(rec);
 	return rec;
 }
@@ -830,14 +840,24 @@ function normalizeModel(model) {
 	return stripModelTag(model).toLowerCase();
 }
 /**
+* 剥掉模型名后面的路由查询串 / 锚点（如 `?provider=shujubao`）。
+* 探针抓的是请求体原文，可能带它来选择供应商；上游响应回写的 `model`
+* （入账侧保存的名字）常常不带，但两者仍是同一次请求、同一个模型。
+* 只在宽松匹配时使用：不能改动 normalizeModel，否则会把「同底模、不同路由」
+* 的估算条目也判成同一个，掩盖无用量轮次的真漏记。
+*/
+function stripModelRoute(model) {
+	return String(model || "").trim().replace(/[?#][\s\S]*$/, "").trim();
+}
+/**
 * 宽松模型名比较：反代 / 上游经常在模型名后面挂档位后缀
 * （`deepseek-v4.1-flash` → `deepseek-v4.1-flash-free`、`-thinking`、`-preview`）。
 * 严格相等会把「确实记过账」的请求判成没记录——3.2.3 里那条 missing-usage 假警报就是这么来的。
 * 只允许在 `-` 分隔符处截断，且后缀不以数字开头，避免 `deepseek-v4` 撞上 `deepseek-v4.1-flash`。
 */
 function modelLooseMatch(a, b) {
-	const x = normalizeModel(a);
-	const y = normalizeModel(b);
+	const x = normalizeModel(stripModelRoute(a));
+	const y = normalizeModel(stripModelRoute(b));
 	if (!x || !y) return false;
 	if (x === y) return true;
 	const [short, long] = x.length <= y.length ? [x, y] : [y, x];
@@ -1062,9 +1082,9 @@ async function hydrateLedgerFromHistory() {
 /**
 * 旧版本遗留孤儿探针的一次性重判。
 *
-* 旧版本的三个缺陷会留下永远消不掉的误报：模型名带方括号前缀导致对不上账、几毫秒的假探针
-* 被算成「疑似对话」、记录本身无法再复核。这些记录不会随时间自愈（reconcilePending 只管
-* pending），所以这里按新规则重判一遍：
+* 旧版本的缺陷会留下永远消不掉的误报：模型名带方括号前缀或供应商路由查询串（`?provider=...`）
+* 导致对不上账、几毫秒的假探针被算成「疑似对话」、记录本身无法再复核。这些记录不会随时间自愈
+* （reconcilePending 只管 pending），所以这里按新规则重判一遍：
 * - 能对上已存历史 → settled（本来就是常规对话，只是旧规则没认出来）
 * - 几毫秒的假探针 → too-short
 * - 仍对不上 → settledBy='legacy'，保留在验证页但不参与健康提示（旧数据无从复核，不再打扰）
@@ -1072,7 +1092,7 @@ async function hydrateLedgerFromHistory() {
 */
 function recheckLegacyOrphans(now = Date.now()) {
 	const usedByRecheck = /* @__PURE__ */ new Set();
-	const version = 2;
+	const version = 3;
 	return updateTapRecords((rec) => {
 		if (!rec || rec.state !== "orphan") return null;
 		if (Number(rec.v) >= version) return null;

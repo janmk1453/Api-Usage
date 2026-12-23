@@ -43,6 +43,16 @@ describe('采集链路快照', () => {
     expect(rows[0].model).toBe('deepseek-flash');
   });
 
+  it('XHR 开始/解析阶段能穿过落盘镜像，刷新后仍能看到', async () => {
+    noteCaptureStage('xhr-start', { at: 1, model: 'deepseek-flash', requestId: 'req:1', url: '/api/backends/chat-completions/generate' });
+    noteCaptureStage('xhr-parse', { at: 2, model: 'deepseek-flash', requestId: 'req:1', usageFound: true, usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 } });
+    const fresh = await reloadModule();
+    const rows = fresh.listCaptureStages();
+    expect(rows.map((r) => r.stage)).toEqual(['xhr-start', 'xhr-parse']);
+    expect(rows[1].usageFound).toBe(true);
+    expect(rows[1].usage?.total_tokens).toBe(5);
+  });
+
   it('落盘里的坏数据与未知阶段被丢弃，只留白名单内的', async () => {
     store.set(CAPTURE_STORAGE_KEY, JSON.stringify([
       { at: 1, stage: 'fetch-start' },

@@ -3,17 +3,17 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-CpFjrYhS.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-IJ3joFfY.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CqHoaslT.js";
-import { r as registerRequestOriginSelf } from "./request-origin-C9kLQ_0W.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BdzNRuQs.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-C7pw5dgF.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-Cy25UlNM.js";
+import { r as registerRequestOriginSelf } from "./request-origin-DqpBionH.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-CroZVlVu.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-CZI43Ypk.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-C7C2Sqqh.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-5qUKDm3Q.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-BgOm1rDa.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CD3ReU2-.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-BE_ooh-g.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CnZAOjw8.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -58,7 +58,7 @@ async function exportHistory() {
 		path: "",
 		proxy: ""
 	};
-	const _appVer = "3.2.6";
+	const _appVer = "3.2.7";
 	let fullHist = [];
 	try {
 		fullHist = await repository.getAllHistory();
@@ -11512,7 +11512,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-C7pw5dgF.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-CZI43Ypk.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -13015,6 +13015,7 @@ function entryDigest(entry) {
 		credentialLabel: clip(entry?.credentialLabel, 80),
 		pricingSource: clip(entry?.pricingSource, 40),
 		usageSource: clip(entry?.usageSource, 20) || null,
+		requestId: clip(entry?.requestId, 120) || null,
 		requestOrigin: originDigest(entry?.requestOrigin),
 		interrupted: clip(entry?.interrupted, 20) || null,
 		interruptReason: clip(entry?.interruptReason, 200) || null,
@@ -13083,6 +13084,8 @@ function historyEvidence(target) {
 * 看包的人无法判断这几条到底是不是同一类请求。
 */
 function tapRowDigest(rec) {
+	const transport = rec?.transport === "fetch" || rec?.transport === "xhr" ? rec.transport : "unknown";
+	const attribution = rec?.attribution === "A" || rec?.attribution === "B" || rec?.attribution === "C" ? rec.attribution : "";
 	return {
 		id: clip(rec?.id, 60),
 		at: num(rec?.at),
@@ -13095,6 +13098,11 @@ function tapRowDigest(rec) {
 		requestType: clip(rec?.requestType, 40),
 		actorKind: clip(rec?.actorKind, 20),
 		actorLabel: clip(rec?.actorLabel, 120),
+		url: clip(rec?.url, 300),
+		stackTop: clip(rec?.stackTop, 300),
+		attribution,
+		stream: typeof rec?.stream === "boolean" ? rec.stream : null,
+		transport,
 		state: clip(rec?.state, 20),
 		settledBy: clip(rec?.settledBy, 60),
 		status: num(rec?.status),
@@ -14235,10 +14243,15 @@ function initLogView(options) {
 }
 //#endregion
 //#region src/services/error-classify.ts
+/**
+* 网络层失败特征：除 WebView 的英文传输错误外，还包括 TauriTavern 宿主路由的
+* 结构化错误码与中文超时文案。这类失败不属于本扩展代码证据。
+*/
+var NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network\.timeout|tauritavern\.error\.network|\bcategory["']?\s*[:=]\s*["']?network\b|请求超时|目标服务没有及时响应/i;
 /** 明显不代表本扩展功能损坏的来源：网络、汇率、更新、余额、价格同步、同步、上报 */
 var MINOR_PATTERNS = [
 	{
-		re: /ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed|network ?error|Failed to fetch|Load failed/i,
+		re: NETWORK_TRANSPORT_RE,
 		label: "网络请求"
 	},
 	{
@@ -14282,12 +14295,6 @@ var MAJOR_PATTERNS = [{
 	re: /addEntry|repository|interception|capture-digest|console-ring|health-signals|persist\b|saveHot|cold_history|IndexedDB|deleteDatabase|rebuildAggregates/i,
 	label: "本扩展核心链路"
 }];
-/**
-* 网络层失败特征：请求根本没到达或没拿到响应，跟是谁发起的无关。
-* 本扩展包了 window.fetch，别的扩展（脚本运行器、宿主、第三方）的请求失败时，
-* 栈里同样会出现 interception-*.js，因此这类文本不能单独当作本扩展的证据。
-*/
-var NETWORK_TRANSPORT_RE = /Failed to fetch|Load failed|network ?error|net::ERR_|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EPIPE|socket hang up|fetch failed/i;
 /** 本扩展自身痕迹：URL 段、全局名、存储名，以及透传层文件名 */
 var OWN_EVIDENCE_RE = /api-usage|api_usage_stat|ApiUsageStat|interception/i;
 /**
@@ -14328,6 +14335,14 @@ function errorTextOf(input) {
 	return String(input);
 }
 /**
+* 远端仓库 / 镜像 URL 里的仓库名只是网络请求目标，不是本扩展调用栈证据。
+* 只在归因时剔除；errorSignature 与详情仍用原文，保持既有信号键连续。
+*/
+var REMOTE_REPO_URL_RE = /\bhttps?:\/\/(?:[a-z0-9-]+\.)*(?:github\.com|githubusercontent\.com|jsdelivr\.net|jsdmirror\.com|jsd\.onmicrosoft\.cn|ghproxy\.net|gh-proxy\.com|gh-proxy\.org|gitmirror\.com)\/[^\s"'<>()\[\]]*Api-Usage[^\s"'<>()\[\]]*/gi;
+function ownEvidenceText(text) {
+	return text.replace(REMOTE_REPO_URL_RE, " ");
+}
+/**
 * 分类一条控制台错误。
 * 默认判为 minor：宁可漏提示，也不拿无关报错去打扰用户。
 * 只有出现指向本扩展的证据时才升为 major。
@@ -14339,12 +14354,13 @@ function classifyErrorText(input) {
 		signature: "",
 		label: "空错误"
 	};
-	if (OWN_EVIDENCE_RE.test(text) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(text)) return {
+	const evidence = ownEvidenceText(text);
+	if (OWN_EVIDENCE_RE.test(evidence) && NETWORK_TRANSPORT_RE.test(text) && !BUSINESS_FRAME_RE.test(evidence)) return {
 		severity: "minor",
 		signature: errorSignature(text),
 		label: "网络请求（透传）"
 	};
-	for (const rule of MAJOR_PATTERNS) if (rule.re.test(text)) return {
+	for (const rule of MAJOR_PATTERNS) if (rule.re.test(evidence)) return {
 		severity: "major",
 		signature: errorSignature(text),
 		label: rule.label
@@ -14371,6 +14387,7 @@ function classifyErrorText(input) {
 *                   累计到 ESTIMATED_CLUSTER_MIN 轮才聚成一条，偶发漏回一次不打扰）
 * - missing-usage   常规对话的用量没取到、这一轮没进历史（同类连续出现或探针聚簇才提示；
 *                   上游错误被宿主包装成 200 而拒绝入库的轮次也归在这里，但原因写成 api-error）
+*                   后台静默请求（quiet）同样属于真实用量遗漏，但单独写明，不能冒充正常对话
 * - rate-anomaly    速率离谱（极高 / 极低），多半是耗时或流式判定出错
 * - meta-missing    模型名或耗时缺失，只能用兜底值
 * - plugin-error    本扩展自身功能报错（网络/汇率/更新等无关报错不算）
@@ -14675,17 +14692,19 @@ function scanConsoleHealth(entries = listConsoleEntries()) {
 * 只写用途会让并列的多条提示长得一模一样，用户无法分辨指的是哪一类请求。
 */
 function tapClusterLabel(tap) {
-	const parts = [String(tap?.purposeLabel || "") || "未归类"];
+	const parts = [];
+	const purpose = String(tap?.purposeLabel || "") || "未归类";
+	if (!(String(tap?.requestType || "") === "quiet" && purpose.includes("静默请求"))) parts.push(purpose);
 	const actor = String(tap?.actorLabel || "");
 	if (actor) parts.push(actor);
-	if (String(tap?.requestType || "") === "quiet") parts.push("静默请求");
 	const msgs = Number(tap?.messageCount) || 0;
 	if (msgs > 0) parts.push(msgs + " 条消息");
 	return parts.join(" · ");
 }
 /**
-* 扫请求探针：orphan（发出去但一直没被历史收尾）且「看起来就是一次正常对话」的记录，
-* 同一归因在窗口内出现多次 → 说明这类对话一直没被记录，值得提示。
+* 扫请求探针：orphan（发出去但一直没被历史收尾）且达到可信门槛的记录。
+* 普通请求与后台静默请求分开措辞（都算真实用量遗漏）；同一归因取最近一个
+* 30 分钟窗口的真实条数，并用该窗口最后一条作定位锚点。
 */
 function scanTapHealth(taps = []) {
 	const out = [];
@@ -14713,24 +14732,28 @@ function scanTapHealth(taps = []) {
 	for (const [key, list] of groups) {
 		const sorted = list.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
 		let clusterStart = 0;
+		let latestCluster = null;
 		for (let i = 0; i < sorted.length; i += 1) {
-			while (i - clusterStart + 1 > 2 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
-			if (i - clusterStart + 1 === 2) {
-				const count = i - clusterStart + 1;
-				const latest = sorted[i];
-				out.push({
-					kind: "missing-usage",
-					at: Number(latest.at) || 0,
-					model: stripModelTag(String(latest.model || "")),
-					reason: "missing",
-					signature: "tap:" + key,
-					severity: "warn",
-					tapId: String(latest.id || "") || void 0,
-					detail: clipText("有 " + count + " 次疑似正常对话的请求没有被记进历史（" + tapClusterLabel(latest) + "）")
-				});
-				break;
-			}
+			while (i - clusterStart + 1 > 1 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
+			const count = i - clusterStart + 1;
+			if (count >= 2) latestCluster = {
+				latest: sorted[i],
+				count
+			};
 		}
+		if (!latestCluster) continue;
+		const { latest, count } = latestCluster;
+		const quiet = String(latest.requestType || "") === "quiet";
+		out.push({
+			kind: "missing-usage",
+			at: Number(latest.at) || 0,
+			model: stripModelTag(String(latest.model || "")),
+			reason: quiet ? "quiet-missing" : "missing",
+			signature: "tap:" + key,
+			severity: "warn",
+			tapId: String(latest.id || "") || void 0,
+			detail: clipText(quiet ? "有 " + count + " 次后台静默请求未入账（" + tapClusterLabel(latest) + "）" : "有 " + count + " 次疑似正常对话的请求没有被记进历史（" + tapClusterLabel(latest) + "）")
+		});
 	}
 	return out;
 }
@@ -15110,7 +15133,7 @@ var PRIVACY_ITEMS = [
 	"<strong>详情原文</strong>也只存在本机浏览器：历史记录最近 5 条的完整请求体、打码后的请求头与响应原文，为展开查看而单独存在浏览器 IndexedDB 里，超出 5 条自动删除；不进导入导出、云同步与任何上传，卸载扩展会一并清除。",
 	"<strong>公告</strong>：打开面板与进入「关于」页时可能向 GitHub 拉取一份公告文本（静态 JSON，走与检查更新相同的多源镜像），只读取公告内容，不携带任何本地数据；拉不到就静默跳过，不影响其他功能。",
 	"<strong>上传反馈</strong>只有你点「同意并上传」才发出：请求正文（含聊天与提示词）、最近报错、设置与环境摘要、对话名与角色名会发到弹窗里显示的地址（默认是本项目自建接收端，可改成你自己的），能识别的密钥会抹成 *** 但不能保证抹净，上传后由接收方保存、无法撤回。",
-	"本扩展完整代码开源，可自行审查。"
+	"本扩展完整代码公开（MITNC-1.0 许可证，源可用许可），可自行审查。"
 ];
 var DISCLAIMER_ITEMS = [
 	"「价格同步」用到 <a href=\"https://models.dev\" target=\"_blank\" rel=\"noreferrer\">models.dev</a> 的数据，其中若出现商业化中转站，扩展不负责也不推荐；数据量太大难以完全筛净，与 models.dev 及任何中转站都没有商业往来，坚定反对商业化。",
@@ -18837,7 +18860,7 @@ function createPanel() {
         <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
           <div data-view="overview">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
-              <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;overflow:auto;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
+              <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);margin-top:var(--aus-block-gap, 12px);">
@@ -19229,7 +19252,7 @@ function createPanel() {
                     </div>
                   </div>
                   <button id="aus-check-update" class="ds-btn-pill" style="padding:6px 14px;font-size:var(--aus-fs-sm);">检查更新</button>
-                  <button id="aus-run-update" class="ds-btn-pill" style="display:none;padding:6px 14px;font-size:var(--aus-fs-sm);">立即更新</button>
+                  <button id="aus-run-update" class="ds-btn-pill" style="display:none;padding:6px 14px;font-size:var(--aus-fs-sm);">更新并刷新</button>
                 </div>
                 <div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);">可选择 main（稳定）或 dev（测试）分支获取更新，默认 main；更新完成后自动刷新网页。</div>
               </div>
@@ -19271,7 +19294,7 @@ function createPanel() {
 	doc.body.appendChild(overlay);
 	doc.body.appendChild(panel);
 	try {
-		import("./update-BlYAQBe1.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
+		import("./update-C5kGZguq.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
 	} catch {}
 	try {
 		applyTheme(theme);
@@ -19439,7 +19462,7 @@ function createPanel() {
 		initForecastView();
 	} catch {}
 	try {
-		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
+		import("./update-C5kGZguq.js").then((n) => n.n).then((m) => {
 			const branchBtn = doc.getElementById("aus-update-branch-btn");
 			const branchLabel = doc.getElementById("aus-update-branch-label");
 			const branchDrop = doc.getElementById("aus-update-branch-dropdown");
@@ -19478,7 +19501,7 @@ function createPanel() {
 		if (updBtn) updBtn.onclick = () => {
 			updBtn.textContent = "检查中…";
 			updBtn.setAttribute("disabled", "");
-			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
+			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
 				updBtn.textContent = "检查更新";
 				updBtn.removeAttribute("disabled");
 			}));
@@ -19488,7 +19511,7 @@ function createPanel() {
 			if (runUpdBtn.hasAttribute("disabled")) return;
 			runUpdBtn.textContent = "更新中…";
 			runUpdBtn.setAttribute("disabled", "");
-			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
+			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
 				if (res.ok && res.changed) {
 					const bannerEl = doc.getElementById("aus-update-banner");
 					if (bannerEl) {
@@ -19509,7 +19532,7 @@ function createPanel() {
 					}, 1500);
 					return;
 				}
-				runUpdBtn.textContent = "立即更新";
+				runUpdBtn.textContent = "更新并刷新";
 				runUpdBtn.removeAttribute("disabled");
 				if (res.ok && !res.changed) {
 					const bannerEl = doc.getElementById("aus-update-banner");
@@ -19522,7 +19545,7 @@ function createPanel() {
 					runUpdBtn.style.display = "none";
 				}
 			}).catch(() => {
-				runUpdBtn.textContent = "立即更新";
+				runUpdBtn.textContent = "更新并刷新";
 				runUpdBtn.removeAttribute("disabled");
 			});
 		};
@@ -19680,7 +19703,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-FbBJ-Efv.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-CZsqDBr7.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -19720,10 +19743,10 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
-		import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => {
+		import("./update-C5kGZguq.js").then((n) => n.n).then((m) => {
 			m.syncUpdateIndicators?.();
 			m.maybeAutoCheck();
 		});
@@ -20208,6 +20231,7 @@ var installed$1 = false;
 var observer = null;
 var timer = null;
 var painting = false;
+var stopDataEvents = [];
 function ctx() {
 	try {
 		return globalThis.SillyTavern?.getContext?.() || null;
@@ -20289,6 +20313,7 @@ function refreshMessageCost(delay = 0) {
 function installMessageCost() {
 	if (installed$1) return;
 	installed$1 = true;
+	stopDataEvents = [on(DataEvents.UPDATED, () => schedule(0)), on(DataEvents.HISTORY_ADDED, () => schedule(0))];
 	installMessageCostRows(() => schedule(0));
 	const es = ctx()?.eventSource;
 	const et = ctx()?.event_types;
@@ -20328,6 +20353,10 @@ function installMessageCost() {
 }
 function uninstallMessageCost() {
 	installed$1 = false;
+	for (const stop of stopDataEvents) try {
+		stop();
+	} catch {}
+	stopDataEvents = [];
 	if (timer) {
 		clearTimeout(timer);
 		timer = null;
@@ -20508,13 +20537,13 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-Cy25UlNM.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20528,13 +20557,13 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-Cy25UlNM.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-BgOm1rDa.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20606,10 +20635,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-Cy25UlNM.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20625,13 +20654,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-C7pw5dgF.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-CZI43Ypk.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-BE_ooh-g.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20684,19 +20713,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-CqHoaslT.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-Cy25UlNM.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-C7pw5dgF.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-CZI43Ypk.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-BE_ooh-g.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20727,7 +20756,7 @@ async function init() {
 	ensureStyleScope();
 	try {
 		setTimeout(() => {
-			import("./update-BlYAQBe1.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
+			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
 		}, 3e3);
 	} catch {}
 	try {
@@ -20742,19 +20771,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-C7pw5dgF.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-CZI43Ypk.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-BE_ooh-g.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-Dw_k6jxf.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-C21b7urp.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20782,7 +20811,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-5qUKDm3Q.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-BE_ooh-g.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();
