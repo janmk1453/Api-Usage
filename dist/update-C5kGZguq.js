@@ -736,7 +736,7 @@ function setNavBadge(visible, label = "") {
 }
 /**
 * 面板创建晚于更新检查、或页面刷新重建面板时调用：把当前更新状态回填到全部指示位。
-* 除了三处徽标，横幅与「立即更新」按钮也要一起回填 —— 只亮徽标的话，
+* 除了三处徽标，横幅与「更新并刷新」按钮也要一起回填 —— 只亮徽标的话，
 * 用户点进关于页看不到任何提示与可操作按钮，等于提示断了半截。
 */
 function syncUpdateIndicators() {
@@ -996,7 +996,7 @@ async function checkUpdate(manual = false) {
 					toast("info", message);
 					setLastNotified(notifyKey);
 				}
-				if (banner) showBanner(needsSwitch ? `当前 <b>${esc(localLabel)}</b>，目标分支 <b>${esc(targetBranch)}</b>，点击“立即更新”将切换并更新` : remoteKind === "version" ? `发现 <b>${esc(targetBranch)}</b> 分支新版本 <b>${esc(remoteLabel)}</b>（当前 <b>v${esc(CURRENT_VERSION)}</b>），可在本页直接更新` : remoteLabel ? `发现新提交 <b>${esc(remoteLabel)}</b>（当前 ${esc(localLabel)}），可在本页直接更新` : `当前 <b>${esc(localLabel)}</b> 落后于 <b>${esc(targetBranch)}</b> 分支，点击“立即更新”拉取最新提交`);
+				if (banner) showBanner(needsSwitch ? `当前 <b>${esc(localLabel)}</b>，目标分支 <b>${esc(targetBranch)}</b>，点击“更新并刷新”将切换并更新` : remoteKind === "version" ? `发现 <b>${esc(targetBranch)}</b> 分支新版本 <b>${esc(remoteLabel)}</b>（当前 <b>v${esc(CURRENT_VERSION)}</b>），可在本页直接更新` : remoteLabel ? `发现新提交 <b>${esc(remoteLabel)}</b>（当前 ${esc(localLabel)}），可在本页直接更新` : `当前 <b>${esc(localLabel)}</b> 落后于 <b>${esc(targetBranch)}</b> 分支，点击“更新并刷新”拉取最新提交`);
 				setUpdateButtonVisible(true);
 				setNavBadge(true, needsSwitch ? `${targetBranch}（可切换）` : remoteLabel || `${targetBranch} 新提交`);
 			} else {

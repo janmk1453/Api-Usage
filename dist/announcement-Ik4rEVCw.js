@@ -1,6 +1,6 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { t as remoteSources } from "./update-BDiczaIO.js";
+import { t as remoteSources } from "./update-C5kGZguq.js";
 //#region src/constants/version.ts
 var APP_VERSION = String("3.2.7");
 /**

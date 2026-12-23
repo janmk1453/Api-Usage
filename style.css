@@ -1144,9 +1144,18 @@
 /* 余额口径下拉以余额卡片为定位参照（absolute，见 ui/dropdown-placement.ts），
    而窄屏有「概览页卡片一律 overflow:hidden」的规则（特异性 0,2,0 压过单类选择器），
    会把浮层裁掉一半。这里用 ID 前缀把可见性要回来，浮层才能露出卡片边框。 */
-#aus-panel [data-view="overview"] .aus-overview-balance-card,
-#aus-panel #aus-overview-wallet-dropdown {
+#aus-panel [data-view="overview"] .aus-overview-balance-card {
   overflow: visible !important;
+}
+/* 下拉自身不能跟着 overflow:visible：它是限高浮层，内容多于 maxHeight 时必须
+   在白底块内部滚动，不能把文字行画到背景外。滚动条沿用 --ds-scrollbar 的低调样式。 */
+#aus-panel #aus-overview-wallet-dropdown {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-scrollbar) transparent;
 }
 [data-wallet-card] {
   position: relative;

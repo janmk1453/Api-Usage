@@ -136,7 +136,7 @@ npm run verify:ci   # 版本单源、清单路径、引用链、孤立产物
 - **预览预发布边界**：`preview-<12位哈希>` 只由 `main` 的 preview 作业创建，标签不可复用 / 移动，不得借此改版本字段。
 - **产物铁律**：`outDir: 'dist'`、`emptyOutDir: true`、`dist/` 必须随源码提交（删一个分包就是 404 加载失败）；`style.css` 是手写样式源、不是产物。
 - **主题一致性**：默认 `light`，旧用户缺字段补 `light`，禁止强制 `dark`。
-- **检查更新**：分支 `main` / `dev` 可选、默认 `main`、用 localStorage 记忆；优先 compare 哈希 + `/api/extensions/version`，失败回退远端 `manifest.json` 版本对比；自动检查 10 分钟节流（`localStorage` + `extensionSettings._updateLastCheck`），自动「已是最新」静默、手动才 toast；发现更新给 toast + 横幅「立即更新」，跨分支先 `/api/extensions/switch` 再 `/api/extensions/update` 后自动刷新。
+- **检查更新**：分支 `main` / `dev` 可选、默认 `main`、用 localStorage 记忆；优先 compare 哈希 + `/api/extensions/version`，失败回退远端 `manifest.json` 版本对比；自动检查 10 分钟节流（`localStorage` + `extensionSettings._updateLastCheck`），自动「已是最新」静默、手动才 toast；发现更新给 toast + 横幅与「更新并刷新」按钮，跨分支先 `/api/extensions/switch` 再 `/api/extensions/update` 后自动刷新。
 
 
 ## 提交与发布
