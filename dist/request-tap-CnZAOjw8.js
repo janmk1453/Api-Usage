@@ -404,7 +404,7 @@ function promptCharsOf(body) {
 	} catch {}
 	return 0;
 }
-function begin(url, endpoint, ctxActor, body) {
+function begin(url, endpoint, ctxActor, body, transport) {
 	const now = Date.now();
 	let stack = "";
 	try {
@@ -430,6 +430,7 @@ function begin(url, endpoint, ctxActor, body) {
 		actor,
 		attribution,
 		stackTop: stackTopFrame(stack),
+		transport,
 		body,
 		promptChars: promptCharsOf(body),
 		__purpose: purpose
@@ -454,6 +455,7 @@ function toRecord(ctx, endedAt, status, error) {
 		model: String(body?.model || ""),
 		requestType: String(body?.type || ""),
 		stream: body?.stream === true,
+		transport: ctx.transport,
 		messageCount: Array.isArray(body?.messages) ? body.messages.length : 0,
 		promptChars: ctx.promptChars,
 		structured: !!(body?.json_schema || body?.response_format || body?.tools),
@@ -596,7 +598,7 @@ function patchWindow(w) {
 			try {
 				const url = String(typeof input === "string" ? input : input?.url || "");
 				const endpoint = endpointOf(url);
-				if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input));
+				if (endpoint) ctx = begin(url, endpoint, actor, bodyOf(init, input), "fetch");
 			} catch {
 				ctx = null;
 			}
@@ -666,7 +668,7 @@ function patchWindow(w) {
 				try {
 					const url = String(this.__ausTapUrl || "");
 					const endpoint = endpointOf(url);
-					if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null));
+					if (endpoint) record = begin(url, endpoint, actor, bodyOf({ body }, null), "xhr");
 				} catch {
 					record = null;
 				}
@@ -815,7 +817,7 @@ function tapDebugRecord(input) {
 		kind: "unknown",
 		id: "",
 		label: input.actorLabel || "手工"
-	}, input.body || null), Date.now(), null, null);
+	}, input.body || null, "unknown"), Date.now(), null, null);
 	upsertTapRecord(rec);
 	return rec;
 }

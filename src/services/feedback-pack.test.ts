@@ -10,6 +10,9 @@ import {
   FEEDBACK_NOTE_LIMIT,
   FEEDBACK_SCHEMA,
   FEEDBACK_TARGET_LIMIT,
+  FEEDBACK_REQUEST_ID_LIMIT,
+  FEEDBACK_TAP_STACK_LIMIT,
+  FEEDBACK_TAP_URL_LIMIT,
   buildFeedbackPack,
   consoleDigest,
   conversationDigest,
@@ -19,6 +22,7 @@ import {
   isFeedbackProblem,
   settingsDigest,
   tapDigest,
+  tapRowDigest,
   tapSummary,
 } from './feedback-pack';
 
@@ -38,6 +42,7 @@ function makeTap(id: string, overrides: Partial<TapRecord> = {}): TapRecord {
       model: 'deepseek-flash',
       requestType: 'normal',
       stream: true,
+      transport: 'fetch',
       messageCount: 12,
       promptChars: 2048,
       structured: false,
@@ -95,11 +100,13 @@ describe('反馈诊断包', () => {
     expect(digest[0].model).toBe('m13');
   });
 
-  it('历史摘要带请求来源，日志里能核对角标与详情', () => {
+  it('历史摘要带请求来源和请求 ID，日志里能核对角标与详情', () => {
+    const longRequestId = 'req:' + 'r'.repeat(FEEDBACK_REQUEST_ID_LIMIT + 30);
     state.history = [
       {
         timestamp: 9000,
         model: 'hy4-flash',
+        requestId: longRequestId,
         requestOrigin: {
           kind: 'extension',
           id: '    at go (http://h/scripts/extensions/third-party/ST-BaiBai-Image/dist/index.js:3:21)',
@@ -116,6 +123,9 @@ describe('反馈诊断包', () => {
     });
     // 旧记录没有来源字段，必须如实为 null，不能编一个默认值
     expect(digest[1].requestOrigin).toBe(null);
+    expect(digest[0].requestId).toHaveLength(FEEDBACK_REQUEST_ID_LIMIT);
+    expect(digest[0].requestId).toBe(longRequestId.slice(0, FEEDBACK_REQUEST_ID_LIMIT));
+    expect(digest[1].requestId).toBe(null);
   });
 
   it('探针摘要与对账计数', () => {
@@ -126,6 +136,7 @@ describe('反馈诊断包', () => {
     expect(digest.length).toBe(3);
     expect(digest[0].at).toBe(3000);
     expect(digest[0].usage).toEqual({ prompt: 100, completion: 20, total: 120, hit: 0, miss: 100 });
+    expect(digest[0].transport).toBe('fetch');
     const summary = tapSummary();
     expect(summary.total).toBe(3);
     expect(summary.orphan).toBe(1);
@@ -350,13 +361,35 @@ describe('反馈诊断包', () => {
       purposeKey: 'fp1',
       promptChars: 2048,
       model: '[A]gemini-3.8-flash',
+      url: 'https://api.example.com/v1/chat/completions',
+      stackTop: 'capture.ts:120',
+      attribution: 'A',
+      stream: true,
+      transport: 'fetch',
       status: 200,
       durationMs: 1200,
       messageCount: 12,
     });
     const tapEv = d.evidence.items[0].tap;
-    expect(tapEv.target).toMatchObject({ id: 'tap:7', model: '[A]gemini-3.8-flash', endpoint: 'chat' });
-    expect(tapEv.cluster[0]).toMatchObject({ id: 'tap:7', model: '[A]gemini-3.8-flash', state: 'orphan' });
+    expect(tapEv.target).toMatchObject({ id: 'tap:7', model: '[A]gemini-3.8-flash', endpoint: 'chat', transport: 'fetch' });
+    expect(tapEv.cluster[0]).toMatchObject({ id: 'tap:7', model: '[A]gemini-3.8-flash', state: 'orphan', transport: 'fetch' });
+  });
+
+  it('探针摘要保留传输方式和定位字段，超长截断，旧记录如实标 unknown', () => {
+    const longUrl = 'https://h/' + 'u'.repeat(FEEDBACK_TAP_URL_LIMIT + 50);
+    const longStack = '    at go (' + 's'.repeat(FEEDBACK_TAP_STACK_LIMIT + 50);
+    upsertTapRecord(makeTap('tap:8', { transport: 'xhr', url: longUrl, stackTop: longStack, attribution: 'B', stream: false }));
+    const row = tapDigest()[0];
+    expect(row).toMatchObject({ transport: 'xhr', attribution: 'B', stream: false });
+    expect(row.url).toBe(longUrl.slice(0, FEEDBACK_TAP_URL_LIMIT));
+    expect(row.stackTop).toBe(longStack.slice(0, FEEDBACK_TAP_STACK_LIMIT));
+    // 旧记录没有 transport / 异常枚举不能猜：unknown；缺失 stream 不伪造成 false。
+    expect(tapRowDigest({ id: 'tap:legacy', url: '/api/x', stackTop: 'at x' })).toMatchObject({
+      transport: 'unknown', attribution: '', stream: null, url: '/api/x', stackTop: 'at x',
+    });
+    expect(tapRowDigest({ id: 'bad', transport: 'curl', attribution: 'D', stream: 'true' })).toMatchObject({
+      transport: 'unknown', attribution: '', stream: null,
+    });
   });
 
   it('整轮请求体超限时截断并标记，避免把包撑过接收端上限', async () => {

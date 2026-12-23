@@ -42,6 +42,12 @@ export const FEEDBACK_TARGET_LIMIT = 8;
 export const EVIDENCE_CONSOLE_WINDOW_MS = 120_000;
 /** 同簇探针最多带几条 */
 export const EVIDENCE_TAP_LIMIT = 4;
+/** 历史记录的请求 ID 上限（与诊断接收端 requestId 白名单一致） */
+export const FEEDBACK_REQUEST_ID_LIMIT = 120;
+/** 探针调用栈帧上限：够定位发起脚本，又不把整段栈塞进诊断包 */
+export const FEEDBACK_TAP_STACK_LIMIT = 300;
+/** 探针 URL 上限：保留端点与路由参数，超长截断 */
+export const FEEDBACK_TAP_URL_LIMIT = 300;
 
 export type FeedbackProblem = 'not-recorded' | 'wrong-data' | 'other';
 
@@ -169,6 +175,7 @@ export function entryDigest(entry: any): Record<string, unknown> {
     credentialLabel: clip(entry?.credentialLabel, 80),
     pricingSource: clip(entry?.pricingSource, 40),
     usageSource: clip(entry?.usageSource, 20) || null,
+    requestId: clip(entry?.requestId, FEEDBACK_REQUEST_ID_LIMIT) || null,
     requestOrigin: originDigest(entry?.requestOrigin),
     interrupted: clip(entry?.interrupted, 20) || null,
     interruptReason: clip(entry?.interruptReason, 200) || null,
@@ -227,6 +234,8 @@ export function historyEvidence(target: FeedbackTarget | null): Record<string, u
  * 看包的人无法判断这几条到底是不是同一类请求。
  */
 export function tapRowDigest(rec: any): Record<string, unknown> {
+  const transport = rec?.transport === 'fetch' || rec?.transport === 'xhr' ? rec.transport : 'unknown';
+  const attribution = rec?.attribution === 'A' || rec?.attribution === 'B' || rec?.attribution === 'C' ? rec.attribution : '';
   return {
     id: clip(rec?.id, 60),
     at: num(rec?.at),
@@ -239,6 +248,11 @@ export function tapRowDigest(rec: any): Record<string, unknown> {
     requestType: clip(rec?.requestType, 40),
     actorKind: clip(rec?.actorKind, 20),
     actorLabel: clip(rec?.actorLabel, 120),
+    url: clip(rec?.url, FEEDBACK_TAP_URL_LIMIT),
+    stackTop: clip(rec?.stackTop, FEEDBACK_TAP_STACK_LIMIT),
+    attribution,
+    stream: typeof rec?.stream === 'boolean' ? rec.stream : null,
+    transport,
     state: clip(rec?.state, 20),
     settledBy: clip(rec?.settledBy, 60),
     status: num(rec?.status),

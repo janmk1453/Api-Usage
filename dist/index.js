@@ -13,7 +13,7 @@ import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-J_Y44OCs.js";
 import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CeHDWjqA.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CVLpSetX.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CnZAOjw8.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -13015,6 +13015,7 @@ function entryDigest(entry) {
 		credentialLabel: clip(entry?.credentialLabel, 80),
 		pricingSource: clip(entry?.pricingSource, 40),
 		usageSource: clip(entry?.usageSource, 20) || null,
+		requestId: clip(entry?.requestId, 120) || null,
 		requestOrigin: originDigest(entry?.requestOrigin),
 		interrupted: clip(entry?.interrupted, 20) || null,
 		interruptReason: clip(entry?.interruptReason, 200) || null,
@@ -13083,6 +13084,8 @@ function historyEvidence(target) {
 * 看包的人无法判断这几条到底是不是同一类请求。
 */
 function tapRowDigest(rec) {
+	const transport = rec?.transport === "fetch" || rec?.transport === "xhr" ? rec.transport : "unknown";
+	const attribution = rec?.attribution === "A" || rec?.attribution === "B" || rec?.attribution === "C" ? rec.attribution : "";
 	return {
 		id: clip(rec?.id, 60),
 		at: num(rec?.at),
@@ -13095,6 +13098,11 @@ function tapRowDigest(rec) {
 		requestType: clip(rec?.requestType, 40),
 		actorKind: clip(rec?.actorKind, 20),
 		actorLabel: clip(rec?.actorLabel, 120),
+		url: clip(rec?.url, 300),
+		stackTop: clip(rec?.stackTop, 300),
+		attribution,
+		stream: typeof rec?.stream === "boolean" ? rec.stream : null,
+		transport,
 		state: clip(rec?.state, 20),
 		settledBy: clip(rec?.settledBy, 60),
 		status: num(rec?.status),
@@ -14379,6 +14387,7 @@ function classifyErrorText(input) {
 *                   累计到 ESTIMATED_CLUSTER_MIN 轮才聚成一条，偶发漏回一次不打扰）
 * - missing-usage   常规对话的用量没取到、这一轮没进历史（同类连续出现或探针聚簇才提示；
 *                   上游错误被宿主包装成 200 而拒绝入库的轮次也归在这里，但原因写成 api-error）
+*                   后台静默请求（quiet）同样属于真实用量遗漏，但单独写明，不能冒充正常对话
 * - rate-anomaly    速率离谱（极高 / 极低），多半是耗时或流式判定出错
 * - meta-missing    模型名或耗时缺失，只能用兜底值
 * - plugin-error    本扩展自身功能报错（网络/汇率/更新等无关报错不算）
@@ -14683,17 +14692,19 @@ function scanConsoleHealth(entries = listConsoleEntries()) {
 * 只写用途会让并列的多条提示长得一模一样，用户无法分辨指的是哪一类请求。
 */
 function tapClusterLabel(tap) {
-	const parts = [String(tap?.purposeLabel || "") || "未归类"];
+	const parts = [];
+	const purpose = String(tap?.purposeLabel || "") || "未归类";
+	if (!(String(tap?.requestType || "") === "quiet" && purpose.includes("静默请求"))) parts.push(purpose);
 	const actor = String(tap?.actorLabel || "");
 	if (actor) parts.push(actor);
-	if (String(tap?.requestType || "") === "quiet") parts.push("静默请求");
 	const msgs = Number(tap?.messageCount) || 0;
 	if (msgs > 0) parts.push(msgs + " 条消息");
 	return parts.join(" · ");
 }
 /**
-* 扫请求探针：orphan（发出去但一直没被历史收尾）且「看起来就是一次正常对话」的记录，
-* 同一归因在窗口内出现多次 → 说明这类对话一直没被记录，值得提示。
+* 扫请求探针：orphan（发出去但一直没被历史收尾）且达到可信门槛的记录。
+* 普通请求与后台静默请求分开措辞（都算真实用量遗漏）；同一归因取最近一个
+* 30 分钟窗口的真实条数，并用该窗口最后一条作定位锚点。
 */
 function scanTapHealth(taps = []) {
 	const out = [];
@@ -14721,24 +14732,28 @@ function scanTapHealth(taps = []) {
 	for (const [key, list] of groups) {
 		const sorted = list.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
 		let clusterStart = 0;
+		let latestCluster = null;
 		for (let i = 0; i < sorted.length; i += 1) {
-			while (i - clusterStart + 1 > 2 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
-			if (i - clusterStart + 1 === 2) {
-				const count = i - clusterStart + 1;
-				const latest = sorted[i];
-				out.push({
-					kind: "missing-usage",
-					at: Number(latest.at) || 0,
-					model: stripModelTag(String(latest.model || "")),
-					reason: "missing",
-					signature: "tap:" + key,
-					severity: "warn",
-					tapId: String(latest.id || "") || void 0,
-					detail: clipText("有 " + count + " 次疑似正常对话的请求没有被记进历史（" + tapClusterLabel(latest) + "）")
-				});
-				break;
-			}
+			while (i - clusterStart + 1 > 1 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
+			const count = i - clusterStart + 1;
+			if (count >= 2) latestCluster = {
+				latest: sorted[i],
+				count
+			};
 		}
+		if (!latestCluster) continue;
+		const { latest, count } = latestCluster;
+		const quiet = String(latest.requestType || "") === "quiet";
+		out.push({
+			kind: "missing-usage",
+			at: Number(latest.at) || 0,
+			model: stripModelTag(String(latest.model || "")),
+			reason: quiet ? "quiet-missing" : "missing",
+			signature: "tap:" + key,
+			severity: "warn",
+			tapId: String(latest.id || "") || void 0,
+			detail: clipText(quiet ? "有 " + count + " 次后台静默请求未入账（" + tapClusterLabel(latest) + "）" : "有 " + count + " 次疑似正常对话的请求没有被记进历史（" + tapClusterLabel(latest) + "）")
+		});
 	}
 	return out;
 }
@@ -20528,7 +20543,7 @@ function onAppReady() {
 		import("./collector-DPya6igT.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CVLpSetX.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20548,7 +20563,7 @@ function onAppInitialized() {
 		import("./collector-DPya6igT.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CVLpSetX.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
