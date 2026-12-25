@@ -1,7 +1,7 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { t as log } from "./logger-8RGXnvfI.js";
 import { c as putDetailRequest, l as putDetailResponse, n as DETAIL_MAX_CHARS } from "./detail-store-BHnwe589.js";
-import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-IJ3joFfY.js";
+import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-CQNGw3fW.js";
 import { t as detectRequestOrigin } from "./request-origin-DqpBionH.js";
 //#region src/services/include-usage.ts
 /**
@@ -2530,6 +2530,7 @@ function installFetchCapture(target) {
 		captureHealth.generations += 1;
 		captureHealth.depth = depth;
 		captureHealth.lastInstallAt = Date.now();
+		captureInstalledAtByWin.set(p, captureHealth.lastInstallAt);
 		captureHealth.lastError = null;
 		p.fetch = patched;
 		log.debug("fetch 捕获已安装 TARGET_API=" + TARGET_API, {
@@ -2843,8 +2844,29 @@ function noteInstallProblem(code, message, extra = {}) {
 */
 function captureDiagnostics() {
 	let fetchChain = "unknown";
+	let fetchTop = {
+		kind: "unknown",
+		name: "",
+		descriptor: "unknown",
+		hasChain: false,
+		source: "",
+		changedAt: 0,
+		captureSurvivedMs: 0
+	};
 	try {
-		fetchChain = describeFetchChain((window.parent || window)?.fetch) + (activeCapture ? ">active" : ">active:none");
+		const p = window.parent || window;
+		observeFetchTop();
+		captureHealth.trap = trapInPlace(p);
+		fetchChain = describeFetchChain(p?.fetch) + (activeCapture ? ">active" : ">active:none");
+		fetchTop = {
+			kind: fetchChainKind(p?.fetch),
+			name: String(p?.fetch?.name || "").slice(0, 80),
+			descriptor: fetchDescriptorShape(p),
+			hasChain: !!fetchChainInner(p?.fetch),
+			source: clipWrapperSource(p?.fetch, 160),
+			changedAt: lastTopChangeAt,
+			captureSurvivedMs: lastCaptureSurvivedMs
+		};
 	} catch {}
 	return {
 		...captureHealth,
@@ -2852,6 +2874,8 @@ function captureDiagnostics() {
 		hasActive: !!activeCapture,
 		guardMs: FETCH_GUARD_MS,
 		fetchChain,
+		fetchTop,
+		lastForeignTop,
 		xhr: xhrCapture.diagnostics(),
 		windows: (() => {
 			try {
@@ -2868,6 +2892,8 @@ var rawFetchRef = null;
 var restoreTarget = null;
 /** 按窗口记还原目标：主窗与 iframe 各有一层要还原，共用一个变量会漏掉其中一个 */
 var restoreTargetByWin = /* @__PURE__ */ new WeakMap();
+/** 每个窗口最近一代采集层的安装时刻：顶层存活采样按窗口取，不被 iframe 安装刷掉 */
+var captureInstalledAtByWin = /* @__PURE__ */ new WeakMap();
 var messageReceivedHandler = null;
 /** 请求前自愈的处理器：生成开始 / 消息发送两个事件各挂一次 */
 var ensureKickHandler = null;
@@ -2980,6 +3006,10 @@ var captureHealth = {
 	lastInstallAt: 0,
 	/** fetch 赋值陷阱是否装上：装上之后宿主每次重绑都会自动把我们包到最外层 */
 	trap: false,
+	/** 陷阱被第三方 defineProperty 覆盖后重挂的次数：只增不减，trap 布尔在两次守卫之间可能还没翻 */
+	trapLosses: 0,
+	/** 最近一次发现陷阱失效的时刻 */
+	lastTrapLossAt: 0,
 	/** 自愈守卫的心跳：这两个数字能直接回答「定时器到底跑没跑」 */
 	guardTicks: 0,
 	guardLastTickAt: 0
@@ -3085,9 +3115,15 @@ function ensureFetchCapture() {
 	try {
 		captureHealth.guardTicks += 1;
 		captureHealth.guardLastTickAt = Date.now();
-		for (const p of captureTargets()) try {
-			ensureFetchCaptureFor(p);
-		} catch {}
+		for (const p of captureTargets()) {
+			try {
+				ensureFetchTrapFor(p);
+			} catch {}
+			try {
+				ensureFetchCaptureFor(p);
+			} catch {}
+		}
+		observeFetchTop();
 	} catch {}
 }
 /**
@@ -3099,38 +3135,151 @@ function ensureFetchCapture() {
 * 真机日志里 3 轮对话、跨 2 次页面重载、0 条 fetch-start，就是这套补救的极限。
 * 改成赋值即接管后，宿主换几次、什么时候换都不再有窗口。
 */
-var fetchTrapByWin = /* @__PURE__ */ new WeakSet();
+var fetchTrapByWin = /* @__PURE__ */ new WeakMap();
 var trapBusy = false;
-function installFetchTrap(p) {
-	if (!p || fetchTrapByWin.has(p)) return false;
+/** 当前 window.fetch 的 descriptor 形状（含是否仍是我们的访问器），只用于诊断 */
+function fetchDescriptorShape(p) {
 	try {
+		const d = Object.getOwnPropertyDescriptor(p, "fetch");
+		if (!d) return "inherited";
+		if ("get" in d || "set" in d) {
+			const trap = fetchTrapByWin.get(p);
+			const ours = !!trap && d.get === trap.get && d.set === trap.set;
+			return "accessor:" + (d.get ? "get" : "-") + "/" + (d.set ? "set" : "-") + (ours ? ":ours" : ":foreign") + (d.configurable === false ? ":locked" : "");
+		}
+		return "data:" + (d.writable ? "w" : "ro") + (d.configurable === false ? ":locked" : "");
+	} catch {
+		return "error";
+	}
+}
+function clipWrapperSource(fn, max = 160) {
+	try {
+		if (typeof fn !== "function") return "";
+		const src = Function.prototype.toString.call(fn).replace(/\s+/g, " ").trim();
+		return src.length > max ? src.slice(0, max) + "…" : src;
+	} catch {
+		return "";
+	}
+}
+/** 最近一次见到的非采集顶层包装：即使守卫已把它压回内层，报告里仍留得住是谁替换的 */
+var lastForeignTop = null;
+function noteForeignTop(p, fn, at = Date.now()) {
+	try {
+		if (typeof fn !== "function") return;
+		const kind = fetchChainKind(fn);
+		if (kind === "capture") return;
+		lastForeignTop = {
+			kind,
+			name: String(fn.name || "").slice(0, 80),
+			descriptor: fetchDescriptorShape(p),
+			source: clipWrapperSource(fn, 160),
+			at
+		};
+	} catch {}
+}
+function trapInPlace(p) {
+	try {
+		const trap = fetchTrapByWin.get(p);
+		if (!trap) return false;
+		const d = Object.getOwnPropertyDescriptor(p, "fetch");
+		return !!d && d.get === trap.get && d.set === trap.set;
+	} catch {
+		return false;
+	}
+}
+/**
+* 每轮守卫都核对一次赋值陷阱：defineProperty 不会经过 setter，
+* 旧的 WeakSet 判重会让陷阱被覆盖后永远不再重挂，而 trap 标志还一直报 true。
+*/
+var trapLossNotedByWin = /* @__PURE__ */ new WeakSet();
+function ensureFetchTrapFor(p) {
+	if (!p) return;
+	const isMain = p === mainCaptureWindow();
+	const had = fetchTrapByWin.has(p);
+	if (!isMain && !had) return;
+	if (trapInPlace(p)) {
+		trapLossNotedByWin.delete(p);
+		if (isMain) captureHealth.trap = true;
+		return;
+	}
+	if (had && !trapLossNotedByWin.has(p)) {
+		trapLossNotedByWin.add(p);
+		captureHealth.trapLosses += 1;
+		captureHealth.lastTrapLossAt = Date.now();
+		try {
+			noteForeignTop(p, p.fetch, captureHealth.lastTrapLossAt);
+		} catch {}
+		try {
+			log.debug("fetch 赋值陷阱已失效，重新安装", {
+				descriptor: fetchDescriptorShape(p),
+				chain: describeFetchChain(p.fetch)
+			});
+		} catch {}
+	}
+	const ok = installFetchTrap(p);
+	if (ok && trapInPlace(p)) trapLossNotedByWin.delete(p);
+	if (isMain) captureHealth.trap = ok && trapInPlace(p);
+}
+var lastTopSeen = null;
+var lastTopChangeAt = 0;
+var lastTopInstallAt = 0;
+var lastCaptureSurvivedMs = 0;
+/** 记录顶层 fetch 身份变化；若上一代采集层已不在链上，记下它从安装到被替换活了多久 */
+function observeFetchTop() {
+	try {
+		const p = mainCaptureWindow();
+		const top = p?.fetch;
+		if (top === lastTopSeen) return;
+		const prev = lastTopSeen;
+		const now = Date.now();
+		if (prev && typeof prev === "function" && fetchChainKind(prev) === "capture" && !fetchChainHas(top, prev)) lastCaptureSurvivedMs = lastTopInstallAt ? Math.max(0, now - lastTopInstallAt) : 0;
+		lastTopSeen = top;
+		lastTopChangeAt = now;
+		const topKind = fetchChainKind(top);
+		if (topKind !== "capture") noteForeignTop(p, top, now);
+		lastTopInstallAt = topKind === "capture" ? captureInstalledAtByWin.get(p) || 0 : 0;
+	} catch {}
+}
+function installFetchTrap(p) {
+	if (!p) return false;
+	try {
+		if (trapInPlace(p)) return true;
 		const desc = Object.getOwnPropertyDescriptor(p, "fetch");
-		if (desc && desc.configurable === false) return false;
+		if (desc && desc.configurable === false) {
+			if (p === mainCaptureWindow()) captureHealth.trap = false;
+			return false;
+		}
 		let current = p.fetch;
+		const trapGet = () => current;
+		const trapSet = (next) => {
+			if (next === current) return;
+			current = next;
+			if (typeof next !== "function") return;
+			if (!interceptionInstalled) return;
+			if (next.__ausCaptureLayer === true) return;
+			try {
+				noteForeignTop(p, next);
+			} catch {}
+			if (trapBusy) return;
+			trapBusy = true;
+			try {
+				resetGuardBackoff();
+				ensureFetchCaptureFor(p);
+			} catch {} finally {
+				trapBusy = false;
+			}
+		};
 		Object.defineProperty(p, "fetch", {
 			configurable: true,
 			enumerable: desc ? desc.enumerable !== false : true,
-			get() {
-				return current;
-			},
-			set(next) {
-				if (next === current) return;
-				current = next;
-				if (typeof next !== "function") return;
-				if (!interceptionInstalled) return;
-				if (next.__ausCaptureLayer === true) return;
-				if (trapBusy) return;
-				trapBusy = true;
-				try {
-					resetGuardBackoff();
-					ensureFetchCaptureFor(p);
-				} catch {} finally {
-					trapBusy = false;
-				}
-			}
+			get: trapGet,
+			set: trapSet
 		});
-		fetchTrapByWin.add(p);
-		captureHealth.trap = true;
+		fetchTrapByWin.set(p, {
+			get: trapGet,
+			set: trapSet
+		});
+		if (p === mainCaptureWindow()) captureHealth.trap = true;
 		return true;
 	} catch {
 		return false;
@@ -3570,7 +3719,7 @@ async function settleTurnWithoutUsage(source, opts = {}) {
 	const requestId = turn?.requestId || null;
 	const orphanOutput = orphan ? latestAssistantText() : "";
 	const rawResponse = turn?.fullResponse || orphanOutput || "";
-	const outputText = collectOutputText(rawResponse);
+	const outputText = orphan ? orphanOutput : collectOutputText(rawResponse);
 	const hasOutput = !!outputText.trim() || !!turn && (turn.outputChars > 0 || turn.reasoningChars > 0);
 	if (orphan && hasOutput) {
 		const key = model + "|" + outputText.length + "|" + outputText.slice(0, 120);

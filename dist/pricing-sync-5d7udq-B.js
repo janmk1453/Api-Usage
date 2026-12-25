@@ -2,7 +2,7 @@ import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { o as getWalletExchangeRate, u as state } from "./currency-DshRS2Oj.js";
 import { A as PRICING_SYNC_SOURCE, T as HIDDEN_PRICING_MODELS, k as PRICING, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
-import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-IJ3joFfY.js";
+import { E as cloneWallet, R as WALLET_CATALOG_PROVIDERS, t as repository, w as normalizeModel, x as isDeepSeekOfficialModel } from "./repository-CQNGw3fW.js";
 import { a as isTauriTavern } from "./tt-agent-api-DF3LIfKX.js";
 //#region src/services/host-proxy.ts
 /**
@@ -911,7 +911,7 @@ async function markLegacySyncedModels(opts) {
 			globalThis.ApiUsageStat?.refreshUI?.();
 		} catch {}
 		if (!opts?.skipRerender) try {
-			const { renderSettings } = await import("./settings-CD3ReU2-.js").then((n) => n.n);
+			const { renderSettings } = await import("./settings-D45hmIqG.js").then((n) => n.n);
 			const doc = window.parent?.document ?? document;
 			if (doc?.getElementById("aus-settings")) renderSettings(doc);
 		} catch {}

@@ -152,7 +152,7 @@ describe('探针包装：按代际令牌判退役', () => {
  */
 describe('采集守卫：只认链上在岗代，不认标记布尔', () => {
   it('在岗判定必须顺着链摸到 activeCapture 本体', () => {
-    expect(interceptionSrc).toContain("import { fetchChainHas, fetchChainKind, describeFetchChain } from './fetch-chain';");
+    expect(interceptionSrc).toContain("import { fetchChainHas, fetchChainInner, fetchChainKind, describeFetchChain } from './fetch-chain';");
     expect(interceptionSrc).toContain('return fetchChainHas(top, activeCaptureOf(p));');
     // 老判据必须彻底消失，否则守卫会再次静默早退
     expect(interceptionSrc).not.toContain('function isAusFetchPatch(');

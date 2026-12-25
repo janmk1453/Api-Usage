@@ -7,7 +7,7 @@ import { createThinkClock, scanThinkChunk, resolveThinkTime, reasoningTextOf, co
 import { createFrameNormalizer } from './frame-normalizer';
 import { saveRequestStart, patchRequestLog, noteRecentTurns } from './request-log';
 import { noteCaptureStage, isZeroUsage, usageNumbers } from './capture-digest';
-import { fetchChainHas, fetchChainKind, describeFetchChain } from './fetch-chain';
+import { fetchChainHas, fetchChainInner, fetchChainKind, describeFetchChain } from './fetch-chain';
 import { decideTurnOutcome } from './turn-outcome';
 import { API_ERROR_MAX_CHARS, detectApiErrorPayload, apiErrorPayloadTag } from './api-error-payload';
 import { ESTIMATE_VERSION, estimatePromptTokens, estimateTextTokens } from './token-estimate';
@@ -876,6 +876,7 @@ function installFetchCapture(target?: any): boolean {
     captureHealth.generations += 1;
     captureHealth.depth = depth;
     captureHealth.lastInstallAt = Date.now();
+    captureInstalledAtByWin.set(p, captureHealth.lastInstallAt);
     captureHealth.lastError = null;
     p.fetch = patched;
     log.debug('fetch 捕获已安装 TARGET_API=' + TARGET_API, { depth, generations: captureHealth.generations });
@@ -1123,9 +1124,26 @@ export function captureDiagnostics() {
   // 链现状一起给出来：真机「没记录」时第一眼要看的就是「顶层是谁、往下还有没有我们那一代」，
   // 只有 installed/hasActive 两个布尔时，假在岗与「压根没装上」在诊断信息里长得一模一样。
   let fetchChain = 'unknown';
+  let fetchTop: Record<string, any> = {
+    kind: 'unknown', name: '', descriptor: 'unknown', hasChain: false, source: '',
+    changedAt: 0, captureSurvivedMs: 0,
+  };
   try {
     const p: any = (window as any).parent || window;
+    observeFetchTop();
+    // 报告是在两次守卫之间取的：这里按当前 descriptor 如实刷新 trap 标志，避免继续报陈旧的 true
+    captureHealth.trap = trapInPlace(p);
     fetchChain = describeFetchChain(p?.fetch) + (activeCapture ? '>active' : '>active:none');
+    fetchTop = {
+      kind: fetchChainKind(p?.fetch),
+      name: String(p?.fetch?.name || '').slice(0, 80),
+      descriptor: fetchDescriptorShape(p),
+      hasChain: !!fetchChainInner(p?.fetch),
+      // 第三方包装的源码片段（压缩成一行、限长）：下次报告能直接对照脚本，而不是只写 other
+      source: clipWrapperSource(p?.fetch, 160),
+      changedAt: lastTopChangeAt,
+      captureSurvivedMs: lastCaptureSurvivedMs,
+    };
   } catch {}
   return {
     ...captureHealth,
@@ -1133,6 +1151,8 @@ export function captureDiagnostics() {
     hasActive: !!activeCapture,
     guardMs: FETCH_GUARD_MS,
     fetchChain,
+    fetchTop,
+    lastForeignTop,
     xhr: xhrCapture.diagnostics(),
     windows: (() => { try { return captureTargets().length; } catch { return 0; } })(),
   };
@@ -1144,6 +1164,8 @@ let rawFetchRef: any = null;
 let restoreTarget: any = null;
 /** 按窗口记还原目标：主窗与 iframe 各有一层要还原，共用一个变量会漏掉其中一个 */
 const restoreTargetByWin = new WeakMap<any, any>();
+/** 每个窗口最近一代采集层的安装时刻：顶层存活采样按窗口取，不被 iframe 安装刷掉 */
+const captureInstalledAtByWin = new WeakMap<any, number>();
 let messageReceivedHandler: any = null;
 /** 请求前自愈的处理器：生成开始 / 消息发送两个事件各挂一次 */
 let ensureKickHandler: any = null;
@@ -1262,6 +1284,10 @@ const captureHealth = {
   lastInstallAt: 0,
   /** fetch 赋值陷阱是否装上：装上之后宿主每次重绑都会自动把我们包到最外层 */
   trap: false,
+  /** 陷阱被第三方 defineProperty 覆盖后重挂的次数：只增不减，trap 布尔在两次守卫之间可能还没翻 */
+  trapLosses: 0,
+  /** 最近一次发现陷阱失效的时刻 */
+  lastTrapLossAt: 0,
   /** 自愈守卫的心跳：这两个数字能直接回答「定时器到底跑没跑」 */
   guardTicks: 0,
   guardLastTickAt: 0,
@@ -1364,8 +1390,11 @@ function ensureFetchCapture() {
     captureHealth.guardTicks += 1;
     captureHealth.guardLastTickAt = Date.now();
     for (const p of captureTargets()) {
+      // 先确认赋值陷阱还活着（第三方可能用 defineProperty 绕过 setter），再判断采集在不在岗
+      try { ensureFetchTrapFor(p); } catch {}
       try { ensureFetchCaptureFor(p); } catch {}
     }
+    observeFetchTop();
   } catch {}
 }
 
@@ -1378,36 +1407,146 @@ function ensureFetchCapture() {
  * 真机日志里 3 轮对话、跨 2 次页面重载、0 条 fetch-start，就是这套补救的极限。
  * 改成赋值即接管后，宿主换几次、什么时候换都不再有窗口。
  */
-const fetchTrapByWin = new WeakSet<any>();
+const fetchTrapByWin = new WeakMap<any, { get: () => any; set: (next: any) => void }>();
 let trapBusy = false;
 
-function installFetchTrap(p: any): boolean {
-  if (!p || fetchTrapByWin.has(p)) return false;
+/** 当前 window.fetch 的 descriptor 形状（含是否仍是我们的访问器），只用于诊断 */
+function fetchDescriptorShape(p: any): string {
   try {
+    const d = Object.getOwnPropertyDescriptor(p, 'fetch');
+    if (!d) return 'inherited';
+    if ('get' in d || 'set' in d) {
+      const trap = fetchTrapByWin.get(p);
+      const ours = !!trap && d.get === trap.get && d.set === trap.set;
+      return 'accessor:' + (d.get ? 'get' : '-') + '/' + (d.set ? 'set' : '-')
+        + (ours ? ':ours' : ':foreign') + (d.configurable === false ? ':locked' : '');
+    }
+    return 'data:' + (d.writable ? 'w' : 'ro') + (d.configurable === false ? ':locked' : '');
+  } catch { return 'error'; }
+}
+
+function clipWrapperSource(fn: any, max = 160): string {
+  try {
+    if (typeof fn !== 'function') return '';
+    const src = Function.prototype.toString.call(fn).replace(/\s+/g, ' ').trim();
+    return src.length > max ? src.slice(0, max) + '…' : src;
+  } catch { return ''; }
+}
+
+/** 最近一次见到的非采集顶层包装：即使守卫已把它压回内层，报告里仍留得住是谁替换的 */
+let lastForeignTop: { kind: string; name: string; descriptor: string; source: string; at: number } | null = null;
+function noteForeignTop(p: any, fn: any, at = Date.now()): void {
+  try {
+    if (typeof fn !== 'function') return;
+    const kind = fetchChainKind(fn);
+    if (kind === 'capture') return;
+    lastForeignTop = {
+      kind,
+      name: String(fn.name || '').slice(0, 80),
+      descriptor: fetchDescriptorShape(p),
+      source: clipWrapperSource(fn, 160),
+      at,
+    };
+  } catch {}
+}
+
+function trapInPlace(p: any): boolean {
+  try {
+    const trap = fetchTrapByWin.get(p);
+    if (!trap) return false;
+    const d = Object.getOwnPropertyDescriptor(p, 'fetch');
+    return !!d && d.get === trap.get && d.set === trap.set;
+  } catch { return false; }
+}
+
+/**
+ * 每轮守卫都核对一次赋值陷阱：defineProperty 不会经过 setter，
+ * 旧的 WeakSet 判重会让陷阱被覆盖后永远不再重挂，而 trap 标志还一直报 true。
+ */
+const trapLossNotedByWin = new WeakSet<any>();
+function ensureFetchTrapFor(p: any): void {
+  if (!p) return;
+  const isMain = p === mainCaptureWindow();
+  const had = fetchTrapByWin.has(p);
+  if (!isMain && !had) return;
+  if (trapInPlace(p)) {
+    trapLossNotedByWin.delete(p);
+    if (isMain) captureHealth.trap = true;
+    return;
+  }
+  // 一次丢失只记一次；被第三方定义成不可配置时每轮重试都会失败，不能把重试次数当丢失次数
+  if (had && !trapLossNotedByWin.has(p)) {
+    trapLossNotedByWin.add(p);
+    captureHealth.trapLosses += 1;
+    captureHealth.lastTrapLossAt = Date.now();
+    // 先留快照再重挂：此时 p.fetch 还是第三方的包装，descriptor 也还是被覆盖后的形状
+    try { noteForeignTop(p, p.fetch, captureHealth.lastTrapLossAt); } catch {}
+    try { log.debug('fetch 赋值陷阱已失效，重新安装', { descriptor: fetchDescriptorShape(p), chain: describeFetchChain(p.fetch) }); } catch {}
+  }
+  const ok = installFetchTrap(p);
+  if (ok && trapInPlace(p)) trapLossNotedByWin.delete(p);
+  if (isMain) captureHealth.trap = ok && trapInPlace(p);
+}
+
+let lastTopSeen: any = null;
+let lastTopChangeAt = 0;
+let lastTopInstallAt = 0;
+let lastCaptureSurvivedMs = 0;
+
+/** 记录顶层 fetch 身份变化；若上一代采集层已不在链上，记下它从安装到被替换活了多久 */
+function observeFetchTop(): void {
+  try {
+    const p: any = mainCaptureWindow();
+    const top: any = p?.fetch;
+    if (top === lastTopSeen) return;
+    const prev = lastTopSeen;
+    const now = Date.now();
+    if (prev && typeof prev === 'function' && fetchChainKind(prev) === 'capture' && !fetchChainHas(top, prev)) {
+      // 新一层刚刚安装会刷新 captureHealth.lastInstallAt，上一代的存活时长要用它自己的安装时刻算
+      lastCaptureSurvivedMs = lastTopInstallAt ? Math.max(0, now - lastTopInstallAt) : 0;
+    }
+    lastTopSeen = top;
+    lastTopChangeAt = now;
+    const topKind = fetchChainKind(top);
+    if (topKind !== 'capture') noteForeignTop(p, top, now);
+    lastTopInstallAt = topKind === 'capture' ? (captureInstalledAtByWin.get(p) || 0) : 0;
+  } catch {}
+}
+
+function installFetchTrap(p: any): boolean {
+  if (!p) return false;
+  try {
+    if (trapInPlace(p)) return true;
     const desc = Object.getOwnPropertyDescriptor(p, 'fetch');
     // 不可配置说明宿主已经把 fetch 定义死了，这时只能退回定时守卫
-    if (desc && desc.configurable === false) return false;
+    if (desc && desc.configurable === false) {
+      if (p === mainCaptureWindow()) captureHealth.trap = false;
+      return false;
+    }
     let current: any = p.fetch;
+    const trapGet = () => current;
+    const trapSet = (next: any) => {
+      if (next === current) return;
+      current = next;
+      if (typeof next !== 'function') return;
+      // 已卸载：还原动作会走到这里，不能再把采集装回去
+      if (!interceptionInstalled) return;
+      // 我们自己装的采集层：直接放行，否则安装动作会把自己再包一层（无限递归）
+      if ((next as any).__ausCaptureLayer === true) return;
+      try { noteForeignTop(p, next); } catch {}
+      if (trapBusy) return;
+      trapBusy = true;
+      // 顶层刚被换掉是明确信号，不该被重装退避挡住：先复位退避再立刻补挂
+      try { resetGuardBackoff(); ensureFetchCaptureFor(p); } catch {} finally { trapBusy = false; }
+    };
     Object.defineProperty(p, 'fetch', {
       configurable: true,
       enumerable: desc ? desc.enumerable !== false : true,
-      get() { return current; },
-      set(next: any) {
-        if (next === current) return;
-        current = next;
-        if (typeof next !== 'function') return;
-        // 已卸载：还原动作会走到这里，不能再把采集装回去
-        if (!interceptionInstalled) return;
-        // 我们自己装的采集层：直接放行，否则安装动作会把自己再包一层（无限递归）
-        if ((next as any).__ausCaptureLayer === true) return;
-        if (trapBusy) return;
-        trapBusy = true;
-        // 顶层刚被换掉是明确信号，不该被重装退避挡住：先复位退避再立刻补挂
-        try { resetGuardBackoff(); ensureFetchCaptureFor(p); } catch {} finally { trapBusy = false; }
-      },
+      get: trapGet,
+      set: trapSet,
     });
-    fetchTrapByWin.add(p);
-    captureHealth.trap = true;
+    fetchTrapByWin.set(p, { get: trapGet, set: trapSet });
+    if (p === mainCaptureWindow()) captureHealth.trap = true;
     return true;
   } catch { return false; }
 }
@@ -1854,7 +1993,9 @@ async function settleTurnWithoutUsage(source: 'generation-ended' | 'stop', opts:
   // 拿它当输出原文走估算，至少把这一轮记下来，而不是直接丢成 event-drop。
   const orphanOutput = orphan ? latestAssistantText() : '';
   const rawResponse = turn?.fullResponse || orphanOutput || '';
-  const outputText = collectOutputText(rawResponse);
+  // collectOutputText 只认 JSON / data: SSE；聊天正文是纯文本，喂进去只会得到空串。
+  // 无主轮次直接用正文估算，否则 hasOutput=false 又退回「没有输出直接丢弃」。
+  const outputText = orphan ? orphanOutput : collectOutputText(rawResponse);
   const hasOutput = !!outputText.trim() || !!turn && (turn.outputChars > 0 || turn.reasoningChars > 0);
   if (orphan && hasOutput) {
     // 同一轮生成可能连发两次结束事件：文本相同且在窗口内就只记一次
