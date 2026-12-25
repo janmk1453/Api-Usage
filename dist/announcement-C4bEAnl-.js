@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { t as remoteSources } from "./update-C5kGZguq.js";
+import { t as remoteSources } from "./update-6bdeY3a2.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.7");
+var APP_VERSION = String("3.2.8");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -13,11 +13,20 @@ var APP_VERSION = String("3.2.7");
 * 规则（与 AGENTS.md 同步）：未经用户当轮明确要求不得改动；确需改动时在现有值上 +1，
 * 同一次发布内不要重复递增。
 */
-var BUILD_NO = String("10");
+var BUILD_NO = String("11");
 /** 更新弹窗的已读键：版本号 + 构建号；拿不到构建号时退回纯版本号 */
 var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
+	{
+		version: "r3.2.8",
+		buildNo: 11,
+		date: "2026-12-26",
+		sections: [{
+			kind: "fix",
+			items: ["修复了一些已知问题"]
+		}]
+	},
 	{
 		version: "r3.2.7",
 		buildNo: 10,

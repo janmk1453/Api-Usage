@@ -2847,7 +2847,7 @@ function fnv1a(hash, text) {
 }
 function safeAppVersion() {
 	try {
-		return "3.2.7";
+		return "3.2.8";
 	} catch {
 		return "";
 	}
@@ -3692,7 +3692,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-5d7udq-B.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-BUory97T.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;

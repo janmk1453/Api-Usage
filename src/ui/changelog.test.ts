@@ -76,6 +76,12 @@ describe('更新日志数据', () => {
       },
     ]);
   });
+
+  it('b11 更新日志记录本次修复，日期为最后一次修改日', () => {
+    const b11 = CHANGELOG.find((entry) => entry.version === 'r3.2.8' && entry.buildNo === 11);
+    expect(b11?.date).toBe('2026-12-26');
+    expect(b11?.sections).toEqual([{ kind: 'fix', items: ['修复了一些已知问题'] }]);
+  });
 });
 
 describe('更新日志渲染', () => {
