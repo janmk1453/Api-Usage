@@ -16,6 +16,10 @@ cloudflare/wrangler.local.toml
 # Wrangler / Miniflare 本地状态（本地 D1、KV、R2、缓存等运行时产物）
 .wrangler/
 
+# 本地会话粘贴存档与调试临时产物（不入库）
+/pastes/
+/tmp/
+
 # 提交信息临时文件
 .commit-msg.tmp
 
