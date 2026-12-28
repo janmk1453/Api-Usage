@@ -132,7 +132,7 @@ npm run verify:ci   # 版本单源、清单路径、引用链、孤立产物
 - **版本号推进管控**：无当轮明确要求一律禁止推进——禁 `npm version`、禁改 `manifest.json#version` / `package.json#version`、禁新建或移动 `vX.Y.Z` 标签、禁合并到 `main`、禁 `git push origin main --tags`；**一次明确要求只覆盖当次，不做延展解释**；**合并 ≠ 授权推进版本**（2026-09-10 事故后追加，授权按字面最小化解释）。
 - **PR 审查只合并到 `dev`**（2026-10-20 追加）：禁用 GitHub「Merge pull request」与 `gh pr merge` 直合 `main`；**即使 PR 的 base 是 `main`，也必须先把内容落到 `dev` 再合并**——`dev` 是唯一真源，`main` 只承接稳定发布。
 - **违规回退义务**：一旦误推进，立即改回三处版本号 → `npm run typecheck && npm run build && node --check dist/index.js` → 提交推送 → 删除本地与远端多余标签，并在回复里说明。
-- **四步流程**：① feature 分支 → `dev`：五连验通过 + `git push origin dev`；② `dev` → `main`：仅在明确批准后 `git merge --no-ff dev`、解决 `dist/` 冲突、push，版本与标签保持原样；③ 版本推进 + 打标签必须单独授权；④ 回滚仅在明确要求时。
+- **四步流程**：① feature 分支 → `dev`：五连验通过 + `git push origin dev`；② `dev` → `main`：仅在明确批准后 `git merge --no-ff dev`、解决 `dist/` 冲突、push，版本与标签保持原样；合并推送后切回 `dev` 分支继续开发；③ 版本推进 + 打标签必须单独授权；④ 回滚仅在明确要求时。
 - **预览预发布边界**：`preview-<12位哈希>` 只由 `main` 的 preview 作业创建，标签不可复用 / 移动，不得借此改版本字段。
 - **产物铁律**：`outDir: 'dist'`、`emptyOutDir: true`、`dist/` 必须随源码提交（删一个分包就是 404 加载失败）；`style.css` 是手写样式源、不是产物。
 - **主题一致性**：默认 `light`，旧用户缺字段补 `light`，禁止强制 `dark`。
