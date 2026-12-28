@@ -49,7 +49,7 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: 'r3.2.8',
+    version: 'r3.2.7',
     buildNo: 11,
     date: '2026-12-26',
     sections: [

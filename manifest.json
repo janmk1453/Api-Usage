@@ -6,7 +6,7 @@
   "js": "dist/index.js",
   "css": "style.css",
   "author": "janmk1453",
-  "version": "3.2.8",
+  "version": "3.2.7",
   "build_no": 11,
   "homePage": "",
   "auto_update": true,

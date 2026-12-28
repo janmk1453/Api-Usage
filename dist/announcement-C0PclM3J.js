@@ -1,8 +1,8 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { t as remoteSources } from "./update-6bdeY3a2.js";
+import { t as remoteSources } from "./update-C5kGZguq.js";
 //#region src/constants/version.ts
-var APP_VERSION = String("3.2.8");
+var APP_VERSION = String("3.2.7");
 /**
 * 构建号：manifest.json#build_no → __BUILD_NO__。
 *
@@ -19,7 +19,7 @@ var APP_BUILD_TAG = BUILD_NO ? `${APP_VERSION}|${BUILD_NO}` : APP_VERSION;
 /** 更新日志（最新在前） */
 var CHANGELOG = [
 	{
-		version: "r3.2.8",
+		version: "r3.2.7",
 		buildNo: 11,
 		date: "2026-12-26",
 		sections: [{
