@@ -50,6 +50,19 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: 'r3.2.7',
+    buildNo: 11,
+    date: '2026-12-26',
+    sections: [
+      {
+        kind: 'fix',
+        items: [
+          '修复了一些已知问题',
+        ],
+      },
+    ],
+  },
+  {
+    version: 'r3.2.7',
     buildNo: 10,
     date: '2026-12-23',
     sections: [
