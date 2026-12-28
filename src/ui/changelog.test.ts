@@ -82,6 +82,12 @@ describe('更新日志数据', () => {
     expect(b11?.date).toBe('2026-12-26');
     expect(b11?.sections).toEqual([{ kind: 'fix', items: ['修复了一些已知问题'] }]);
   });
+
+  it('b12 更新日志记录本次修复，日期为最后一次修改日', () => {
+    const b12 = CHANGELOG.find((entry) => entry.version === 'r3.2.8' && entry.buildNo === 12);
+    expect(b12?.date).toBe('2026-12-29');
+    expect(b12?.sections).toEqual([{ kind: 'fix', items: ['修复了一些已知问题'] }]);
+  });
 });
 
 describe('更新日志渲染', () => {
