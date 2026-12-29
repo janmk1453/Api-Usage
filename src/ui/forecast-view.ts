@@ -21,7 +21,7 @@ import { getPricing, isPeakHour, isWalletPeakHour } from '../services/pricing';
 import { afterNextPaint, closeDropdownInstant } from './dropdown-close';
 import { formatMoney, getDisplayCurrency, getWalletExchangeRate } from '../services/currency';
 import { findWalletForHistory, findWalletModel, walletBalanceToCny } from '../data/wallets';
-import { isConversationEntry } from '../data/sample-quality';
+import { isConversationEntry, isEstimatedEntry, isReliableCacheSample } from '../data/sample-quality';
 import { esc } from '../utils/date';
 import { icon } from './icons';
 import { disposeForecastCharts, renderForecastCharts } from './forecast-chart';
@@ -446,7 +446,8 @@ function renderHitControl(
   const doc = getDoc();
   const host = doc.getElementById('aus-forecast-hit-control') as HTMLElement | null;
   if (!host) return;
-  if (selectedForecastKey === '__all__' || !model) {
+  // 没有真实缓存样本时命中率无法计算，不展示回退/手动设置入口
+  if (selectedForecastKey === '__all__' || !model || !series || !series.hit.hasData) {
     host.innerHTML = '';
     return;
   }
@@ -585,6 +586,8 @@ function renderToolbar(
     } else {
       parts.push(`样本 ${effective.length} 轮`);
       if (series) {
+        const estimatedRounds = series.prepared.filter((item) => item.estimated).length;
+        if (estimatedRounds) parts.push(`含估算 ${estimatedRounds} 轮`);
         parts.push(`当前段 ${series.fit.n} 轮`);
         if (series.compactionForecast.detected) parts.push(`最近压缩第 ${series.compactionForecast.lastRound} 轮`);
       }
@@ -657,16 +660,21 @@ function renderKpis(
       ? '未配置价格，无法估算'
       : `区间 ${remaining?.low ?? 0} – ${remaining?.high ?? 0} 轮${remaining?.ctxLimited ? ' · 受上下文上限限制' : ''}`);
 
-  host.innerHTML = [
+  const cards: string[] = [
     kpiCard('下一轮输入', `${compactTok(series.next.input)} tok`, `区间 ${compactTok(series.next.inputLow)} – ${compactTok(series.next.inputHigh)}`, 'default', '基于当前段增长拟合，95% 预测区间'),
     kpiCard('下一轮输出', `${compactTok(series.next.output)} tok`, `非截断样本 ${series.output.samples} 条`, 'default', '已剔除截断/异常输出样本'),
     kpiCard('下一轮成本', costValue, costSub, 'orange', '按当前计价模型、钱包与下一轮预计时段价格'),
-    kpiCard('命中率', pct(series.hit.rate), hitSourceText(series), series.hit.hasData ? 'green' : 'orange', '有缓存数据时自动测算；无数据时才使用平均命中率'),
+  ];
+  if (series.hit.hasData) {
+    cards.push(kpiCard('命中率', pct(series.hit.rate), hitSourceText(series), 'green', '有缓存数据时自动测算'));
+  }
+  cards.push(
     kpiCard('每轮增量 Δ', `${compactTok(series.fit.delta)} tok/轮`, `当前段 ${series.fit.n} 轮 · ${series.fit.model === 'linear' ? '线性拟合' : '近期均值'}`, 'default', '当前压缩后段的平均每轮新增'),
     kpiCard('余额可撑', remainingValue, remainingSub, remaining != null && remaining.R <= 0 ? 'red' : 'default', '按预测成本逐轮累加，直到余额不足'),
     kpiCard('上下文可撑', ctxValue, ctxSub, ctxCompaction ? 'green' : 'default', '未启用压缩预测时按当前 Δ 线性外推'),
     kpiCard('未来 N 轮总成本', pricingKnown ? formatCost(futureCost, 4) : '—', pricingKnown ? `未来 ${series.future.length} 轮 · 输入 ${compactTok(futureInput)} tok` : '未配置价格，成本类不可用', 'orange', '按当前视界累加预测成本'),
-  ].join('');
+  );
+  host.innerHTML = cards.join('');
 }
 
 function renderHealth(history: any[], model: string | null): void {
@@ -682,6 +690,8 @@ function renderHealth(history: any[], model: string | null): void {
   const colors: Record<string, string> = { A: '#16a34a', B: '#22c55e', C: '#84cc16', D: '#eab308', E: '#f97316', F: '#ef4444', G: '#dc2626' };
   const grades = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
   const metrics = result.metrics;
+  const hasCacheSample = history.some((h) => isReliableCacheSample(h));
+  const hasTruncSample = history.some((h) => !isEstimatedEntry(h));
   host.innerHTML = `
     <div class="aus-forecast-health-grades">
       ${grades.map((grade) => `<span class="aus-forecast-grade${grade === result.grade ? ' is-current' : ''}" style="background:${colors[grade]};">${grade}</span>`).join('')}
@@ -694,8 +704,8 @@ function renderHealth(history: any[], model: string | null): void {
       <div><span>增速 Δ</span><b>${compactTok(metrics.delta)} tok/轮</b></div>
       <div><span>输出</span><b>${compactTok(metrics.out)} tok/轮</b></div>
       <div><span>效率</span><b>${pct(metrics.efficiency)}</b></div>
-      <div><span>命中</span><b>${pct(metrics.hitRate)}</b></div>
-      <div><span>截断</span><b>${pct(metrics.truncRate)}</b></div>
+      <div><span>命中</span><b>${hasCacheSample ? pct(metrics.hitRate) : '—'}</b></div>
+      <div><span>截断</span><b>${hasTruncSample ? pct(metrics.truncRate) : '—'}</b></div>
       <div><span>思维链</span><b>${pct(metrics.thinkRatio)}</b></div>
     </div>
     <div class="aus-forecast-health-foot">样本 ${history.length} 轮 · ${esc(model || '—')} · ${esc(getForecastLabel(lastFullHistory))}</div>
@@ -937,6 +947,7 @@ function renderNoticeCards(message: string): void {
 }
 
 function renderAllNotice(): void {
+  setHitCardVisible(false);
   renderNoticeCards('当前选择“全部”历史。逐轮预测、压缩与健康度需要单个对话的时间序列；请从上方对话胶囊选择具体对话。下方模型效率对比仍可查看。');
   clearCharts('请选择单个对话以查看逐轮预测');
   const doc = getDoc();
@@ -945,11 +956,21 @@ function renderAllNotice(): void {
 }
 
 function renderNoSeries(message: string): void {
+  setHitCardVisible(false);
   renderNoticeCards(message);
   clearCharts(message);
   const doc = getDoc();
   const mainSub = doc.getElementById('aus-forecast-main-sub') as HTMLElement | null;
   if (mainSub) mainSub.textContent = message;
+}
+
+/** 没有真实缓存样本时隐藏「缓存命中率趋势」卡片，并让成本图占满整行 */
+function setHitCardVisible(visible: boolean): void {
+  const doc = getDoc();
+  const card = doc.getElementById('aus-forecast-hit-card') as HTMLElement | null;
+  if (card) card.style.display = visible ? '' : 'none';
+  const grid = card?.parentElement as HTMLElement | null;
+  if (grid) grid.classList.toggle('is-single', !visible);
 }
 
 function renderMainSub(series: ForecastSeries, ctxLimit: number | null): void {
@@ -1045,6 +1066,7 @@ export async function renderForecastView(): Promise<void> {
   }
 
   renderMainSub(series, ctxLimit);
+  setHitCardVisible(series.hit.hasData);
   renderKpis(series, priceContext, ctxLimit, options, balanceNum());
   renderHealth(effective, model);
   renderCompaction(series, options);

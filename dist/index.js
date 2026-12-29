@@ -3,16 +3,16 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-VXV8fOmA.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-C6vAybuG.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CNunaWVR.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DaP1qsYC.js";
 import { r as registerRequestOriginSelf } from "./request-origin-DqpBionH.js";
 import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-ULb5ch1B.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DDuVNaPG.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DE43AqcW.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-Ru06lpDS.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DwlohoAI.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-xTyPQjtp.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DtqXvgov.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CnZAOjw8.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -1135,8 +1135,9 @@ function medianAbsoluteDeviation(values) {
 }
 /**
 * 数据准备：按时间升序、过滤空 prompt 与不可信样本、计算命中率与截断标记。
-* 中断记录（耗时/输出被截断）与估算记录（token 是本地推的、命中量不可区分）
-* 一律不进入序列：否则压缩识别、增长拟合与成本模拟都会被带偏。
+* 中断记录（耗时/输出被截断）一律不进入序列；估算记录保留参与输入/输出拟合
+* （上游没回 usage 时也要能预测），但其缓存命中未知：不把估算的 hit=0/miss=prompt
+* 当真实缓存样本，命中率保持 null 且不计入命中率测算。
 * 扩展 / 脚本直连的请求同样剔除（见 isConversationEntry）：它们不属于这串上下文。
 * 无缓存字段时 hit=0、miss=prompt，仅用于堆叠图展示，不伪造命中率。
 */
@@ -1146,8 +1147,10 @@ function prepareEntries(history) {
 	for (const entry of sorted) {
 		if (!isReliableForecastSample(entry)) continue;
 		if (!isConversationEntry(entry)) continue;
-		const rawHit = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
-		const rawMiss = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
+		const estimated = isEstimatedEntry(entry);
+		const cacheKnown = isReliableCacheSample(entry);
+		const rawHit = cacheKnown ? Math.max(0, Number(entry?.cache_hit_tokens) || 0) : 0;
+		const rawMiss = cacheKnown ? Math.max(0, Number(entry?.cache_miss_tokens) || 0) : 0;
 		const cacheSamples = rawHit + rawMiss;
 		const prompt = Math.max(0, Number(entry?.prompt_tokens) || cacheSamples);
 		if (prompt <= 0) continue;
@@ -1167,7 +1170,8 @@ function prepareEntries(history) {
 			outputCost: Number(entry?.output_cost) || 0,
 			hitRate,
 			cacheSamples,
-			truncated: isTruncatedOf(entry),
+			truncated: estimated ? false : isTruncatedOf(entry),
+			estimated,
 			round: prepared.length + 1
 		});
 	}
@@ -1368,6 +1372,7 @@ function computeGlobalHitRate$1(history) {
 	let hit = 0;
 	let samples = 0;
 	for (const entry of history || []) {
+		if (!isReliableCacheSample(entry)) continue;
 		const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
 		const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
 		if (h + m <= 0) continue;
@@ -1382,6 +1387,7 @@ function computeModelHitRate$1(history, model) {
 	let samples = 0;
 	for (const entry of history || []) {
 		if ((entry?.model || "") !== model) continue;
+		if (!isReliableCacheSample(entry)) continue;
 		const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
 		const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
 		if (h + m <= 0) continue;
@@ -8654,16 +8660,18 @@ function computeMetricsForChat(history, chatId) {
 	const totalTok = filtered.reduce((a, b) => a + (b.total_tokens || 0), 0);
 	const sumOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
 	const efficiency = totalTok ? sumOut / totalTok : 0;
-	const hitRates = filtered.map((h) => {
+	const hitRates = filtered.filter((h) => isReliableCacheSample(h)).map((h) => {
 		const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
 		return tot ? ch / tot : .5;
 	});
+	const hitRate = hitRates.length ? hitRates.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, hitRates.length) : .5;
+	const truncSamples = filtered.filter((h) => !isEstimatedEntry(h));
 	return {
 		delta,
 		out,
 		efficiency,
-		hitRate: hitRates.length ? hitRates.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, hitRates.length) : .5,
-		truncRate: filtered.filter((h) => isTruncatedOf(h)).length / filtered.length,
+		hitRate,
+		truncRate: truncSamples.length ? truncSamples.filter((h) => isTruncatedOf(h)).length / truncSamples.length : 0,
 		thinkRatio: (() => {
 			const sOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
 			const sThink = filtered.reduce((a, b) => a + (b.thinkTokens || 0), 0);
@@ -8953,8 +8961,11 @@ async function renderMainChart(echarts, options) {
 	const text3 = themeColor("--ds-text-3", "#9CA3AF");
 	const text = themeColor("--ds-text", "#111827");
 	const cardInner = themeColor("--ds-card-inner", "#FFFFFF");
-	const historyHit = series.history.map((point) => point.hit);
-	const historyMiss = series.history.map((point) => point.miss);
+	const hasCacheData = series.hit.hasData;
+	const hasUnknownInput = series.history.some((point) => point.hitRate == null);
+	const historyUnknown = series.history.map((point) => point.hitRate == null ? point.input : 0);
+	const historyHit = series.history.map((point) => point.hitRate == null ? 0 : point.hit);
+	const historyMiss = series.history.map((point) => point.hitRate == null ? 0 : point.miss);
 	const historyInput = series.history.map((point) => point.input);
 	const historyOutput = series.history.map((point) => point.output);
 	const historyCost = series.history.map((point) => point.cost);
@@ -9024,8 +9035,8 @@ async function renderMainChart(echarts, options) {
 		data: [[{ xAxis: labels[historyLength - 1] }, { xAxis: labels[labels.length - 1] }]]
 	} : void 0;
 	const legendData = [
-		"历史输入(命中)",
-		"历史输入(未命中)",
+		...hasCacheData ? ["历史输入(命中)", "历史输入(未命中)"] : [],
+		...hasUnknownInput ? ["历史输入(命中未知)"] : [],
 		"历史输出",
 		...series.future.length ? ["预测输入", "预测输出"] : [],
 		...predCost ? ["历史成本", "预测成本"] : [],
@@ -9065,57 +9076,83 @@ async function renderMainChart(echarts, options) {
 			formatter: (value) => axisMoney(currency, value)
 		}
 	});
-	const seriesOption = [
-		{
-			name: "历史输入(未命中)",
-			type: "line",
-			stack: "input",
-			data: historyMiss,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1,
-				color: TOKEN_SERIES_COLORS.miss
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.miss },
-			areaStyle: { color: "rgba(96, 179, 254, 0.32)" },
-			sampling: "lttb"
+	const markLineOption = markLineData.length ? {
+		silent: true,
+		symbol: "none",
+		data: markLineData
+	} : void 0;
+	const missSeries = {
+		name: "历史输入(未命中)",
+		type: "line",
+		stack: "input",
+		data: historyMiss,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: TOKEN_SERIES_COLORS.miss
 		},
-		{
-			name: "历史输入(命中)",
-			type: "line",
-			stack: "input",
-			data: historyHit,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1,
-				color: TOKEN_SERIES_COLORS.hit
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.hit },
-			areaStyle: { color: "rgba(160, 220, 253, 0.38)" },
-			sampling: "lttb",
-			markLine: markLineData.length ? {
-				silent: true,
-				symbol: "none",
-				data: markLineData
-			} : void 0,
+		itemStyle: { color: TOKEN_SERIES_COLORS.miss },
+		areaStyle: { color: "rgba(96, 179, 254, 0.32)" },
+		sampling: "lttb"
+	};
+	const unknownSeries = {
+		name: "历史输入(命中未知)",
+		type: "line",
+		stack: "input",
+		data: historyUnknown,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: "#9CA3AF"
+		},
+		itemStyle: { color: "#9CA3AF" },
+		areaStyle: { color: "rgba(156, 163, 175, 0.28)" },
+		sampling: "lttb"
+	};
+	const hitSeries = {
+		name: "历史输入(命中)",
+		type: "line",
+		stack: "input",
+		data: historyHit,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: TOKEN_SERIES_COLORS.hit
+		},
+		itemStyle: { color: TOKEN_SERIES_COLORS.hit },
+		areaStyle: { color: "rgba(160, 220, 253, 0.38)" },
+		sampling: "lttb"
+	};
+	const seriesOption = [];
+	if (hasCacheData) {
+		seriesOption.push(missSeries);
+		if (hasUnknownInput) seriesOption.push(unknownSeries);
+		seriesOption.push({
+			...hitSeries,
+			markLine: markLineOption,
 			markArea
+		});
+	} else seriesOption.push({
+		...unknownSeries,
+		markLine: markLineOption,
+		markArea
+	});
+	seriesOption.push({
+		name: "历史输出",
+		type: "line",
+		data: historyOutput,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1.6,
+			color: TOKEN_SERIES_COLORS.output
 		},
-		{
-			name: "历史输出",
-			type: "line",
-			data: historyOutput,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1.6,
-				color: TOKEN_SERIES_COLORS.output
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.output },
-			sampling: "lttb"
-		}
-	];
+		itemStyle: { color: TOKEN_SERIES_COLORS.output },
+		sampling: "lttb"
+	});
 	if (series.future.length) seriesOption.push({
 		name: "预测输入",
 		type: "line",
@@ -9291,6 +9328,10 @@ async function renderMainChart(echarts, options) {
 	}, true);
 }
 async function renderHitChart(echarts, options) {
+	if (!options.series.hit.hasData) {
+		disposeChart("aus-forecast-hit-chart");
+		return;
+	}
 	const chart = await initChart("aus-forecast-hit-chart", echarts);
 	if (!chart) return;
 	const { series } = options;
@@ -9417,6 +9458,17 @@ async function renderHitChart(echarts, options) {
 			itemStyle: { color: "#0BA25E" }
 		}] : []]
 	}, true);
+}
+function disposeChart(id) {
+	const chart = instances[id];
+	if (chart) {
+		try {
+			chart.dispose();
+		} catch {}
+		delete instances[id];
+	}
+	const el = getDoc$7().getElementById(id);
+	if (el) el.innerHTML = "";
 }
 async function renderCostChart(echarts, options) {
 	const chart = await initChart("aus-forecast-cost-chart", echarts);
@@ -9909,7 +9961,7 @@ function renderHitControl(fullHist, model, series, globalRate, modelRate) {
 	const doc = getDoc$6();
 	const host = doc.getElementById("aus-forecast-hit-control");
 	if (!host) return;
-	if (selectedForecastKey === "__all__" || !model) {
+	if (selectedForecastKey === "__all__" || !model || !series || !series.hit.hasData) {
 		host.innerHTML = "";
 		return;
 	}
@@ -10018,6 +10070,8 @@ function renderToolbar(fullHist, effective, modelOptions, model, priceContext, s
 		else {
 			parts.push(`样本 ${effective.length} 轮`);
 			if (series) {
+				const estimatedRounds = series.prepared.filter((item) => item.estimated).length;
+				if (estimatedRounds) parts.push(`含估算 ${estimatedRounds} 轮`);
 				parts.push(`当前段 ${series.fit.n} 轮`);
 				if (series.compactionForecast.detected) parts.push(`最近压缩第 ${series.compactionForecast.lastRound} 轮`);
 			}
@@ -10050,16 +10104,14 @@ function renderKpis(series, priceContext, ctxLimit, options, balance) {
 	const ctxSub = ctxCompaction ? `预计第 ${series.compactionForecast.nextRound ?? "—"} 轮 · 本次压缩前 ${series.compactionForecast.period ?? "—"} 轮` : ctxLimit != null ? promptOverLimit ? `当前输入 ${compactTok(series.currentPrompt)} 已超过参考上限 ${compactTok(ctxLimit)} tok` : series.fit.delta <= 0 ? "Δ≈0，上下文不再增长" : `上下文上限 ${compactTok(ctxLimit)} tok` : "上下文上限未知";
 	const remainingValue = remaining == null ? "—" : `${remaining.R} 轮`;
 	const remainingSub = balance == null ? "未设置余额，可在钱包页填写" : !pricingKnown ? "未配置价格，无法估算" : `区间 ${remaining?.low ?? 0} – ${remaining?.high ?? 0} 轮${remaining?.ctxLimited ? " · 受上下文上限限制" : ""}`;
-	host.innerHTML = [
+	const cards = [
 		kpiCard("下一轮输入", `${compactTok(series.next.input)} tok`, `区间 ${compactTok(series.next.inputLow)} – ${compactTok(series.next.inputHigh)}`, "default", "基于当前段增长拟合，95% 预测区间"),
 		kpiCard("下一轮输出", `${compactTok(series.next.output)} tok`, `非截断样本 ${series.output.samples} 条`, "default", "已剔除截断/异常输出样本"),
-		kpiCard("下一轮成本", costValue, costSub, "orange", "按当前计价模型、钱包与下一轮预计时段价格"),
-		kpiCard("命中率", pct(series.hit.rate), hitSourceText(series), series.hit.hasData ? "green" : "orange", "有缓存数据时自动测算；无数据时才使用平均命中率"),
-		kpiCard("每轮增量 Δ", `${compactTok(series.fit.delta)} tok/轮`, `当前段 ${series.fit.n} 轮 · ${series.fit.model === "linear" ? "线性拟合" : "近期均值"}`, "default", "当前压缩后段的平均每轮新增"),
-		kpiCard("余额可撑", remainingValue, remainingSub, remaining != null && remaining.R <= 0 ? "red" : "default", "按预测成本逐轮累加，直到余额不足"),
-		kpiCard("上下文可撑", ctxValue, ctxSub, ctxCompaction ? "green" : "default", "未启用压缩预测时按当前 Δ 线性外推"),
-		kpiCard("未来 N 轮总成本", pricingKnown ? formatCost(futureCost, 4) : "—", pricingKnown ? `未来 ${series.future.length} 轮 · 输入 ${compactTok(futureInput)} tok` : "未配置价格，成本类不可用", "orange", "按当前视界累加预测成本")
-	].join("");
+		kpiCard("下一轮成本", costValue, costSub, "orange", "按当前计价模型、钱包与下一轮预计时段价格")
+	];
+	if (series.hit.hasData) cards.push(kpiCard("命中率", pct(series.hit.rate), hitSourceText(series), "green", "有缓存数据时自动测算"));
+	cards.push(kpiCard("每轮增量 Δ", `${compactTok(series.fit.delta)} tok/轮`, `当前段 ${series.fit.n} 轮 · ${series.fit.model === "linear" ? "线性拟合" : "近期均值"}`, "default", "当前压缩后段的平均每轮新增"), kpiCard("余额可撑", remainingValue, remainingSub, remaining != null && remaining.R <= 0 ? "red" : "default", "按预测成本逐轮累加，直到余额不足"), kpiCard("上下文可撑", ctxValue, ctxSub, ctxCompaction ? "green" : "default", "未启用压缩预测时按当前 Δ 线性外推"), kpiCard("未来 N 轮总成本", pricingKnown ? formatCost(futureCost, 4) : "—", pricingKnown ? `未来 ${series.future.length} 轮 · 输入 ${compactTok(futureInput)} tok` : "未配置价格，成本类不可用", "orange", "按当前视界累加预测成本"));
+	host.innerHTML = cards.join("");
 }
 function renderHealth(history, model) {
 	const host = getDoc$6().getElementById("aus-forecast-health");
@@ -10088,6 +10140,8 @@ function renderHealth(history, model) {
 		"G"
 	];
 	const metrics = result.metrics;
+	const hasCacheSample = history.some((h) => isReliableCacheSample(h));
+	const hasTruncSample = history.some((h) => !isEstimatedEntry(h));
 	host.innerHTML = `
     <div class="aus-forecast-health-grades">
       ${grades.map((grade) => `<span class="aus-forecast-grade${grade === result.grade ? " is-current" : ""}" style="background:${colors[grade]};">${grade}</span>`).join("")}
@@ -10100,8 +10154,8 @@ function renderHealth(history, model) {
       <div><span>增速 Δ</span><b>${compactTok(metrics.delta)} tok/轮</b></div>
       <div><span>输出</span><b>${compactTok(metrics.out)} tok/轮</b></div>
       <div><span>效率</span><b>${pct(metrics.efficiency)}</b></div>
-      <div><span>命中</span><b>${pct(metrics.hitRate)}</b></div>
-      <div><span>截断</span><b>${pct(metrics.truncRate)}</b></div>
+      <div><span>命中</span><b>${hasCacheSample ? pct(metrics.hitRate) : "—"}</b></div>
+      <div><span>截断</span><b>${hasTruncSample ? pct(metrics.truncRate) : "—"}</b></div>
       <div><span>思维链</span><b>${pct(metrics.thinkRatio)}</b></div>
     </div>
     <div class="aus-forecast-health-foot">样本 ${history.length} 轮 · ${esc$3(model || "—")} · ${esc$3(getForecastLabel(lastFullHistory))}</div>
@@ -10334,16 +10388,25 @@ function renderNoticeCards(message) {
 	if (compaction) compaction.innerHTML = "<div class=\"aus-forecast-empty\">需要单个对话的逐轮数据</div>";
 }
 function renderAllNotice() {
+	setHitCardVisible(false);
 	renderNoticeCards("当前选择“全部”历史。逐轮预测、压缩与健康度需要单个对话的时间序列；请从上方对话胶囊选择具体对话。下方模型效率对比仍可查看。");
 	clearCharts("请选择单个对话以查看逐轮预测");
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
 	if (mainSub) mainSub.textContent = "逐轮预测需要指定单个对话";
 }
 function renderNoSeries(message) {
+	setHitCardVisible(false);
 	renderNoticeCards(message);
 	clearCharts(message);
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
 	if (mainSub) mainSub.textContent = message;
+}
+/** 没有真实缓存样本时隐藏「缓存命中率趋势」卡片，并让成本图占满整行 */
+function setHitCardVisible(visible) {
+	const card = getDoc$6().getElementById("aus-forecast-hit-card");
+	if (card) card.style.display = visible ? "" : "none";
+	const grid = card?.parentElement;
+	if (grid) grid.classList.toggle("is-single", !visible);
 }
 function renderMainSub(series, ctxLimit) {
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
@@ -10413,6 +10476,7 @@ async function renderForecastView() {
 		return;
 	}
 	renderMainSub(series, ctxLimit);
+	setHitCardVisible(series.hit.hasData);
 	renderKpis(series, priceContext, ctxLimit, options, balanceNum());
 	renderHealth(effective, model);
 	renderCompaction(series, options);
@@ -11512,7 +11576,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-DDuVNaPG.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-DE43AqcW.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -19143,7 +19207,7 @@ function createPanel() {
                 <div id="aus-forecast-main-chart" class="aus-forecast-chart" style="height:300px;"></div>
               </div>
               <div class="aus-forecast-chart-grid">
-                <div class="ds-card aus-forecast-chart-card">
+                <div id="aus-forecast-hit-card" class="ds-card aus-forecast-chart-card">
                   <div class="aus-forecast-card-title">缓存命中率趋势</div>
                   <div id="aus-forecast-hit-chart" class="aus-forecast-chart" style="height:220px;"></div>
                 </div>
@@ -19743,7 +19807,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => {
@@ -20537,10 +20601,10 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-CNunaWVR.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20557,10 +20621,10 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CNunaWVR.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
@@ -20635,10 +20699,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-CNunaWVR.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20654,13 +20718,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-DDuVNaPG.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-DE43AqcW.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DwlohoAI.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-DtqXvgov.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20713,19 +20777,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-CNunaWVR.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-DDuVNaPG.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-DE43AqcW.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-DwlohoAI.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20771,19 +20835,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-DDuVNaPG.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-DE43AqcW.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DwlohoAI.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-DtqXvgov.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-D5Vqhyi-.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20811,7 +20875,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-DwlohoAI.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

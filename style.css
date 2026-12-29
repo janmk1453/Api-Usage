@@ -2669,6 +2669,9 @@
   gap: 12px;
   min-width: 0;
 }
+.aus-forecast-chart-grid.is-single {
+  grid-template-columns: 1fr;
+}
 .aus-forecast-two-col {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

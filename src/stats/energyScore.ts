@@ -3,6 +3,7 @@
  */
 import { fitSegments } from './forecast';
 import { isTruncatedOf } from '../utils/finish';
+import { isEstimatedEntry, isReliableCacheSample } from '../data/sample-quality';
 
 type Metrics = {
   delta: number; // tok/轮
@@ -46,9 +47,12 @@ export function computeMetricsForChat(history: any[], chatId: string | null): Me
   const totalTok = filtered.reduce((a, b) => a + (b.total_tokens || 0), 0);
   const sumOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
   const efficiency = totalTok ? sumOut / totalTok : 0;
-  const hitRates = filtered.map(h => { const ch = h.cache_hit_tokens || 0, cm = h.cache_miss_tokens || 0, tot = ch + cm; return tot ? ch / tot : 0.5; });
+  // 估算记录的缓存命中是未知值（一律记 0），不能当作 0% 命中率参与健康评分
+  const hitRates = filtered.filter(h => isReliableCacheSample(h)).map(h => { const ch = h.cache_hit_tokens || 0, cm = h.cache_miss_tokens || 0, tot = ch + cm; return tot ? ch / tot : 0.5; });
   const hitRate = hitRates.length ? hitRates.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, hitRates.length) : 0.5;
-  const truncRate = filtered.filter(h => isTruncatedOf(h)).length / filtered.length;
+  // 估算记录的 finishReason 是 'estimated'，不是模型侧截断
+  const truncSamples = filtered.filter(h => !isEstimatedEntry(h));
+  const truncRate = truncSamples.length ? truncSamples.filter(h => isTruncatedOf(h)).length / truncSamples.length : 0;
   const thinkRatio = (() => {
     const sOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
     const sThink = filtered.reduce((a, b) => a + (b.thinkTokens || 0), 0);

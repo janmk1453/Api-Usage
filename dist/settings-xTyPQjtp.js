@@ -3,13 +3,13 @@ import { a as getDisplayCurrency, r as fetchLiveRate, u as state } from "./curre
 import { C as DEFAULT_PEAK_HOURS, T as HIDDEN_PRICING_MODELS, _ as saveExtensionSettings, b as historyRecordKey, c as deleteMigrationBackups, f as getExtensionSettings, j as WEBDAV_SYNC_FILE, k as PRICING, p as isMigrationBackupKey, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { o as detailStorageStats } from "./detail-store-BHnwe589.js";
-import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-VXV8fOmA.js";
+import { b as getPricing$1, j as mergeWalletCollections, m as encryptKey, p as decryptKey, t as repository, v as calcCost } from "./repository-C6vAybuG.js";
 import { a as isUnsafeKey, o as isValidDayKey, t as esc, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { n as RECORDS_STORE, r as STATS_STORE, t as HISTORY_DB_NAME } from "./history-store-BiDJ5qRP.js";
-import { r as recalcAllCosts } from "./interception-CNunaWVR.js";
-import { i as saveApiKey } from "./balance-DDuVNaPG.js";
+import { r as recalcAllCosts } from "./interception-DaP1qsYC.js";
+import { i as saveApiKey } from "./balance-DE43AqcW.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-DwlohoAI.js";
+import { a as isSyncedCustomModel, c as syncPricingFromModelsDev, d as hostProxyPrefix, f as wrapWithProxy, i as fetchModelsDevCatalog, n as buildSyncPlan, r as catalogProviderLabel, s as removeSyncedModels, u as ensureHostProxy } from "./pricing-sync-DtqXvgov.js";
 //#region src/ui/switch.ts
 function escAttr(value) {
 	return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2501,7 +2501,7 @@ function renderSettings(doc) {
 		state.settings.balanceInterval = parseInt(e.target.value) || 10;
 		saveHot({ settings: state.settings });
 		try {
-			import("./balance-DDuVNaPG.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+			import("./balance-DE43AqcW.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 		} catch {}
 	};
 	if (dbgCb) dbgCb.onchange = () => {
@@ -2547,7 +2547,7 @@ function renderSettings(doc) {
 		const clearBtn = doc.getElementById("aus-btn-debug-clear");
 		if (clearBtn) clearBtn.onclick = async () => {
 			try {
-				const { repository } = await import("./repository-VXV8fOmA.js").then((n) => n.n);
+				const { repository } = await import("./repository-C6vAybuG.js").then((n) => n.n);
 				const removed = await repository.deleteEntriesWhere((entry) => entry?._debug === true);
 				try {
 					globalThis.ApiUsageStat?.refreshUI?.();
@@ -2699,7 +2699,7 @@ function renderSettings(doc) {
 					closeDropdownInstant(intervalDrop);
 					if (intervalLabel) intervalLabel.textContent = intervalMap[el.getAttribute("data-interval")] || el.getAttribute("data-interval");
 					try {
-						import("./pricing-sync-DwlohoAI.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+						import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 						import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 					} catch {}
 				};

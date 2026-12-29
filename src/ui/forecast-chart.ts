@@ -230,8 +230,12 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
   const text = themeColor('--ds-text', '#111827');
   const cardInner = themeColor('--ds-card-inner', '#FFFFFF');
 
-  const historyHit = series.history.map((point) => point.hit);
-  const historyMiss = series.history.map((point) => point.miss);
+  const hasCacheData = series.hit.hasData;
+  // 缓存未知（估算 / 上游没给缓存字段）的轮次不拆命中与未命中，只画输入总量
+  const hasUnknownInput = series.history.some((point) => point.hitRate == null);
+  const historyUnknown = series.history.map((point) => (point.hitRate == null ? point.input : 0));
+  const historyHit = series.history.map((point) => (point.hitRate == null ? 0 : point.hit));
+  const historyMiss = series.history.map((point) => (point.hitRate == null ? 0 : point.miss));
   const historyInput = series.history.map((point) => point.input);
   const historyOutput = series.history.map((point) => point.output);
   const historyCost = series.history.map((point) => point.cost);
@@ -305,8 +309,8 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
     : undefined;
 
   const legendData = [
-    '历史输入(命中)',
-    '历史输入(未命中)',
+    ...(hasCacheData ? ['历史输入(命中)', '历史输入(未命中)'] : []),
+    ...(hasUnknownInput ? ['历史输入(命中未知)'] : []),
     '历史输出',
     ...(series.future.length ? ['预测输入', '预测输出'] : []),
     ...(predCost ? ['历史成本', '预测成本'] : []),
@@ -336,9 +340,8 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
     });
   }
 
-  const seriesOption: any[] = [
-    // 堆叠自下而上：未命中（中间调）压底、命中（最浅）置顶，与柱状图「上浅下深」一致
-    {
+  const markLineOption = markLineData.length ? { silent: true, symbol: 'none', data: markLineData } : undefined;
+  const missSeries = {
       name: '历史输入(未命中)',
       type: 'line',
       stack: 'input',
@@ -349,8 +352,20 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
       itemStyle: { color: TOKEN_SERIES_COLORS.miss },
       areaStyle: { color: 'rgba(96, 179, 254, 0.32)' },
       sampling: 'lttb',
-    },
-    {
+  };
+  const unknownSeries = {
+      name: '历史输入(命中未知)',
+      type: 'line',
+      stack: 'input',
+      data: historyUnknown,
+      smooth: false,
+      showSymbol: false,
+      lineStyle: { width: 1, color: '#9CA3AF' },
+      itemStyle: { color: '#9CA3AF' },
+      areaStyle: { color: 'rgba(156, 163, 175, 0.28)' },
+      sampling: 'lttb',
+  };
+  const hitSeries = {
       name: '历史输入(命中)',
       type: 'line',
       stack: 'input',
@@ -361,9 +376,18 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
       itemStyle: { color: TOKEN_SERIES_COLORS.hit },
       areaStyle: { color: 'rgba(160, 220, 253, 0.38)' },
       sampling: 'lttb',
-      markLine: markLineData.length ? { silent: true, symbol: 'none', data: markLineData } : undefined,
-      markArea,
-    },
+  };
+  const seriesOption: any[] = [];
+  if (hasCacheData) {
+    // 堆叠自下而上：未命中（中间调）压底、命中未知（灰）居中、命中（最浅）置顶
+    seriesOption.push(missSeries);
+    if (hasUnknownInput) seriesOption.push(unknownSeries);
+    seriesOption.push({ ...hitSeries, markLine: markLineOption, markArea });
+  } else {
+    // 没有真实缓存样本：不拆命中/未命中，只保留输入总量
+    seriesOption.push({ ...unknownSeries, markLine: markLineOption, markArea });
+  }
+  seriesOption.push(
     {
       name: '历史输出',
       type: 'line',
@@ -374,7 +398,7 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
       itemStyle: { color: TOKEN_SERIES_COLORS.output },
       sampling: 'lttb',
     },
-  ];
+  );
   if (series.future.length) {
     seriesOption.push(
       {
@@ -536,6 +560,10 @@ async function renderMainChart(echarts: any, options: ForecastChartOptions): Pro
 }
 
 async function renderHitChart(echarts: any, options: ForecastChartOptions): Promise<void> {
+  if (!options.series.hit.hasData) {
+    disposeChart('aus-forecast-hit-chart');
+    return;
+  }
   const chart = await initChart('aus-forecast-hit-chart', echarts);
   if (!chart) return;
   const { series } = options;
@@ -640,6 +668,16 @@ async function renderHitChart(echarts: any, options: ForecastChartOptions): Prom
       }] : []),
     ],
   }, true);
+}
+
+function disposeChart(id: string): void {
+  const chart = instances[id];
+  if (chart) {
+    try { chart.dispose(); } catch {}
+    delete instances[id];
+  }
+  const el = getDoc().getElementById(id) as HTMLElement | null;
+  if (el) el.innerHTML = '';
 }
 
 async function renderCostChart(echarts: any, options: ForecastChartOptions): Promise<void> {

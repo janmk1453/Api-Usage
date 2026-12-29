@@ -1620,11 +1620,13 @@ function isReliableCacheSample(entry) {
 	if (entry.estimateCacheUnknown === true) return false;
 	return true;
 }
-/** 趋势预测的序列样本是否可用（token 结构与成本模拟都要求上游真实用量） */
+/**
+* 趋势预测的序列样本是否可用：中断记录（耗时/输出被截断）剔除；
+* 估算记录保留参与输入/输出拟合（缓存命中未知，由 prepareEntries 标为不可用）。
+*/
 function isReliableForecastSample(entry) {
 	if (!entry) return false;
 	if (isInterruptedEntry(entry)) return false;
-	if (isEstimatedEntry(entry)) return false;
 	return true;
 }
 /**
@@ -3692,7 +3694,7 @@ var repository = {
 					const modelObservation = observeModel(wallet, model, nowTs);
 					if (modelObservation.changed) wallet.updatedAt = nowTs;
 					if (modelObservation.model?.source === "discovered" && modelObservation.model.price.priceConfigured !== true) try {
-						import("./pricing-sync-DwlohoAI.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
+						import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((module) => module.syncPricingFromModelsDev({ silent: true })).then(() => this.recalcWallet(wallet.id)).catch(() => {});
 					} catch {}
 				}
 				wallet.lastUsedAt = nowTs;

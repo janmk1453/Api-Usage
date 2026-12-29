@@ -6,7 +6,8 @@
  * - 估算：token 是本地推的，命中量无法区分（一律记 0），不能拿去算命中率。
  *
  * 因此金额与 token 总额照常累计（用户要看「花了多少」），
- * 但均值、速率、命中率与趋势预测必须把这些样本剔除，否则预测越跑越偏。
+ * 但均值、速率、命中率必须把这些样本剔除，否则越算越偏；
+ * 趋势预测保留估算记录参与输入/输出拟合，其缓存命中未知，不参与命中率测算。
  */
 
 import type { HistoryEntry } from '../types/save';
@@ -45,11 +46,13 @@ export function isReliableCacheSample(entry: AnyEntry): boolean {
   return true;
 }
 
-/** 趋势预测的序列样本是否可用（token 结构与成本模拟都要求上游真实用量） */
+/**
+ * 趋势预测的序列样本是否可用：中断记录（耗时/输出被截断）剔除；
+ * 估算记录保留参与输入/输出拟合（缓存命中未知，由 prepareEntries 标为不可用）。
+ */
 export function isReliableForecastSample(entry: AnyEntry): boolean {
   if (!entry) return false;
   if (isInterruptedEntry(entry)) return false;
-  if (isEstimatedEntry(entry)) return false;
   return true;
 }
 

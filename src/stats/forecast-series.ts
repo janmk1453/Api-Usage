@@ -9,7 +9,7 @@
  * - 成本、余额轮数、上下文轮数共用同一套逐轮投影，保证图表与数据块口径一致。
  */
 import { isTruncatedOf } from '../utils/finish';
-import { isConversationEntry, isReliableForecastSample } from '../data/sample-quality';
+import { isConversationEntry, isEstimatedEntry, isReliableCacheSample, isReliableForecastSample } from '../data/sample-quality';
 
 export type PriceTrio = { hit: number; miss: number; output: number };
 
@@ -52,6 +52,8 @@ export type PreparedEntry = {
   /** hit + miss，用于加权命中率 */
   cacheSamples: number;
   truncated: boolean;
+  /** 该轮为本地估算补记（上游未返回用量） */
+  estimated: boolean;
   /** 1-based 轮次 */
   round: number;
 };
@@ -261,8 +263,9 @@ function medianAbsoluteDeviation(values: number[]): number {
 
 /**
  * 数据准备：按时间升序、过滤空 prompt 与不可信样本、计算命中率与截断标记。
- * 中断记录（耗时/输出被截断）与估算记录（token 是本地推的、命中量不可区分）
- * 一律不进入序列：否则压缩识别、增长拟合与成本模拟都会被带偏。
+ * 中断记录（耗时/输出被截断）一律不进入序列；估算记录保留参与输入/输出拟合
+ * （上游没回 usage 时也要能预测），但其缓存命中未知：不把估算的 hit=0/miss=prompt
+ * 当真实缓存样本，命中率保持 null 且不计入命中率测算。
  * 扩展 / 脚本直连的请求同样剔除（见 isConversationEntry）：它们不属于这串上下文。
  * 无缓存字段时 hit=0、miss=prompt，仅用于堆叠图展示，不伪造命中率。
  */
@@ -272,8 +275,10 @@ export function prepareEntries(history: ForecastInputEntry[]): PreparedEntry[] {
   for (const entry of sorted) {
     if (!isReliableForecastSample(entry as any)) continue;
     if (!isConversationEntry(entry as any)) continue;
-    const rawHit = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
-    const rawMiss = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
+    const estimated = isEstimatedEntry(entry as any);
+    const cacheKnown = isReliableCacheSample(entry as any);
+    const rawHit = cacheKnown ? Math.max(0, Number(entry?.cache_hit_tokens) || 0) : 0;
+    const rawMiss = cacheKnown ? Math.max(0, Number(entry?.cache_miss_tokens) || 0) : 0;
     const cacheSamples = rawHit + rawMiss;
     const prompt = Math.max(0, Number(entry?.prompt_tokens) || cacheSamples);
     if (prompt <= 0) continue;
@@ -293,7 +298,9 @@ export function prepareEntries(history: ForecastInputEntry[]): PreparedEntry[] {
       outputCost: Number(entry?.output_cost) || 0,
       hitRate,
       cacheSamples,
-      truncated: isTruncatedOf(entry),
+      // 估算记录的 finishReason 是 'estimated'，不是模型侧截断，不能被输出估计排除
+      truncated: estimated ? false : isTruncatedOf(entry),
+      estimated,
       round: prepared.length + 1,
     });
   }
@@ -502,6 +509,7 @@ export function computeGlobalHitRate(history: ForecastInputEntry[]): number | nu
   let hit = 0;
   let samples = 0;
   for (const entry of history || []) {
+    if (!isReliableCacheSample(entry as any)) continue;
     const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
     const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
     if (h + m <= 0) continue;
@@ -517,6 +525,7 @@ export function computeModelHitRate(history: ForecastInputEntry[], model: string
   let samples = 0;
   for (const entry of history || []) {
     if ((entry?.model || '') !== model) continue;
+    if (!isReliableCacheSample(entry as any)) continue;
     const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
     const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
     if (h + m <= 0) continue;

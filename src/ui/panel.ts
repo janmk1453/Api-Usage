@@ -2425,7 +2425,7 @@ export function createPanel() {
                 <div id="aus-forecast-main-chart" class="aus-forecast-chart" style="height:300px;"></div>
               </div>
               <div class="aus-forecast-chart-grid">
-                <div class="ds-card aus-forecast-chart-card">
+                <div id="aus-forecast-hit-card" class="ds-card aus-forecast-chart-card">
                   <div class="aus-forecast-card-title">缓存命中率趋势</div>
                   <div id="aus-forecast-hit-chart" class="aus-forecast-chart" style="height:220px;"></div>
                 </div>
