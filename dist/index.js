@@ -722,7 +722,7 @@ function compareRequests(before, after) {
 var MAX_BASE_OPTIONS = 30;
 var slotStates = /* @__PURE__ */ new WeakMap();
 var bound$1 = false;
-function getDoc$14() {
+function getDoc$15() {
 	try {
 		return window.parent?.document ?? document;
 	} catch {
@@ -994,7 +994,7 @@ function buildView(doc, state, options, before, after, result) {
 	].join("");
 	return root;
 }
-async function paint$1(doc, slot, state) {
+async function paint$2(doc, slot, state) {
 	const seq = state.seq += 1;
 	slot.textContent = "";
 	slot.appendChild(noteEl(doc, "正在比对请求…", "is-loading"));
@@ -1040,7 +1040,7 @@ function renderCompareTab(doc, slot, entry, blob) {
 		seq: 0
 	};
 	slotStates.set(slot, state);
-	paint$1(doc, slot, state).catch((error) => {
+	paint$2(doc, slot, state).catch((error) => {
 		slot.textContent = "";
 		slot.appendChild(noteEl(doc, "对比失败：" + String(error?.message || error), "is-error"));
 	});
@@ -1078,11 +1078,11 @@ function onDocumentClick(e) {
 		const state = slotEl ? slotStates.get(slotEl) : null;
 		if (slotEl && state && ts && ts !== state.baseTs) {
 			state.baseTs = ts;
-			paint$1(opt.ownerDocument, slotEl, state).catch(() => {});
+			paint$2(opt.ownerDocument, slotEl, state).catch(() => {});
 		}
 		return;
 	}
-	closeAllDrops(getDoc$14());
+	closeAllDrops(getDoc$15());
 }
 /**
 * 文档级委托：对比 Tab 的内容是 innerHTML 反复重建的，逐个元素绑事件会随重建失效。
@@ -1092,7 +1092,7 @@ function bindHistoryCompare() {
 	if (bound$1) return;
 	bound$1 = true;
 	try {
-		getDoc$14().addEventListener("click", onDocumentClick);
+		getDoc$15().addEventListener("click", onDocumentClick);
 	} catch {}
 }
 function clamp01$1(value) {
@@ -2867,6 +2867,1562 @@ function renderChatSummaryTable(doc, rows) {
 	}).join("");
 }
 //#endregion
+//#region src/data/annual-report.ts
+/**
+* 年度报告数据聚合（纯函数，无 DOM / 无存储读写）。
+*
+* 设计约束：
+* - 只读现存历史记录，不新增任何采集、字段或存储；
+* - 年度按本地时间划分（timestamp ∈ [year-01-01, year+1-01-01)）；
+* - 角色名从会话名「角色 - YYYY-MM-DD@HHhMMmSSs[ms]」末尾时间戳后缀解析，
+*   自定义命名会话解析失败时不计入角色榜；同名角色合并其名下所有会话；
+* - 均值 / 速率 / 首字延迟沿用 sample-quality 的可靠样本口径；
+* - 缺数据用 null 表示（界面隐藏该项，不伪造 0）。
+*/
+var THREE_BODY_CHARS = 9e5;
+var DAY_MS = 864e5;
+var MILESTONE_TOKENS = 1e6;
+/** 会话名末尾的默认时间戳后缀（从右匹配）：`角色 - 2026-12-19@15h45m37s539ms` */
+var CHAT_TS_SUFFIX = /\s+-\s+\d{4}-\d{2}-\d{2}@\d{1,2}h\d{1,2}m\d{1,2}s(?:\d{1,3}ms)?$/;
+function num$4(value) {
+	const n = Number(value);
+	return Number.isFinite(n) ? n : 0;
+}
+function pad2$1(n) {
+	return String(n).padStart(2, "0");
+}
+function dayDiff(a, b) {
+	const [ay, am, ad] = a.split("-").map(Number);
+	const [by, bm, bd] = b.split("-").map(Number);
+	return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / DAY_MS);
+}
+function modelNameOf(entry) {
+	return String(entry?.model || "").trim() || "未知模型";
+}
+/** 去掉会话名的 .jsonl 扩展名与 (n) 重名尾缀，用于展示 */
+function cleanChatName(input) {
+	let text = String(input == null ? "" : input).trim();
+	for (let i = 0; i < 2; i++) {
+		const before = text;
+		text = text.replace(/\s*\(\d+\)\s*$/, "").trim();
+		text = text.replace(/\.jsonl$/i, "").trim();
+		if (text === before) break;
+	}
+	return text;
+}
+/**
+* 从会话名解析角色名：剥掉末尾「 - 2026-12-19@15h45m37s539ms」时间戳后缀。
+* 解析失败（自定义命名）返回 null。
+*/
+function parseRoleNameFromChatName(input) {
+	const text = cleanChatName(input);
+	if (!text) return null;
+	const match = CHAT_TS_SUFFIX.exec(text);
+	if (!match) return null;
+	return text.slice(0, match.index).trim() || null;
+}
+/** 年度报告固定为 2026 版：跨年后入口仍指向这一年的记录，不随当前年份滚动 */
+var ANNUAL_REPORT_YEAR = 2026;
+/** 年度报告的年份（固定 2026；保留参数兼容既有调用） */
+function annualReportYear(_now = Date.now()) {
+	return ANNUAL_REPORT_YEAR;
+}
+/** 是否存在指定年份的记录（概览入口横幅用，轻量扫描） */
+function hasAnnualHistory(history, year) {
+	const start = new Date(year, 0, 1).getTime();
+	const end = new Date(year + 1, 0, 1).getTime();
+	for (const entry of history || []) {
+		const ts = num$4(entry?.timestamp);
+		if (ts >= start && ts < end) return true;
+	}
+	return false;
+}
+function emptyReport(year) {
+	const monthly = Array.from({ length: 12 }, (_, i) => ({
+		month: i + 1,
+		requests: 0,
+		tokens: 0,
+		cost: 0
+	}));
+	return {
+		year,
+		hasData: false,
+		totalRequests: 0,
+		totalTokens: 0,
+		totalCost: 0,
+		activeDays: 0,
+		firstUseAt: null,
+		lastUseAt: null,
+		avgRequestsPerActiveDay: 0,
+		avgTokensPerActiveDay: 0,
+		avgCostPerActiveDay: 0,
+		milestone1M: null,
+		peakTokenDay: null,
+		peakRequestDay: null,
+		conversions: {
+			threeBodyTimes: 0,
+			milkTeaCups: 0,
+			threeBodyChars: THREE_BODY_CHARS,
+			milkTeaPriceCny: 15
+		},
+		hourly: new Array(24).fill(0),
+		peakHour: null,
+		nightRatio: 0,
+		weekendRatio: 0,
+		longestActiveStreak: 0,
+		longestStreakRange: null,
+		latestTime: null,
+		monthly,
+		roles: {
+			count: 0,
+			top: [],
+			awards: {
+				bestPartner: null,
+				mostFlipped: null,
+				longest: null,
+				newcomer: null,
+				newChatter: null
+			}
+		},
+		sessions: {
+			count: 0,
+			topByRequests: null,
+			topByCost: null,
+			topBySpan: null,
+			topShare: null,
+			topTokenDay: null
+		},
+		models: {
+			count: 0,
+			top: [],
+			topShare: 0,
+			topModel: null,
+			newFavorite: null,
+			oldLove: null,
+			switches: 0,
+			efficient: null
+		},
+		billing: {
+			totalCost: 0,
+			inputCost: 0,
+			outputCost: 0,
+			cacheHitTokens: 0,
+			cacheMissTokens: 0,
+			cacheHitRate: 0,
+			unpricedCount: 0,
+			avgCostPerRequest: 0,
+			avgCostPerActiveDay: 0,
+			mostExpensiveDay: null,
+			mostExpensiveRequest: null,
+			monthlyCost: new Array(12).fill(0)
+		},
+		health: {
+			reliablePerfCount: 0,
+			streamedCount: 0,
+			streamedKnown: 0,
+			streamedRatio: null,
+			ttft: null,
+			rate: null,
+			thinkTimeMs: 0,
+			thinkTokens: 0,
+			thinkTokenRatio: 0,
+			userStopped: 0,
+			upstreamInterrupted: 0,
+			truncated: 0,
+			estimatedCount: 0,
+			estimatedRatio: 0
+		},
+		moments: {
+			mostExpensive: null,
+			biggestContext: null,
+			longestAnswer: null,
+			fastest: null,
+			slowestFirstToken: null,
+			longestThink: null,
+			latestHour: null,
+			mostIntenseDay: null
+		},
+		origin: {
+			total: 0,
+			counts: {
+				tavern: 0,
+				extension: 0,
+				script: 0,
+				unknown: 0
+			},
+			topExtensions: [],
+			topScripts: [],
+			topEndpoints: [],
+			endpointCount: 0,
+			agent: null
+		},
+		persona: {
+			tags: [
+				"稳扎稳打",
+				"细水长流",
+				"偶尔上头"
+			],
+			scores: [
+				{
+					key: "night",
+					label: "熬夜",
+					value: 0
+				},
+				{
+					key: "loyal",
+					label: "专一",
+					value: 0
+				},
+				{
+					key: "long",
+					label: "长情",
+					value: 0
+				},
+				{
+					key: "cache",
+					label: "缓存",
+					value: 0
+				},
+				{
+					key: "broad",
+					label: "广度",
+					value: 0
+				}
+			],
+			summary: "还没有足够的年度记录，来年再聊。",
+			keyword: "待续"
+		},
+		closing: {
+			summary: "这一年还没有留下记录，新故事等你开聊。",
+			blessing: "新的一年，愿你少熬夜、多命中缓存。"
+		}
+	};
+}
+function topEntries(map, limit) {
+	return Array.from(map.entries()).map(([label, count]) => ({
+		label,
+		count
+	})).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "zh-CN")).slice(0, limit);
+}
+function buildAnnualReport(history, year) {
+	const report = emptyReport(year);
+	const start = new Date(year, 0, 1).getTime();
+	const end = new Date(year + 1, 0, 1).getTime();
+	const allEntries = (history || []).filter((entry) => entry && Number.isFinite(num$4(entry.timestamp)));
+	const yearEntries = allEntries.filter((entry) => {
+		const ts = num$4(entry.timestamp);
+		return ts >= start && ts < end;
+	});
+	if (!yearEntries.length) return report;
+	report.hasData = true;
+	const chatLatestName = /* @__PURE__ */ new Map();
+	for (const entry of allEntries) {
+		const key = String(entry.chatId || "__null__");
+		const name = String(entry.chatName || "").trim();
+		if (!name) continue;
+		const ts = num$4(entry.timestamp);
+		const prev = chatLatestName.get(key);
+		if (!prev || ts >= prev.ts) chatLatestName.set(key, {
+			ts,
+			name
+		});
+	}
+	const chatRoleMap = /* @__PURE__ */ new Map();
+	const chatDisplayName = /* @__PURE__ */ new Map();
+	for (const [key, info] of chatLatestName) {
+		chatDisplayName.set(key, cleanChatName(info.name) || key);
+		chatRoleMap.set(key, parseRoleNameFromChatName(info.name) || parseRoleNameFromChatName(key));
+	}
+	for (const entry of allEntries) {
+		const key = String(entry.chatId || "__null__");
+		if (!chatRoleMap.has(key)) chatRoleMap.set(key, parseRoleNameFromChatName(key));
+		if (!chatDisplayName.has(key)) chatDisplayName.set(key, key === "__null__" ? "未分组会话" : key);
+	}
+	const priorEntries = allEntries.filter((entry) => num$4(entry.timestamp) < start);
+	const priorRoles = /* @__PURE__ */ new Set();
+	const priorModels = /* @__PURE__ */ new Set();
+	const priorModelCounts = /* @__PURE__ */ new Map();
+	const priorChatIds = /* @__PURE__ */ new Set();
+	for (const entry of priorEntries) {
+		const key = String(entry.chatId || "__null__");
+		priorChatIds.add(key);
+		const role = chatRoleMap.get(key) || parseRoleNameFromChatName(entry.chatName) || parseRoleNameFromChatName(entry.chatId);
+		if (role) priorRoles.add(role);
+		const model = modelNameOf(entry);
+		priorModels.add(model);
+		priorModelCounts.set(model, (priorModelCounts.get(model) || 0) + 1);
+	}
+	const sorted = yearEntries.slice().sort((a, b) => num$4(a.timestamp) - num$4(b.timestamp));
+	const dayMap = /* @__PURE__ */ new Map();
+	const hourly = new Array(24).fill(0);
+	const monthly = Array.from({ length: 12 }, (_, i) => ({
+		month: i + 1,
+		requests: 0,
+		tokens: 0,
+		cost: 0
+	}));
+	const roleAggs = /* @__PURE__ */ new Map();
+	const sessionAggs = /* @__PURE__ */ new Map();
+	const modelAggs = /* @__PURE__ */ new Map();
+	let totalTokens = 0;
+	let totalCost = 0;
+	let inputCost = 0;
+	let outputCost = 0;
+	let cacheHitTokens = 0;
+	let cacheMissTokens = 0;
+	let unpricedCount = 0;
+	let nightCount = 0;
+	let weekendCount = 0;
+	let userStopped = 0;
+	let upstreamInterrupted = 0;
+	let truncated = 0;
+	let estimatedCount = 0;
+	let thinkTimeMs = 0;
+	let thinkTokens = 0;
+	let completionTotal = 0;
+	let streamedCount = 0;
+	let streamedKnown = 0;
+	let reliablePerfCount = 0;
+	let ttftSum = 0;
+	let ttftMin = Infinity;
+	let ttftMax = 0;
+	let ttftCount = 0;
+	let rateSum = 0;
+	let rateMax = 0;
+	let rateCount = 0;
+	let switches = 0;
+	let prevModel = null;
+	let runningTokens = 0;
+	let milestone1M = null;
+	let latestSeconds = -1;
+	let latestEntry = null;
+	let mostExpensiveCost = 0;
+	let mostExpensiveEntry = null;
+	let maxPrompt = 0;
+	let maxPromptEntry = null;
+	let maxCompletion = 0;
+	let maxCompletionEntry = null;
+	let maxRate = 0;
+	let maxRateEntry = null;
+	let maxTtft = 0;
+	let maxTtftEntry = null;
+	let maxThinkTime = 0;
+	let maxThinkEntry = null;
+	const originCounts = {
+		tavern: 0,
+		extension: 0,
+		script: 0,
+		unknown: 0
+	};
+	const extCounts = /* @__PURE__ */ new Map();
+	const scriptCounts = /* @__PURE__ */ new Map();
+	const endpointCounts = /* @__PURE__ */ new Map();
+	const agentRuns = /* @__PURE__ */ new Set();
+	let agentCount = 0;
+	let agentTurns = 0;
+	for (const entry of sorted) {
+		const ts = num$4(entry.timestamp);
+		const date = new Date(ts);
+		const day = localDay(ts);
+		const hour = date.getHours();
+		const dow = date.getDay();
+		const month = date.getMonth();
+		const tokens = num$4(entry.total_tokens);
+		const cost = num$4(entry.cost);
+		const completion = num$4(entry.completion_tokens);
+		const prompt = num$4(entry.cache_hit_tokens) + num$4(entry.cache_miss_tokens) || num$4(entry.prompt_tokens);
+		const model = modelNameOf(entry);
+		const chatKey = String(entry.chatId || "__null__");
+		const role = chatRoleMap.get(chatKey) || null;
+		totalTokens += tokens;
+		totalCost += cost;
+		inputCost += num$4(entry.input_cost);
+		outputCost += num$4(entry.output_cost);
+		cacheHitTokens += num$4(entry.cache_hit_tokens);
+		cacheMissTokens += num$4(entry.cache_miss_tokens);
+		completionTotal += completion;
+		if (entry.pricingSource === "unpriced") unpricedCount++;
+		hourly[hour] += 1;
+		if (hour >= 23 || hour < 5) nightCount++;
+		if (dow === 0 || dow === 6) weekendCount++;
+		monthly[month].requests += 1;
+		monthly[month].tokens += tokens;
+		monthly[month].cost += cost;
+		let dayInfo = dayMap.get(day);
+		if (!dayInfo) {
+			dayInfo = {
+				requests: 0,
+				tokens: 0,
+				cost: 0
+			};
+			dayMap.set(day, dayInfo);
+		}
+		dayInfo.requests += 1;
+		dayInfo.tokens += tokens;
+		dayInfo.cost += cost;
+		const seconds = hour * 3600 + date.getMinutes() * 60 + date.getSeconds();
+		if (seconds > latestSeconds || seconds === latestSeconds && latestEntry && ts > num$4(latestEntry.timestamp)) {
+			latestSeconds = seconds;
+			latestEntry = entry;
+		}
+		if (!milestone1M) {
+			runningTokens += tokens;
+			if (runningTokens >= MILESTONE_TOKENS) milestone1M = {
+				date: day,
+				timestamp: ts
+			};
+		}
+		if (prevModel !== null && model !== prevModel) switches++;
+		prevModel = model;
+		if (cost > mostExpensiveCost) {
+			mostExpensiveCost = cost;
+			mostExpensiveEntry = entry;
+		}
+		if (prompt > maxPrompt) {
+			maxPrompt = prompt;
+			maxPromptEntry = entry;
+		}
+		if (completion > maxCompletion) {
+			maxCompletion = completion;
+			maxCompletionEntry = entry;
+		}
+		if (num$4(entry.thinkTime) > maxThinkTime) {
+			maxThinkTime = num$4(entry.thinkTime);
+			maxThinkEntry = entry;
+		}
+		const interrupt = interruptKindOf(entry);
+		if (interrupt === "user") userStopped++;
+		else if (interrupt === "upstream") upstreamInterrupted++;
+		if (isTruncatedOf(entry)) truncated++;
+		if (isEstimatedEntry(entry)) estimatedCount++;
+		thinkTimeMs += num$4(entry.thinkTime);
+		thinkTokens += num$4(entry.thinkTokens);
+		if (entry.streamed === true || entry.streamed === false) streamedKnown++;
+		if (entry.streamed === true) streamedCount++;
+		if (isReliablePerformanceSample(entry)) {
+			reliablePerfCount++;
+			const ttft = num$4(entry.ttft);
+			if (ttft > 0) {
+				ttftSum += ttft;
+				ttftCount++;
+				if (ttft < ttftMin) ttftMin = ttft;
+				if (ttft > ttftMax) {
+					ttftMax = ttft;
+					maxTtft = ttft;
+					maxTtftEntry = entry;
+				}
+			}
+			const rate = num$4(entry.tokenRate);
+			if (rate > 0) {
+				rateSum += rate;
+				rateCount++;
+				if (rate > rateMax) {
+					rateMax = rate;
+					maxRate = rate;
+					maxRateEntry = entry;
+				}
+			}
+		}
+		if (role) {
+			let r = roleAggs.get(role);
+			if (!r) {
+				r = {
+					name: role,
+					requests: 0,
+					tokens: 0,
+					cost: 0,
+					sessions: /* @__PURE__ */ new Set(),
+					days: /* @__PURE__ */ new Set(),
+					firstAt: ts,
+					lastAt: ts,
+					firstDay: day,
+					lastDay: day,
+					newSessions: 0
+				};
+				roleAggs.set(role, r);
+			}
+			r.requests += 1;
+			r.tokens += tokens;
+			r.cost += cost;
+			r.sessions.add(chatKey);
+			r.days.add(day);
+			if (ts < r.firstAt) {
+				r.firstAt = ts;
+				r.firstDay = day;
+			}
+			if (ts > r.lastAt) {
+				r.lastAt = ts;
+				r.lastDay = day;
+			}
+		}
+		let s = sessionAggs.get(chatKey);
+		if (!s) {
+			s = {
+				chatId: chatKey,
+				chatName: "",
+				nameTs: 0,
+				roleName: role,
+				requests: 0,
+				tokens: 0,
+				cost: 0,
+				firstAt: ts,
+				lastAt: ts,
+				days: /* @__PURE__ */ new Set()
+			};
+			sessionAggs.set(chatKey, s);
+		}
+		s.requests += 1;
+		s.tokens += tokens;
+		s.cost += cost;
+		s.days.add(day);
+		if (ts < s.firstAt) s.firstAt = ts;
+		if (ts > s.lastAt) s.lastAt = ts;
+		const rawChatName = String(entry.chatName || "").trim();
+		if (rawChatName && ts >= s.nameTs) {
+			s.nameTs = ts;
+			s.chatName = rawChatName;
+		}
+		let m = modelAggs.get(model);
+		if (!m) {
+			m = {
+				model,
+				requests: 0,
+				tokens: 0,
+				cost: 0,
+				firstAt: ts,
+				lastAt: ts
+			};
+			modelAggs.set(model, m);
+		}
+		m.requests += 1;
+		m.tokens += tokens;
+		m.cost += cost;
+		if (ts < m.firstAt) m.firstAt = ts;
+		if (ts > m.lastAt) m.lastAt = ts;
+		const origin = entry.requestOrigin;
+		const kind = String(origin?.kind || "");
+		const originLabel = String(origin?.label || "").trim();
+		if (kind === "tavern") originCounts.tavern++;
+		else if (kind === "extension") {
+			originCounts.extension++;
+			const label = originLabel || "未命名扩展";
+			extCounts.set(label, (extCounts.get(label) || 0) + 1);
+		} else if (kind === "script") {
+			originCounts.script++;
+			const label = originLabel || "未命名脚本";
+			scriptCounts.set(label, (scriptCounts.get(label) || 0) + 1);
+		} else originCounts.unknown++;
+		const endpoint = String(entry.endpointLabel || "").trim();
+		if (endpoint) endpointCounts.set(endpoint, (endpointCounts.get(endpoint) || 0) + 1);
+		if (String(entry.origin || "") === "agent") {
+			agentCount++;
+			if (entry.agentRunId) agentRuns.add(String(entry.agentRunId));
+			agentTurns += num$4(entry.agentModelTurns);
+		}
+	}
+	const activeDays = dayMap.size;
+	const totalRequests = sorted.length;
+	report.totalRequests = totalRequests;
+	report.totalTokens = totalTokens;
+	report.totalCost = totalCost;
+	report.activeDays = activeDays;
+	report.firstUseAt = num$4(sorted[0].timestamp);
+	report.lastUseAt = num$4(sorted[sorted.length - 1].timestamp);
+	report.avgRequestsPerActiveDay = activeDays ? totalRequests / activeDays : 0;
+	report.avgTokensPerActiveDay = activeDays ? totalTokens / activeDays : 0;
+	report.avgCostPerActiveDay = activeDays ? totalCost / activeDays : 0;
+	report.milestone1M = milestone1M;
+	report.conversions = {
+		threeBodyTimes: totalTokens / THREE_BODY_CHARS,
+		milkTeaCups: totalCost / 15,
+		threeBodyChars: THREE_BODY_CHARS,
+		milkTeaPriceCny: 15
+	};
+	report.hourly = hourly;
+	let peakHour = null;
+	for (let h = 0; h < 24; h++) if (hourly[h] > 0 && (peakHour === null || hourly[h] > hourly[peakHour])) peakHour = h;
+	report.peakHour = peakHour;
+	report.nightRatio = totalRequests ? nightCount / totalRequests : 0;
+	report.weekendRatio = totalRequests ? weekendCount / totalRequests : 0;
+	report.monthly = monthly;
+	const dayKeys = Array.from(dayMap.keys()).sort();
+	let peakTokenDay = null;
+	let peakRequestDay = null;
+	let mostExpensiveDay = null;
+	for (const date of dayKeys) {
+		const info = dayMap.get(date);
+		if (!peakTokenDay || info.tokens > peakTokenDay.tokens) peakTokenDay = {
+			date,
+			tokens: info.tokens,
+			requests: info.requests
+		};
+		if (!peakRequestDay || info.requests > peakRequestDay.requests) peakRequestDay = {
+			date,
+			requests: info.requests,
+			tokens: info.tokens
+		};
+		if (info.cost > 0 && (!mostExpensiveDay || info.cost > mostExpensiveDay.cost)) mostExpensiveDay = {
+			date,
+			cost: info.cost
+		};
+	}
+	report.peakTokenDay = peakTokenDay;
+	report.peakRequestDay = peakRequestDay;
+	let longestStreak = 0;
+	let streakStart = null;
+	let streakEnd = null;
+	let curStart = dayKeys[0];
+	let curLen = 1;
+	for (let i = 1; i < dayKeys.length; i++) {
+		if (dayDiff(dayKeys[i - 1], dayKeys[i]) === 1) curLen++;
+		else {
+			curStart = dayKeys[i];
+			curLen = 1;
+		}
+		if (curLen > longestStreak) {
+			longestStreak = curLen;
+			streakStart = curStart;
+			streakEnd = dayKeys[i];
+		}
+	}
+	if (dayKeys.length && longestStreak === 0) {
+		longestStreak = 1;
+		streakStart = dayKeys[0];
+		streakEnd = dayKeys[0];
+	}
+	report.longestActiveStreak = longestStreak;
+	report.longestStreakRange = streakStart && streakEnd ? {
+		start: streakStart,
+		end: streakEnd
+	} : null;
+	if (latestEntry) {
+		const d = new Date(num$4(latestEntry.timestamp));
+		report.latestTime = {
+			timestamp: num$4(latestEntry.timestamp),
+			date: localDay(num$4(latestEntry.timestamp)),
+			time: `${pad2$1(d.getHours())}:${pad2$1(d.getMinutes())}`
+		};
+	}
+	const highlightOf = (entry, value) => {
+		const ts = num$4(entry.timestamp);
+		const d = new Date(ts);
+		const key = String(entry.chatId || "__null__");
+		const session = chatRoleMap.get(key) || chatDisplayName.get(key) || (key === "__null__" ? "未分组会话" : key);
+		return {
+			timestamp: ts,
+			date: localDay(ts),
+			time: `${pad2$1(d.getHours())}:${pad2$1(d.getMinutes())}`,
+			model: modelNameOf(entry),
+			session,
+			value
+		};
+	};
+	const priorChatKeySet = new Set(priorChatIds);
+	for (const s of sessionAggs.values()) if (s.roleName && !priorChatKeySet.has(s.chatId)) {
+		const r = roleAggs.get(s.roleName);
+		if (r) r.newSessions += 1;
+	}
+	const roleStats = Array.from(roleAggs.values()).map((r) => ({
+		name: r.name,
+		requests: r.requests,
+		tokens: r.tokens,
+		cost: r.cost,
+		sessions: r.sessions.size,
+		activeDays: r.days.size,
+		firstAt: r.firstAt,
+		lastAt: r.lastAt,
+		spanDays: dayDiff(r.firstDay, r.lastDay) + 1,
+		isNew: !priorRoles.has(r.name),
+		newSessions: r.newSessions
+	}));
+	roleStats.sort((a, b) => b.requests - a.requests || b.tokens - a.tokens || a.name.localeCompare(b.name, "zh-CN"));
+	const roleAward = (candidates, valueOf) => {
+		let best = null;
+		let bestValue = -1;
+		for (const r of candidates) {
+			const v = valueOf(r);
+			if (v > bestValue) {
+				bestValue = v;
+				best = r;
+			}
+		}
+		return best && bestValue > 0 ? {
+			role: best,
+			value: bestValue
+		} : null;
+	};
+	report.roles = {
+		count: roleStats.length,
+		top: roleStats.slice(0, 5),
+		awards: {
+			bestPartner: roleAward(roleStats, (r) => r.requests),
+			mostFlipped: roleAward(roleStats, (r) => r.activeDays),
+			longest: roleAward(roleStats, (r) => r.spanDays),
+			newcomer: roleAward(roleStats.filter((r) => r.isNew), (r) => r.requests),
+			newChatter: roleAward(roleStats, (r) => r.newSessions)
+		}
+	};
+	const sessionStats = Array.from(sessionAggs.values()).map((s) => {
+		const firstDay = localDay(s.firstAt);
+		const lastDay = localDay(s.lastAt);
+		return {
+			chatId: s.chatId,
+			chatName: cleanChatName(s.chatName) || chatDisplayName.get(s.chatId) || (s.chatId === "__null__" ? "未分组会话" : s.chatId),
+			roleName: s.roleName,
+			requests: s.requests,
+			tokens: s.tokens,
+			cost: s.cost,
+			firstAt: s.firstAt,
+			lastAt: s.lastAt,
+			spanDays: dayDiff(firstDay, lastDay) + 1,
+			activeDays: s.days.size,
+			share: totalRequests ? s.requests / totalRequests : 0
+		};
+	});
+	const byRequests = sessionStats.slice().sort((a, b) => b.requests - a.requests || b.tokens - a.tokens);
+	const byCost = sessionStats.filter((s) => s.cost > 0).sort((a, b) => b.cost - a.cost || b.requests - a.requests);
+	const bySpan = sessionStats.slice().sort((a, b) => b.spanDays - a.spanDays || b.requests - a.requests);
+	const topShareSession = sessionStats.slice().sort((a, b) => b.share - a.share || b.requests - a.requests)[0] || null;
+	report.sessions = {
+		count: sessionStats.length,
+		topByRequests: byRequests[0] || null,
+		topByCost: byCost[0] || null,
+		topBySpan: bySpan[0] || null,
+		topShare: topShareSession ? {
+			session: topShareSession,
+			ratio: topShareSession.share
+		} : null,
+		topTokenDay: peakTokenDay ? {
+			date: peakTokenDay.date,
+			tokens: peakTokenDay.tokens
+		} : null
+	};
+	const modelStats = Array.from(modelAggs.values()).map((m) => ({
+		model: m.model,
+		requests: m.requests,
+		tokens: m.tokens,
+		cost: m.cost,
+		requestShare: totalRequests ? m.requests / totalRequests : 0,
+		tokenShare: totalTokens ? m.tokens / totalTokens : 0,
+		avgTokensPerRequest: m.requests ? m.tokens / m.requests : 0,
+		avgCostPerRequest: m.requests ? m.cost / m.requests : 0,
+		firstAt: m.firstAt,
+		lastAt: m.lastAt,
+		isNew: !priorModels.has(m.model)
+	}));
+	modelStats.sort((a, b) => b.requests - a.requests || b.tokens - a.tokens || a.model.localeCompare(b.model, "zh-CN"));
+	const currentModelSet = new Set(modelStats.map((m) => m.model));
+	let oldLove = null;
+	for (const [model, count] of priorModelCounts) {
+		if (currentModelSet.has(model)) continue;
+		if (!oldLove || count > oldLove.requests) oldLove = {
+			model,
+			requests: count
+		};
+	}
+	const newFavorite = modelStats.filter((m) => m.isNew).sort((a, b) => b.requests - a.requests || b.tokens - a.tokens)[0] || null;
+	const efficient = modelStats.filter((m) => m.requests >= 3 && m.avgTokensPerRequest > 0).sort((a, b) => b.avgTokensPerRequest - a.avgTokensPerRequest || b.requests - a.requests)[0] || null;
+	report.models = {
+		count: modelStats.length,
+		top: modelStats.slice(0, 5),
+		topShare: modelStats.length && totalRequests ? modelStats[0].requests / totalRequests : 0,
+		topModel: modelStats[0] || null,
+		newFavorite,
+		oldLove,
+		switches,
+		efficient: efficient ? {
+			model: efficient.model,
+			avgTokensPerRequest: efficient.avgTokensPerRequest,
+			requests: efficient.requests
+		} : null
+	};
+	const cacheTotal = cacheHitTokens + cacheMissTokens;
+	report.billing = {
+		totalCost,
+		inputCost,
+		outputCost,
+		cacheHitTokens,
+		cacheMissTokens,
+		cacheHitRate: cacheTotal ? cacheHitTokens / cacheTotal : 0,
+		unpricedCount,
+		avgCostPerRequest: totalRequests ? totalCost / totalRequests : 0,
+		avgCostPerActiveDay: activeDays ? totalCost / activeDays : 0,
+		mostExpensiveDay,
+		mostExpensiveRequest: mostExpensiveEntry ? highlightOf(mostExpensiveEntry, mostExpensiveCost) : null,
+		monthlyCost: monthly.map((m) => m.cost)
+	};
+	report.health = {
+		reliablePerfCount,
+		streamedCount,
+		streamedKnown,
+		streamedRatio: streamedKnown ? streamedCount / streamedKnown : null,
+		ttft: ttftCount ? {
+			avg: ttftSum / ttftCount,
+			min: ttftMin,
+			max: ttftMax,
+			count: ttftCount
+		} : null,
+		rate: rateCount ? {
+			avg: rateSum / rateCount,
+			max: rateMax,
+			count: rateCount
+		} : null,
+		thinkTimeMs,
+		thinkTokens,
+		thinkTokenRatio: completionTotal ? thinkTokens / completionTotal : 0,
+		userStopped,
+		upstreamInterrupted,
+		truncated,
+		estimatedCount,
+		estimatedRatio: totalRequests ? estimatedCount / totalRequests : 0
+	};
+	report.moments = {
+		mostExpensive: mostExpensiveEntry ? highlightOf(mostExpensiveEntry, mostExpensiveCost) : null,
+		biggestContext: maxPromptEntry ? highlightOf(maxPromptEntry, maxPrompt) : null,
+		longestAnswer: maxCompletionEntry ? highlightOf(maxCompletionEntry, maxCompletion) : null,
+		fastest: maxRateEntry ? highlightOf(maxRateEntry, maxRate) : null,
+		slowestFirstToken: maxTtftEntry ? highlightOf(maxTtftEntry, maxTtft) : null,
+		longestThink: maxThinkEntry ? highlightOf(maxThinkEntry, maxThinkTime) : null,
+		latestHour: latestEntry ? highlightOf(latestEntry, latestSeconds) : null,
+		mostIntenseDay: peakRequestDay ? {
+			date: peakRequestDay.date,
+			requests: peakRequestDay.requests
+		} : null
+	};
+	report.origin = {
+		total: totalRequests,
+		counts: originCounts,
+		topExtensions: topEntries(extCounts, 3),
+		topScripts: topEntries(scriptCounts, 3),
+		topEndpoints: topEntries(endpointCounts, 3),
+		endpointCount: endpointCounts.size,
+		agent: agentCount > 0 ? {
+			count: agentCount,
+			runs: agentRuns.size,
+			turns: agentTurns
+		} : null
+	};
+	const nightScore = Math.min(100, Math.round(nightCount / totalRequests * 100));
+	const loyalScore = Math.min(100, Math.round((modelStats[0]?.requests || 0) / totalRequests * 100));
+	const longScore = Math.min(100, Math.round(Math.min(1, longestStreak / 30) * 100));
+	const cacheScore = cacheTotal ? Math.min(100, Math.round(cacheHitTokens / cacheTotal * 100)) : 0;
+	const broadScore = Math.min(100, Math.round(Math.min(1, (modelStats.length + roleStats.length) / 10) * 100));
+	const scores = [
+		{
+			key: "night",
+			label: "熬夜",
+			value: nightScore
+		},
+		{
+			key: "loyal",
+			label: "专一",
+			value: loyalScore
+		},
+		{
+			key: "long",
+			label: "长情",
+			value: longScore
+		},
+		{
+			key: "cache",
+			label: "缓存",
+			value: cacheScore
+		},
+		{
+			key: "broad",
+			label: "广度",
+			value: broadScore
+		}
+	];
+	const tags = [];
+	if (nightScore >= 45) tags.push("熬夜冠军");
+	else if (nightScore >= 25) tags.push("夜行生物");
+	if (loyalScore >= 60) tags.push("从一而终");
+	else if (loyalScore >= 35) tags.push("专一选手");
+	if (longScore >= 50) tags.push("长情选手");
+	if (cacheScore >= 60) tags.push("缓存大师");
+	else if (cacheScore >= 30) tags.push("省钱小能手");
+	if (broadScore >= 60) tags.push("模型收藏家");
+	else if (broadScore >= 35) tags.push("好奇心旺盛");
+	for (const tag of [
+		"稳扎稳打",
+		"细水长流",
+		"偶尔上头",
+		"松弛有度"
+	]) {
+		if (tags.length >= 3) break;
+		if (!tags.includes(tag)) tags.push(tag);
+	}
+	const finalTags = tags.slice(0, 5);
+	const topScore = scores.slice().sort((a, b) => b.value - a.value)[0];
+	const dimensionText = {
+		night: {
+			keyword: "夜行生物",
+			summary: "凌晨的灯比白天还亮，AI 陪你熬过了不少夜。"
+		},
+		loyal: {
+			keyword: "从一而终",
+			summary: "认准一个模型就一路用到底，换模型这件事你向来谨慎。"
+		},
+		long: {
+			keyword: "长情选手",
+			summary: `连续 ${longestStreak} 天不断档，陪伴这件事你从不敷衍。`
+		},
+		cache: {
+			keyword: "缓存大师",
+			summary: "缓存命中率刷得漂亮，省钱这件事你是认真的。"
+		},
+		broad: {
+			keyword: "模型收藏家",
+			summary: `${modelStats.length} 个模型、${roleStats.length} 位角色，你的好奇心从没掉线。`
+		}
+	};
+	const useDimension = topScore && topScore.value >= 25 ? topScore.key : null;
+	report.persona = {
+		tags: finalTags,
+		scores,
+		summary: useDimension ? dimensionText[useDimension].summary : "不疾不徐，按自己的节奏和 AI 聊了一年。",
+		keyword: useDimension ? dimensionText[useDimension].keyword : "稳扎稳打"
+	};
+	report.closing = {
+		summary: `${year} 年，你在 ${roleStats.length ? `${roleStats.length} 位角色、` : ""}${sessionStats.length} 个会话里留下了 ${totalRequests} 次请求，攒下 ${totalTokens} tokens，也把 ${activeDays} 天过得有声有色。`,
+		blessing: "新的一年，愿你少熬夜、多命中缓存，想聊的角色永远在线。"
+	};
+	return report;
+}
+//#endregion
+//#region src/ui/annual-report.ts
+/**
+* 2026 年度报告（独立阅读层，无导航项二级视图）。
+*
+* - 只读 repository 提供的全量轻量历史，聚合全部在 data/annual-report.ts；
+* - 12 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
+* - 不新增任何采集 / 字段 / 存储，页面本身不写入任何状态。
+*/
+var TOTAL_PAGES = 12;
+var currentPage = 0;
+var report = null;
+var loadSeq = 0;
+var goOverview = null;
+function getDoc$14() {
+	return window.parent?.document ?? document;
+}
+function fmtInt(n) {
+	const v = Number(n);
+	return Number.isFinite(v) ? Math.round(v).toLocaleString("zh-CN") : "0";
+}
+function fmtPct(ratio, digits = 1) {
+	const v = Number(ratio);
+	return Number.isFinite(v) ? `${(v * 100).toFixed(digits)}%` : "0%";
+}
+function fmtMoney(cny, digits = 4) {
+	try {
+		return formatMoney(cny || 0, digits);
+	} catch {
+		return `¥${(cny || 0).toFixed(digits)} CNY`;
+	}
+}
+function fmtTokens(value) {
+	const unit = tokenUnitOf(state$2.settings);
+	const title = tokenTitle(value, unit);
+	const text = esc$3(formatToken(value, unit));
+	return title ? `<span title="${esc$3(title)} tokens">${text}</span>` : text;
+}
+function fmtDate(dateStr) {
+	const parts = String(dateStr || "").split("-");
+	if (parts.length !== 3) return esc$3(dateStr);
+	return `${Number(parts[1])} 月 ${Number(parts[2])} 日`;
+}
+function fmtDuration(ms) {
+	const v = Number(ms) || 0;
+	if (v < 1e3) return `${Math.round(v)} 毫秒`;
+	if (v < 6e4) return `${(v / 1e3).toFixed(1)} 秒`;
+	if (v < 36e5) return `${Math.floor(v / 6e4)} 分 ${Math.round(v % 6e4 / 1e3)} 秒`;
+	return `${(v / 36e5).toFixed(1)} 小时`;
+}
+function sessionName(s) {
+	return s.roleName || s.chatName || s.chatId || "未分组会话";
+}
+function sessionFullTitle(s) {
+	return s.roleName && s.chatName && s.chatName !== s.roleName ? `${s.roleName} · ${s.chatName}` : sessionName(s);
+}
+function pageShellHTML(r, page) {
+	const inner = (PAGE_RENDERERS[page] || PAGE_RENDERERS[0])(r);
+	const dots = Array.from({ length: TOTAL_PAGES }, (_, i) => `<button type="button" class="aus-ar-dot${i === page ? " is-active" : ""}" data-annual-action="goto" data-annual-page="${i}" aria-label="第 ${i + 1} 页"${i === page ? " aria-current=\"page\"" : ""}></button>`).join("");
+	return `<div class="aus-ar">
+    <div class="aus-ar-top">
+      <button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 14)}<span>返回概览</span></button>
+      <span class="aus-ar-counter">${page + 1} / ${TOTAL_PAGES}</span>
+    </div>
+    <div class="aus-ar-page" data-ar-page="${page}">${inner}</div>
+    <div class="aus-ar-nav">
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="prev"${page === 0 ? " disabled" : ""}>上一页</button>
+      <div class="aus-ar-dots" aria-label="报告页数">${dots}</div>
+      <button type="button" class="aus-ar-btn" data-annual-action="next"${page === 11 ? " disabled" : ""}>下一页</button>
+    </div>
+  </div>`;
+}
+function renderCover(r) {
+	return `<div class="aus-ar-cover">
+    <div class="aus-ar-cover-badge">SillyTavern · API 用量统计</div>
+    <div class="aus-ar-cover-year">${r.year}</div>
+    <div class="aus-ar-cover-title">年度报告</div>
+    <div class="aus-ar-cover-keyword">你的年度关键词 · <strong>${esc$3(r.persona.keyword)}</strong></div>
+    <div class="aus-ar-cover-stats">
+      <div><b>${fmtInt(r.totalRequests)}</b><span>次请求</span></div>
+      <div><b>${fmtTokens(r.totalTokens)}</b><span>tokens</span></div>
+      <div><b>${fmtMoney(r.totalCost, 2)}</b><span>花费</span></div>
+    </div>
+    <div class="aus-ar-cover-sub">${fmtInt(r.activeDays)} 天的聊天记录，被我们翻成了一本小册子。</div>
+    <button type="button" class="aus-ar-btn aus-ar-btn-primary aus-ar-start-btn" data-annual-action="start">开始回顾 →</button>
+    <div class="aus-ar-note">数据来自你本机的用量记录，仅在本机生成，不新增任何采集。</div>
+  </div>`;
+}
+function renderOverviewPage(r) {
+	const firstUse = r.firstUseAt ? fmtDate(localDay(r.firstUseAt)) : "—";
+	const milestone = r.milestone1M ? `${fmtDate(r.milestone1M.date)}` : "还在路上";
+	const peakDay = r.peakTokenDay ? `${fmtDate(r.peakTokenDay.date)} · ${fmtTokens(r.peakTokenDay.tokens)}` : "—";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">01 · 年度总览</div>
+      <h2 class="aus-ar-title">这一年，你和 AI 聊了多少</h2>
+    </div>
+    <div class="aus-ar-grid aus-ar-grid-4">
+      <div class="aus-ar-stat"><span>请求次数</span><b>${fmtInt(r.totalRequests)}</b></div>
+      <div class="aus-ar-stat"><span>消耗 Tokens</span><b>${fmtTokens(r.totalTokens)}</b></div>
+      <div class="aus-ar-stat"><span>累计花费</span><b>${fmtMoney(r.totalCost, 2)}</b></div>
+      <div class="aus-ar-stat"><span>活跃天数</span><b>${fmtInt(r.activeDays)} 天</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">平均每个活跃日</div>
+      <div class="aus-ar-inline-stats">
+        <span><b>${r.avgRequestsPerActiveDay.toFixed(1)}</b> 次请求</span>
+        <span><b>${fmtTokens(r.avgTokensPerActiveDay)}</b> tokens</span>
+        <span><b>${fmtMoney(r.avgCostPerActiveDay, 2)}</b></span>
+      </div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">年度里程碑</div>
+      <div class="aus-ar-milestones">
+        <div><span>第一次使用</span><b>${firstUse}</b></div>
+        <div><span>年内累计 100 万 Tokens</span><b>${milestone}</b></div>
+        <div><span>最高产的一天</span><b>${peakDay}</b></div>
+      </div>
+    </div>
+    <div class="aus-ar-card aus-ar-fun">
+      <div class="aus-ar-fun-item">
+        <span>${fmtTokens(r.totalTokens)} tokens ≈</span>
+        <b>${r.conversions.threeBodyTimes.toFixed(2)} 遍《三体》</b>
+        <small>按三部曲约 90 万字、1 token ≈ 1 字粗算</small>
+      </div>
+      <div class="aus-ar-fun-item">
+        <span>${fmtMoney(r.totalCost, 2)} ≈</span>
+        <b>${r.conversions.milkTeaCups.toFixed(1)} 杯奶茶</b>
+        <small>按 ¥15/杯粗算</small>
+      </div>
+    </div>
+    <div class="aus-ar-foot-note">口径：按本地时间统计当年记录；花费随钱包显示币种换算；折算仅为趣味估算。</div>`;
+}
+function renderRhythmPage(r) {
+	const maxHour = Math.max(1, ...r.hourly);
+	const hourBars = r.hourly.map((count, h) => `<div class="aus-ar-hour${h === r.peakHour ? " is-peak" : ""}" title="${h}:00 · ${count} 次">
+      <div class="aus-ar-hour-track"><div class="aus-ar-hour-bar" style="height:${count > 0 ? Math.max(4, Math.round(count / maxHour * 100)) : 0}%"></div></div>
+      <span>${h % 6 === 0 ? h : ""}</span>
+    </div>`).join("");
+	const maxMonth = Math.max(1, ...r.monthly.map((m) => m.requests));
+	const monthBars = r.monthly.map((m) => `<div class="aus-ar-month" title="${m.month} 月 · ${m.requests} 次请求 · ${fmtTokens(m.tokens)} tokens">
+      <div class="aus-ar-month-track"><div class="aus-ar-month-bar" style="height:${m.requests > 0 ? Math.max(4, Math.round(m.requests / maxMonth * 100)) : 0}%"></div></div>
+      <span>${m.month}</span>
+    </div>`).join("");
+	const peakRequestDay = r.peakRequestDay ? `${fmtDate(r.peakRequestDay.date)} · ${fmtInt(r.peakRequestDay.requests)} 次请求` : "—";
+	const streak = r.longestActiveStreak > 0 ? `${r.longestActiveStreak} 天${r.longestStreakRange ? `（${fmtDate(r.longestStreakRange.start)} – ${fmtDate(r.longestStreakRange.end)}）` : ""}` : "—";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">02 · 时间节律</div>
+      <h2 class="aus-ar-title">你的 AI 作息表</h2>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">24 小时分布</div>
+      <div class="aus-ar-hour-chart" role="img" aria-label="24 小时请求分布柱状图">${hourBars}</div>
+      <div class="aus-ar-chart-axis"><span>0 点</span><span>6 点</span><span>12 点</span><span>18 点</span><span>23 点</span></div>
+    </div>
+    <div class="aus-ar-grid aus-ar-grid-4">
+      <div class="aus-ar-stat"><span>最活跃小时</span><b>${r.peakHour === null ? "—" : `${r.peakHour}:00`}</b></div>
+      <div class="aus-ar-stat"><span>夜间占比（23–5 点）</span><b>${fmtPct(r.nightRatio)}</b></div>
+      <div class="aus-ar-stat"><span>周末占比</span><b>${fmtPct(r.weekendRatio)}</b></div>
+      <div class="aus-ar-stat"><span>最晚一次</span><b>${r.latestTime ? r.latestTime.time : "—"}</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">12 个月请求分布</div>
+      <div class="aus-ar-month-chart" role="img" aria-label="12 个月请求分布柱状图">${monthBars}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">时间之最</div>
+      <div class="aus-ar-milestones">
+        <div><span>最活跃的一天</span><b>${peakRequestDay}</b></div>
+        <div><span>最长连续活跃</span><b>${streak}</b></div>
+        <div><span>最晚的一次</span><b>${r.latestTime ? `${fmtDate(r.latestTime.date)} ${r.latestTime.time}` : "—"}</b></div>
+      </div>
+    </div>
+    <div class="aus-ar-foot-note">口径：按本地时间的小时 / 星期 / 日期聚合；夜间指 23:00–04:59；连续活跃按自然日计算。</div>`;
+}
+function renderRolesPage(r) {
+	if (r.roles.count === 0) return `<div class="aus-ar-head">
+        <div class="aus-ar-kicker">03 · 角色卡榜</div>
+        <h2 class="aus-ar-title">年度角色卡榜</h2>
+      </div>
+      <div class="aus-ar-card aus-ar-empty-card">这一年的会话名都是自定义命名，没能解析出角色。其他统计不受影响。</div>
+      <div class="aus-ar-foot-note">口径：角色名由默认会话名「角色 - YYYY-MM-DD@HHhMMmSSs」解析；自定义命名会话不计入角色榜。</div>`;
+	const topRows = r.roles.top.map((role, i) => {
+		const share = r.totalRequests ? role.requests / r.totalRequests : 0;
+		return `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(role.name)}<em>${role.sessions} 个会话</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(share * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(role.requests)} 次<small>${fmtPct(share)}</small></div>
+    </div>`;
+	}).join("");
+	const awardCards = [];
+	const awards = r.roles.awards;
+	if (awards.bestPartner) awardCards.push({
+		title: "最佳搭档",
+		award: awards.bestPartner,
+		text: `${fmtInt(awards.bestPartner.value)} 次请求`
+	});
+	if (awards.mostFlipped) awardCards.push({
+		title: "最常翻牌",
+		award: awards.mostFlipped,
+		text: `${awards.mostFlipped.value} 天都有来`
+	});
+	if (awards.longest) awardCards.push({
+		title: "最长情",
+		award: awards.longest,
+		text: `跨度 ${awards.longest.value} 天`
+	});
+	if (awards.newcomer) awardCards.push({
+		title: "年度新朋友",
+		award: awards.newcomer,
+		text: `${fmtInt(awards.newcomer.value)} 次请求`
+	});
+	if (awards.newChatter) awardCards.push({
+		title: "最会开新档",
+		award: awards.newChatter,
+		text: `新开 ${awards.newChatter.value} 个会话`
+	});
+	const awardHTML = awardCards.map((card) => `<div class="aus-ar-award">
+      <div class="aus-ar-award-title">${card.title}</div>
+      <div class="aus-ar-award-name">${esc$3(card.award.role.name)}</div>
+      <div class="aus-ar-award-val">${card.text}</div>
+    </div>`).join("");
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">03 · 角色卡榜</div>
+      <h2 class="aus-ar-title">年度角色卡榜</h2>
+      <div class="aus-ar-subtitle">这一年你一共认识了 <b>${r.roles.count}</b> 位角色</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">最常出现的角色 Top ${r.roles.top.length}</div>
+      <div class="aus-ar-rank-list">${topRows}</div>
+    </div>
+    ${awardHTML ? `<div class="aus-ar-card"><div class="aus-ar-card-title">年度角色奖</div><div class="aus-ar-award-grid">${awardHTML}</div></div>` : ""}
+    <div class="aus-ar-foot-note">口径：角色名由默认会话名「角色 - YYYY-MM-DD@HHhMMmSSs」解析，同名角色合并其名下所有会话；自定义命名会话不计入角色榜；「新朋友」指往年没有记录的角色。</div>`;
+}
+function sessionCard(title, s, valueHTML, sub) {
+	if (!s) return "";
+	return `<div class="aus-ar-session-card">
+    <div class="aus-ar-session-title">${title}</div>
+    <div class="aus-ar-session-name" title="${esc$3(sessionFullTitle(s))}">${esc$3(sessionName(s))}</div>
+    <div class="aus-ar-session-val">${valueHTML}</div>
+    <div class="aus-ar-session-sub">${sub}</div>
+  </div>`;
+}
+function renderSessionsPage(r) {
+	const cards = [];
+	const topReq = r.sessions.topByRequests;
+	if (topReq) cards.push(sessionCard("单会话最多请求", topReq, `${fmtInt(topReq.requests)} 次`, `${fmtDate(localDay(topReq.firstAt))} – ${fmtDate(localDay(topReq.lastAt))} · 活跃 ${topReq.activeDays} 天`));
+	if (r.sessions.topByCost) cards.push(sessionCard("最贵会话", r.sessions.topByCost, fmtMoney(r.sessions.topByCost.cost, 2), `${fmtInt(r.sessions.topByCost.requests)} 次请求 · ${fmtTokens(r.sessions.topByCost.tokens)} tokens`));
+	if (r.sessions.topBySpan) cards.push(sessionCard("最长跨度会话", r.sessions.topBySpan, `${r.sessions.topBySpan.spanDays} 天`, `${fmtDate(localDay(r.sessions.topBySpan.firstAt))} – ${fmtDate(localDay(r.sessions.topBySpan.lastAt))}`));
+	if (r.sessions.topShare) cards.push(sessionCard("单会话占比最高", r.sessions.topShare.session, fmtPct(r.sessions.topShare.ratio), `${fmtInt(r.sessions.topShare.session.requests)} 次请求，占了全年的 ${fmtPct(r.sessions.topShare.ratio)}`));
+	const tokenDay = r.sessions.topTokenDay ? `<div class="aus-ar-session-card">
+        <div class="aus-ar-session-title">单日最高 Tokens</div>
+        <div class="aus-ar-session-name">${fmtDate(r.sessions.topTokenDay.date)}</div>
+        <div class="aus-ar-session-val">${fmtTokens(r.sessions.topTokenDay.tokens)}</div>
+        <div class="aus-ar-session-sub">这一天烧掉的 tokens 最多</div>
+      </div>` : "";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">04 · 会话之最</div>
+      <h2 class="aus-ar-title">年度会话之最</h2>
+      <div class="aus-ar-subtitle">这一年你在 <b>${fmtInt(r.sessions.count)}</b> 个会话里留下了足迹</div>
+    </div>
+    <div class="aus-ar-session-grid">${cards.join("")}${tokenDay}</div>
+    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话）；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
+}
+function renderModelsPage(r) {
+	const topRows = r.models.top.map((m, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(m.model)}<em>tokens 占比 ${fmtPct(m.tokenShare)}</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(m.requestShare * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(m.requests)} 次<small>${fmtPct(m.requestShare)}</small></div>
+    </div>`).join("");
+	const facts = [];
+	if (r.models.newFavorite) facts.push(`<div class="aus-ar-fact"><span>年度新欢</span><b>${esc$3(r.models.newFavorite.model)}</b><small>${fmtInt(r.models.newFavorite.requests)} 次请求，往年没用过</small></div>`);
+	if (r.models.oldLove) facts.push(`<div class="aus-ar-fact"><span>旧爱</span><b>${esc$3(r.models.oldLove.model)}</b><small>往年用过 ${fmtInt(r.models.oldLove.requests)} 次，今年没再翻牌</small></div>`);
+	facts.push(`<div class="aus-ar-fact"><span>换模型次数</span><b>${fmtInt(r.models.switches)} 次</b><small>按时间顺序相邻记录切换计一次</small></div>`);
+	if (r.models.efficient) facts.push(`<div class="aus-ar-fact"><span>效率之王</span><b>${esc$3(r.models.efficient.model)}</b><small>平均每请求 ${fmtTokens(r.models.efficient.avgTokensPerRequest)} tokens（≥3 次请求）</small></div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">05 · 本命模型</div>
+      <h2 class="aus-ar-title">年度本命模型</h2>
+      <div class="aus-ar-subtitle">一共用过 <b>${r.models.count}</b> 个模型，Top1 份额 <b>${fmtPct(r.models.topShare)}</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">最常翻牌的模型</div>
+      <div class="aus-ar-rank-list">${topRows}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">模型轶事</div>
+      <div class="aus-ar-facts">${facts.join("")}</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：模型按记录里的模型名聚合；「新欢」指往年没有记录、今年用得最多的模型；「旧爱」需要往年历史。</div>`;
+}
+function renderBillingPage(r) {
+	const b = r.billing;
+	const maxMonth = Math.max(0, ...b.monthlyCost);
+	const monthBars = b.monthlyCost.map((cost, i) => `<div class="aus-ar-receipt-month" title="${i + 1} 月 · ${fmtMoney(cost, 2)}">
+      <div class="aus-ar-receipt-month-track"><div class="aus-ar-receipt-month-bar" style="height:${cost > 0 && maxMonth > 0 ? Math.max(4, Math.round(cost / maxMonth * 100)) : 0}%"></div></div>
+      <span>${i + 1}</span>
+    </div>`).join("");
+	const mostDay = b.mostExpensiveDay ? `${fmtDate(b.mostExpensiveDay.date)} · ${fmtMoney(b.mostExpensiveDay.cost, 2)}` : "—";
+	const mostReq = b.mostExpensiveRequest ? `${fmtMoney(b.mostExpensiveRequest.value, 2)} · ${esc$3(b.mostExpensiveRequest.model)}` : "—";
+	const hasBreakdown = b.inputCost > 0 || b.outputCost > 0;
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">06 · 年度账单</div>
+      <h2 class="aus-ar-title">年度账单</h2>
+    </div>
+    <div class="aus-ar-receipt">
+      <div class="aus-ar-receipt-head">
+        <div class="aus-ar-receipt-title">${r.year} 年度账单</div>
+        <div class="aus-ar-receipt-sub">API 用量统计 · 小票</div>
+      </div>
+      <div class="aus-ar-receipt-line"><span>总花费</span><b>${fmtMoney(b.totalCost, 4)}</b></div>
+      ${hasBreakdown ? `
+        <div class="aus-ar-receipt-line"><span>输入费用</span><b>${fmtMoney(b.inputCost, 4)}</b></div>
+        <div class="aus-ar-receipt-line"><span>输出费用</span><b>${fmtMoney(b.outputCost, 4)}</b></div>
+      ` : ""}
+      <div class="aus-ar-receipt-sep"></div>
+      <div class="aus-ar-receipt-line"><span>缓存命中率</span><b>${fmtPct(b.cacheHitRate)}</b></div>
+      <div class="aus-ar-receipt-line"><span>命中 Tokens</span><b>${fmtTokens(b.cacheHitTokens)}</b></div>
+      <div class="aus-ar-receipt-line"><span>日均花费（活跃日）</span><b>${fmtMoney(b.avgCostPerActiveDay, 4)}</b></div>
+      <div class="aus-ar-receipt-line"><span>平均每请求</span><b>${fmtMoney(b.avgCostPerRequest, 4)}</b></div>
+      <div class="aus-ar-receipt-line"><span>最贵一天</span><b>${mostDay}</b></div>
+      <div class="aus-ar-receipt-line"><span>最贵一笔</span><b>${mostReq}</b></div>
+      ${b.unpricedCount > 0 ? `<div class="aus-ar-receipt-line"><span>未定价记录</span><b>${fmtInt(b.unpricedCount)} 条（按 0 计）</b></div>` : ""}
+      <div class="aus-ar-receipt-sep"></div>
+      <div class="aus-ar-receipt-monthly">${monthBars}</div>
+      <div class="aus-ar-receipt-foot">谢谢惠顾 · 明年再来</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：金额按当前显示币种换算；缓存命中率 = 命中 Tokens ÷（命中 + 未命中）；未定价记录按 0 计。</div>`;
+}
+function renderHealthPage(r) {
+	const h = r.health;
+	const items = [];
+	if (h.streamedRatio !== null) items.push(`<div class="aus-ar-fact"><span>流式响应占比</span><b>${fmtPct(h.streamedRatio)}</b><small>有流式标记的 ${fmtInt(h.streamedKnown)} 条记录</small></div>`);
+	if (h.ttft) items.push(`<div class="aus-ar-fact"><span>首字延迟（TTFT）</span><b>平均 ${(h.ttft.avg / 1e3).toFixed(2)} 秒</b><small>最快 ${(h.ttft.min / 1e3).toFixed(2)} 秒 · 最慢 ${(h.ttft.max / 1e3).toFixed(2)} 秒 · 样本 ${fmtInt(h.ttft.count)} 条</small></div>`);
+	if (h.rate) items.push(`<div class="aus-ar-fact"><span>生成速度</span><b>平均 ${h.rate.avg.toFixed(1)} tokens/秒</b><small>最快 ${h.rate.max.toFixed(1)} tokens/秒 · 样本 ${fmtInt(h.rate.count)} 条</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>思维链总时长</span><b>${fmtDuration(h.thinkTimeMs)}</b><small>思考了 ${fmtTokens(h.thinkTokens)} tokens，占全部输出的 ${fmtPct(h.thinkTokenRatio)}</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>自己终止</span><b>${fmtInt(h.userStopped)} 次</b><small>手动点了停止</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>AI 掉线</span><b>${fmtInt(h.upstreamInterrupted)} 次</b><small>上游中断 / 网络断开</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>截断</span><b>${fmtInt(h.truncated)} 次</b><small>非正常结束（不含用户手动停止）</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>本地估算</span><b>${fmtInt(h.estimatedCount)} 次 · ${fmtPct(h.estimatedRatio)}</b><small>上游没回用量时本地推算的 token</small></div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">07 · API 体检</div>
+      <h2 class="aus-ar-title">年度 API 体检报告</h2>
+      <div class="aus-ar-subtitle">可靠性能样本 <b>${fmtInt(h.reliablePerfCount)}</b> 条</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-facts">${items.join("")}</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：首字延迟 / 速度只取非中断、非估算且耗时大于 0 的可靠样本；均值忽略 0 与空值；截断不含用户手动停止；估算记录不进性能均值。</div>`;
+}
+function momentCard(title, m, valueHTML) {
+	if (!m) return "";
+	return `<div class="aus-ar-moment">
+    <div class="aus-ar-moment-title">${title}</div>
+    <div class="aus-ar-moment-val">${valueHTML}</div>
+    <div class="aus-ar-moment-meta">${fmtDate(m.date)} ${m.time} · ${esc$3(m.model)}</div>
+    <div class="aus-ar-moment-session" title="${esc$3(m.session)}">${esc$3(m.session)}</div>
+  </div>`;
+}
+function renderMomentsPage(r) {
+	const mo = r.moments;
+	const cards = [];
+	cards.push(momentCard("最贵一笔", mo.mostExpensive, mo.mostExpensive ? fmtMoney(mo.mostExpensive.value, 4) : ""));
+	cards.push(momentCard("最大上下文", mo.biggestContext, mo.biggestContext ? `${fmtTokens(mo.biggestContext.value)} tokens` : ""));
+	cards.push(momentCard("最长回答", mo.longestAnswer, mo.longestAnswer ? `${fmtTokens(mo.longestAnswer.value)} tokens` : ""));
+	cards.push(momentCard("最快生成", mo.fastest, mo.fastest ? `${mo.fastest.value.toFixed(1)} tokens/秒` : ""));
+	cards.push(momentCard("最慢等待", mo.slowestFirstToken, mo.slowestFirstToken ? `${(mo.slowestFirstToken.value / 1e3).toFixed(2)} 秒` : ""));
+	cards.push(momentCard("最久思考", mo.longestThink, mo.longestThink ? fmtDuration(mo.longestThink.value) : ""));
+	cards.push(momentCard("最晚时刻", mo.latestHour, mo.latestHour ? mo.latestHour.time : ""));
+	if (mo.mostIntenseDay) cards.push(`<div class="aus-ar-moment">
+      <div class="aus-ar-moment-title">最上头一天</div>
+      <div class="aus-ar-moment-val">${fmtInt(mo.mostIntenseDay.requests)} 次请求</div>
+      <div class="aus-ar-moment-meta">${fmtDate(mo.mostIntenseDay.date)}</div>
+    </div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">08 · 年度瞬间</div>
+      <h2 class="aus-ar-title">年度瞬间明信片</h2>
+    </div>
+    <div class="aus-ar-moment-grid">${cards.join("")}</div>
+    <div class="aus-ar-foot-note">口径：「最快生成」按可靠样本的生成速率最大值；「最慢等待」按可靠样本的首字延迟最大值；缺项自动隐藏。</div>`;
+}
+function renderOriginPage(r) {
+	const o = r.origin;
+	const sourceRows = [
+		{
+			label: "对话",
+			count: o.counts.tavern
+		},
+		{
+			label: "扩展",
+			count: o.counts.extension
+		},
+		{
+			label: "脚本",
+			count: o.counts.script
+		},
+		{
+			label: "未识别",
+			count: o.counts.unknown
+		}
+	];
+	const maxCount = Math.max(1, ...sourceRows.map((row) => row.count));
+	const sourceHTML = sourceRows.map((row) => `<div class="aus-ar-source-row">
+      <span class="aus-ar-source-label">${row.label}</span>
+      <div class="aus-ar-source-bar"><i style="width:${row.count > 0 ? Math.max(2, Math.round(row.count / maxCount * 100)) : 0}%"></i></div>
+      <span class="aus-ar-source-val">${fmtInt(row.count)} 次<small>${o.total ? fmtPct(row.count / o.total) : "0%"}</small></span>
+    </div>`).join("");
+	const listHTML = (title, rows) => rows.length ? `<div class="aus-ar-origin-block"><div class="aus-ar-card-title">${title}</div>${rows.map((row) => `<div class="aus-ar-origin-line"><span title="${esc$3(row.label)}">${esc$3(row.label)}</span><b>${fmtInt(row.count)} 次</b></div>`).join("")}</div>` : "";
+	const agentBlock = o.agent ? `<div class="aus-ar-card aus-ar-agent-egg">
+        <div class="aus-ar-card-title">Agent 模式彩蛋</div>
+        <div class="aus-ar-inline-stats">
+          <span><b>${fmtInt(o.agent.count)}</b> 条记录</span>
+          <span><b>${fmtInt(o.agent.runs)}</b> 个 Run</span>
+          <span><b>${fmtInt(o.agent.turns)}</b> 个模型回合</span>
+        </div>
+        <div class="aus-ar-foot-note">TauriTavern Agent 模式由宿主记账；这些记录不经过酒馆的常规生成事件。</div>
+      </div>` : "";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">09 · 幕后功臣</div>
+      <h2 class="aus-ar-title">幕后功臣们</h2>
+      <div class="aus-ar-subtitle">这一年你接入了 <b>${fmtInt(o.endpointCount)}</b> 个接入端点</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">请求来源分布</div>
+      <div class="aus-ar-source-list">${sourceHTML}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-origin-grid">
+        ${listHTML("最常出现的扩展", o.topExtensions)}
+        ${listHTML("最常出现的脚本", o.topScripts)}
+        ${listHTML("最常用的接入端点", o.topEndpoints)}
+      </div>
+    </div>
+    ${agentBlock}
+    <div class="aus-ar-foot-note">口径：请求来源由酒馆扩展的调用栈判定（对话 / 扩展 / 脚本），旧记录没有来源字段时归入「未识别」；扩展与脚本只在被识别到时统计。</div>`;
+}
+function radarSVG(scores) {
+	const cx = 150;
+	const cy = 118;
+	const radius = 80;
+	const angle = (i) => (-90 + i * 72) * Math.PI / 180;
+	const point = (i, r) => {
+		const a = angle(i);
+		return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+	};
+	let svg = `<svg class="aus-ar-radar" viewBox="0 0 300 244" role="img" aria-label="年度人格五维雷达图">`;
+	for (const level of [
+		.25,
+		.5,
+		.75,
+		1
+	]) {
+		const pts = scores.map((_, i) => point(i, radius * level).map((n) => n.toFixed(1)).join(",")).join(" ");
+		svg += `<polygon points="${pts}" fill="none" stroke="var(--ds-border)" stroke-width="1"/>`;
+	}
+	for (let i = 0; i < scores.length; i++) {
+		const [x, y] = point(i, radius);
+		svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ds-border)" stroke-width="1"/>`;
+	}
+	const dataPoints = scores.map((s, i) => point(i, radius * Math.max(0, Math.min(100, s.value)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
+	svg += `<polygon points="${dataPoints}" fill="var(--ds-orange)" fill-opacity="0.22" stroke="var(--ds-orange)" stroke-width="2"/>`;
+	for (let i = 0; i < scores.length; i++) {
+		const [x, y] = point(i, 102);
+		const anchor = i === 1 ? "start" : i === 4 ? "end" : "middle";
+		svg += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--ds-text-2)" font-size="12">${esc$3(scores[i].label)} ${scores[i].value}</text>`;
+	}
+	svg += "</svg>";
+	return svg;
+}
+function renderPersonaPage(r) {
+	const p = r.persona;
+	const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc$3(tag)}</span>`).join("");
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">10 · 年度人格</div>
+      <h2 class="aus-ar-title">你的年度 AI 人格</h2>
+    </div>
+    <div class="aus-ar-card aus-ar-persona">
+      <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
+      <div class="aus-ar-persona-tags">${tags}</div>
+      <div class="aus-ar-persona-summary">${esc$3(p.summary)}</div>
+    </div>
+    <div class="aus-ar-foot-note">评分规则（0–100）：熬夜 = 23–5 点请求占比；专一 = Top1 模型请求占比；长情 = 最长连续活跃天数（30 天满分）；缓存 = 缓存命中率；广度 = 模型数 + 角色数（10 个满分）。标签与年度关键词由以上分数按规则自动生成。</div>`;
+}
+function renderEndingPage(r) {
+	return `<div class="aus-ar-ending">
+    <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
+    <div class="aus-ar-ending-summary">${esc$3(r.closing.summary)}</div>
+    <div class="aus-ar-ending-bless">${esc$3(r.closing.blessing)}</div>
+    <div class="aus-ar-ending-actions">
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
+      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
+    </div>
+    <div class="aus-ar-note">报告只读取本机历史记录，不联网、不新增采集；旧版本记录可能缺少部分字段，对应项会自动隐藏。</div>
+  </div>`;
+}
+var PAGE_RENDERERS = [
+	renderCover,
+	renderOverviewPage,
+	renderRhythmPage,
+	renderRolesPage,
+	renderSessionsPage,
+	renderModelsPage,
+	renderBillingPage,
+	renderHealthPage,
+	renderMomentsPage,
+	renderOriginPage,
+	renderPersonaPage,
+	renderEndingPage
+];
+function emptyHTML(year) {
+	return `<div class="aus-ar">
+    <div class="aus-ar-top">
+      <button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 14)}<span>返回概览</span></button>
+    </div>
+    <div class="aus-ar-empty">
+      <div class="aus-ar-empty-year">${year}</div>
+      <div class="aus-ar-empty-title">这一年还没有使用记录</div>
+      <div class="aus-ar-empty-sub">等有了聊天记录，再来翻开你的年度报告。</div>
+      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
+    </div>
+  </div>`;
+}
+function paint$1(root) {
+	const r = report;
+	if (!r || !r.hasData) {
+		root.innerHTML = emptyHTML(annualReportYear());
+		return;
+	}
+	if (currentPage < 0 || currentPage >= TOTAL_PAGES) currentPage = 0;
+	root.innerHTML = pageShellHTML(r, currentPage);
+}
+function setPage(page) {
+	const next = Math.max(0, Math.min(11, Math.floor(page)));
+	if (next === currentPage) return;
+	currentPage = next;
+	const doc = getDoc$14();
+	const root = doc.getElementById("aus-annual-root");
+	if (root) paint$1(root);
+	try {
+		const main = doc.getElementById("aus-main");
+		if (main) main.scrollTop = 0;
+	} catch {}
+}
+/** 进入报告页前重置到封面（每次从入口进来都从头开始） */
+function resetAnnualReport() {
+	currentPage = 0;
+	report = null;
+}
+/** 渲染当前年度报告（切到 annual 视图或数据刷新时调用） */
+function renderAnnualReportView() {
+	const root = getDoc$14().getElementById("aus-annual-root");
+	if (!root) return;
+	const year = annualReportYear();
+	const token = ++loadSeq;
+	const peek = repository.peekAllHistoryLite();
+	if (peek) {
+		report = buildAnnualReport(peek, year);
+		paint$1(root);
+		return;
+	}
+	root.innerHTML = "<div class=\"aus-ar\"><div class=\"aus-ar-loading\">正在整理你的年度记录…</div></div>";
+	repository.getAllHistoryLite().then((all) => {
+		if (token !== loadSeq) return;
+		report = buildAnnualReport(all, year);
+		paint$1(root);
+	}).catch(() => {
+		if (token !== loadSeq) return;
+		root.innerHTML = `<div class="aus-ar">
+      <div class="aus-ar-top"><button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 14)}<span>返回概览</span></button></div>
+      <div class="aus-ar-empty"><div class="aus-ar-empty-title">年度记录读取失败</div><div class="aus-ar-empty-sub">请稍后再试。</div></div>
+    </div>`;
+	});
+}
+/** 绑定报告页内的翻页 / 返回按钮（面板创建时调用一次） */
+function initAnnualReportView(opts) {
+	goOverview = opts.go;
+	const root = getDoc$14().getElementById("aus-annual-root");
+	if (!root) return;
+	root.onclick = (event) => {
+		const btn = event.target?.closest?.("[data-annual-action]");
+		if (!btn) return;
+		const action = btn.getAttribute("data-annual-action");
+		if (action === "back") {
+			goOverview?.();
+			return;
+		}
+		if (action === "prev") {
+			setPage(currentPage - 1);
+			return;
+		}
+		if (action === "next") {
+			setPage(currentPage + 1);
+			return;
+		}
+		if (action === "start") {
+			setPage(1);
+			return;
+		}
+		if (action === "restart") {
+			setPage(0);
+			return;
+		}
+		if (action === "goto") {
+			const page = Number(btn.getAttribute("data-annual-page"));
+			if (Number.isFinite(page)) setPage(page);
+		}
+	};
+}
+/** 概览顶部入口横幅：没有当年记录时隐藏 */
+function renderAnnualBanner(history) {
+	const host = getDoc$14().getElementById("aus-annual-banner");
+	if (!host) return;
+	const year = annualReportYear();
+	if (!hasAnnualHistory(history || [], year)) {
+		host.style.display = "none";
+		host.innerHTML = "";
+		return;
+	}
+	host.style.display = "block";
+	host.innerHTML = `<button type="button" id="aus-annual-banner-btn" class="aus-ar-banner" title="查看 ${year} 年度报告">
+    <span class="aus-ar-banner-badge">${year}</span>
+    <span class="aus-ar-banner-text">
+      <span class="aus-ar-banner-title">年度报告已生成</span>
+      <span class="aus-ar-banner-sub">看看这一年，你和 AI 角色们的故事</span>
+    </span>
+    <span class="aus-ar-banner-arrow">${icon("chevron-right", 16)}</span>
+  </button>`;
+}
+//#endregion
 //#region src/ui/heatmap.ts
 function getDoc$13() {
 	return window.parent?.document ?? document;
@@ -3631,6 +5187,9 @@ function renderOverview(fullHistory) {
 	try {
 		renderChatSummaryOverview(historyForRender);
 	} catch {}
+	try {
+		renderAnnualBanner(historyForRender || state$2.history);
+	} catch {}
 	if (!historyForRender) {
 		const token = ++overviewAsyncToken;
 		repository.getAllHistoryLite().then((all) => {
@@ -3723,7 +5282,8 @@ var CHILD_PARENT = {
 	"chat-manage": "overview",
 	"model-manage": "stats",
 	tap: "history",
-	log: "settings"
+	log: "settings",
+	annual: "overview"
 };
 /** 二级视图清单（顺序即声明顺序） */
 var CHILD_VIEWS = [
@@ -3733,7 +5293,8 @@ var CHILD_VIEWS = [
 	"chat-manage",
 	"model-manage",
 	"tap",
-	"log"
+	"log",
+	"annual"
 ];
 function isSettingsChild(view) {
 	return SETTINGS_CHILD_VIEWS.includes(view);
@@ -3782,7 +5343,8 @@ var VIEW_TITLES = {
 	"chat-manage": "对话展示管理",
 	"model-manage": "模型展示管理",
 	tap: "其他请求",
-	log: "问题反馈 / 请求日志"
+	log: "问题反馈 / 请求日志",
+	annual: "年度报告"
 };
 function viewTitle(view) {
 	return VIEW_TITLES[view] || VIEW_TITLES.overview;
@@ -16865,6 +18427,7 @@ function renderAppView(doc, view) {
 	else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
 	else if (view === "tap") renderTapView();
 	else if (view === "log") renderLogView();
+	else if (view === "annual") renderAnnualReportView();
 	else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
 }
 function refreshUI() {
@@ -18923,8 +20486,9 @@ function createPanel() {
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
         <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
-          <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
+           <div data-view="overview">
+             <div id="aus-annual-banner" style="display:none;"></div>
+             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
@@ -18977,6 +20541,9 @@ function createPanel() {
            </div>
            <div data-view="log" style="display:none;">
              <div id="aus-log-body"></div>
+           </div>
+           <div data-view="annual" style="display:none;">
+             <div id="aus-annual-root"></div>
            </div>
            <div data-view="stats" style="display:none;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
@@ -19408,6 +20975,10 @@ function createPanel() {
 		if (target?.closest?.("#aus-settings-chat-manage")) openChatManage("settings");
 		if (target?.closest?.("#aus-settings-model-manage")) openModelManage("settings");
 		if (target?.closest?.("#aus-settings-request-log")) openRequestLog("settings");
+		if (target?.closest?.("#aus-annual-banner")) {
+			resetAnnualReport();
+			switchView("annual");
+		}
 	});
 	initChatManageView({ go: () => switchView(chatManageOrigin) });
 	doc.getElementById("aus-model-manage-btn")?.addEventListener("click", () => openModelManage("stats"));
@@ -19418,6 +20989,7 @@ function createPanel() {
 		go: () => switchView(returnFromChild()),
 		goTap: () => openTap("log")
 	});
+	initAnnualReportView({ go: () => switchView(returnFromChild()) });
 	const applyCollapsed = (v) => {
 		collapsed = v;
 		const sb = doc.getElementById("aus-sidebar");
