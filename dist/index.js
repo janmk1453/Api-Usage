@@ -3383,7 +3383,7 @@ function renderWordsPage(r) {
 			sub = "等你在酒馆里聊几句，再来看看年度热词。";
 		} else if (reason === "no-words") {
 			title = "你说的话里还没有可以统计的字词";
-			sub = "只去掉纯数字与符号，其余字词都会计入。";
+			sub = "只统计两个及以上字符的词，单字、纯数字与符号不计入。";
 		} else if (reason === "failed") {
 			title = "没能读取酒馆聊天记录";
 			sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
@@ -3395,7 +3395,7 @@ function renderWordsPage(r) {
       <div class="aus-ar-words-empty-title">${title}</div>
       <div class="aus-ar-words-empty-sub">${sub}</div>
       ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ""}
-      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；保留所有字词，只去掉纯数字与符号；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；只保留两个及以上字符的词，不过滤停用词；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
     </div>`;
 	}
 	const d = st.data;
@@ -3420,7 +3420,7 @@ function renderWordsPage(r) {
     </div>
     <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
     <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
-    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（保留所有字词，只去掉纯数字与符号）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（只保留两个及以上字符的词，不过滤停用词）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
 }
 function radarSVG(scores) {
 	const cx = 150;
@@ -3657,7 +3657,7 @@ function ensureAnnualWords(year) {
 		slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[WORDS_SLIDE_INDEX] || "✦"}</span>${renderWordsPage(report)}`;
 		applyPage(rootNow, { animate: false });
 	};
-	import("./tavern-words-BnrlGQU0.js").then((mod) => mod.loadAnnualWords(year)).then((outcome) => {
+	import("./tavern-words-Tk7BTEET.js").then((mod) => mod.loadAnnualWords(year)).then((outcome) => {
 		if (my !== wordsSeq) return;
 		if (outcome.ok) wordsState = {
 			status: "done",

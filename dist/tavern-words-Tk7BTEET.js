@@ -837,12 +837,13 @@ function stripNoise(text) {
 }
 /**
 * 规范化单个 token：小写并去掉首尾引号 / 连字符。
-* 不做停用词与单字过滤——「继续」「好」「的」这些真实高频词都要保留，
-* 只丢弃纯数字与不含任何文字 / 汉字的符号片段。
+* 只保留两个及以上字符的词（单字不要），不做停用词过滤——「继续」「我们」「好的」
+* 这类真实高频词都保留，只丢弃纯数字、纯符号与单字。
 */
 function acceptToken(raw) {
 	const w = String(raw || "").trim().toLowerCase().replace(/^['"-]+|['"-]+$/g, "");
 	if (!w) return null;
+	if (Array.from(w).length < 2) return null;
 	if (/^\d+(?:[.,]\d+)*$/.test(w)) return null;
 	if (!/[a-z\u3400-\u9fff]/i.test(w)) return null;
 	return w;
@@ -880,7 +881,7 @@ function segmentCjk(run, dict) {
 	return out;
 }
 /**
-* 把一段用户文本切成规范化 token 数组（保留所有字词，只丢弃纯数字与纯符号）。
+* 把一段用户文本切成规范化 token 数组（只保留两个及以上字符的词，丢弃单字、纯数字与纯符号）。
 * 中文用内置常用词表做最长匹配，英文按词切分；不依赖运行环境的 Intl.Segmenter，
 * 避免部分 WebView 把中文逐字切开导致「继续」变成「继」「续」。
 */

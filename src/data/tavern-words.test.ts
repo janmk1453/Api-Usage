@@ -66,10 +66,12 @@ describe('年度词频数据层', () => {
     expect(chatYearFromFileName('角色 - 2026-01-02')).toBeNull();
   });
 
-  it('只丢弃纯数字与符号，保留单字与常见词，英文统一小写', () => {
+  it('只保留两个及以上字符的词，丢弃单字、纯数字与符号，英文统一小写', () => {
     expect(acceptToken('Hello')).toBe('hello');
     expect(acceptToken('12345')).toBeNull();
-    expect(acceptToken('好')).toBe('好');
+    expect(acceptToken('好')).toBeNull();
+    expect(acceptToken('的')).toBeNull();
+    expect(acceptToken('a')).toBeNull();
     expect(acceptToken('我们')).toBe('我们');
     expect(acceptToken('继续')).toBe('继续');
     expect(acceptToken('AI')).toBe('ai');
@@ -77,14 +79,15 @@ describe('年度词频数据层', () => {
     expect(acceptToken('...')).toBeNull();
   });
 
-  it('中文分词保留所有字词，不过滤停用词、虚词与单字', () => {
+  it('中文分词保留两个及以上字符的词（不过滤停用词、虚词），不保留单字', () => {
     const tokens = tokenizeText('继续，继续！今天天气真好，我们一起去公园玩吧！我的书 的');
     expect(tokens).toContain('继续');
     expect(tokens).toContain('天气');
     expect(tokens).toContain('公园');
     expect(tokens).toContain('我们');
-    expect(tokens).toContain('的');
-    expect(tokens).toContain('吧');
+    expect(tokens).not.toContain('的');
+    expect(tokens).not.toContain('吧');
+    expect(tokens.every((t) => Array.from(t).length >= 2)).toBe(true);
   });
 
   it('中文按词切分，不依赖运行环境的 Intl.Segmenter（逐字切分的 WebView 也能切出「继续」）', () => {
@@ -101,6 +104,7 @@ describe('年度词频数据层', () => {
       expect(tokens).toContain('我们');
       expect(tokens).toContain('一起');
       expect(tokens).not.toContain('继');
+      expect(tokens.every((t) => Array.from(t).length >= 2)).toBe(true);
     } finally {
       intl.Segmenter = original;
     }
