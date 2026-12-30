@@ -563,21 +563,23 @@ function renderPersonaPage(r: AnnualReport): string {
 }
 
 function renderEndingPage(r: AnnualReport): string {
-  // 收尾不再堆一大段总结句：用超大年份 + 关键数字网格承担主视觉，文字只留一句祝福与必要说明
-  const stats: { value: string; label: string }[] = [];
-  if (r.roles.count > 0) stats.push({ value: fmtInt(r.roles.count), label: '位角色' });
-  if (r.sessions.count > 0) stats.push({ value: fmtInt(r.sessions.count), label: '个会话' });
-  stats.push({ value: fmtInt(r.totalRequests), label: '次请求' });
-  stats.push({ value: fmtTokens(r.totalTokens), label: 'tokens' });
-  if (r.activeDays > 0) stats.push({ value: fmtInt(r.activeDays), label: '天陪伴' });
-  const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat"><b>${s.value}</b><span>${esc(s.label)}</span></div>`).join('');
+  // 收尾不再堆一大段总结句：超大年份 + 全年 tokens 主数字 + 其余关键数字两列网格，文字只留一句祝福与必要说明
+  const stats: { key: string; value: string; label: string }[] = [];
+  if (r.roles.count > 0) stats.push({ key: 'roles', value: fmtInt(r.roles.count), label: '位角色' });
+  if (r.sessions.count > 0) stats.push({ key: 'sessions', value: fmtInt(r.sessions.count), label: '个会话' });
+  stats.push({ key: 'requests', value: fmtInt(r.totalRequests), label: '次请求' });
+  if (r.activeDays > 0) stats.push({ key: 'days', value: fmtInt(r.activeDays), label: '天陪伴' });
+  const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat" data-ending-stat="${s.key}"><b>${s.value}</b><span>${esc(s.label)}</span></div>`).join('');
   return `<div class="aus-ar-ending">
     <div class="aus-ar-ending-hero">
       <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
       <div class="aus-ar-ending-year">${r.year}</div>
       <div class="aus-ar-ending-keyword">你的年度关键词<strong>${esc(r.persona.keyword)}</strong></div>
     </div>
-    <div class="aus-ar-ending-stats">${statHTML}</div>
+    <div class="aus-ar-ending-stats">
+      <div class="aus-ar-ending-stat aus-ar-ending-tokens" data-ending-stat="tokens"><b>${fmtTokens(r.totalTokens)}</b><span>tokens 全年累计</span></div>
+      ${statHTML}
+    </div>
     <div class="aus-ar-ending-bless">${esc(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>

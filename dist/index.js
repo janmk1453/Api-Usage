@@ -4332,33 +4332,36 @@ function renderPersonaPage(r) {
 function renderEndingPage(r) {
 	const stats = [];
 	if (r.roles.count > 0) stats.push({
+		key: "roles",
 		value: fmtInt(r.roles.count),
 		label: "位角色"
 	});
 	if (r.sessions.count > 0) stats.push({
+		key: "sessions",
 		value: fmtInt(r.sessions.count),
 		label: "个会话"
 	});
 	stats.push({
+		key: "requests",
 		value: fmtInt(r.totalRequests),
 		label: "次请求"
 	});
-	stats.push({
-		value: fmtTokens(r.totalTokens),
-		label: "tokens"
-	});
 	if (r.activeDays > 0) stats.push({
+		key: "days",
 		value: fmtInt(r.activeDays),
 		label: "天陪伴"
 	});
-	const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat"><b>${s.value}</b><span>${esc$3(s.label)}</span></div>`).join("");
+	const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat" data-ending-stat="${s.key}"><b>${s.value}</b><span>${esc$3(s.label)}</span></div>`).join("");
 	return `<div class="aus-ar-ending">
     <div class="aus-ar-ending-hero">
       <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
       <div class="aus-ar-ending-year">${r.year}</div>
       <div class="aus-ar-ending-keyword">你的年度关键词<strong>${esc$3(r.persona.keyword)}</strong></div>
     </div>
-    <div class="aus-ar-ending-stats">${statHTML}</div>
+    <div class="aus-ar-ending-stats">
+      <div class="aus-ar-ending-stat aus-ar-ending-tokens" data-ending-stat="tokens"><b>${fmtTokens(r.totalTokens)}</b><span>tokens 全年累计</span></div>
+      ${statHTML}
+    </div>
     <div class="aus-ar-ending-bless">${esc$3(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
