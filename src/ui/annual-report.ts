@@ -11,7 +11,7 @@ import { state } from '../store/index';
 import { esc, localDay } from '../utils/date';
 import { formatMoney } from '../services/currency';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
-import { loadAnnualWords, type AnnualWordsData } from '../data/tavern-words';
+import { loadAnnualWords, type AnnualWordsData, type AnnualWordsOutcome } from '../data/tavern-words';
 import { icon } from './icons';
 import {
   annualReportYear,
@@ -29,7 +29,14 @@ const PAGE_GLYPHS = ['🎭', '📊', '🕰️', '🎭', '💬', '🧠', '🧾', 
 const WORDS_SLIDE_INDEX = 10;
 
 type WordsStatus = 'idle' | 'loading' | 'done' | 'empty' | 'error';
-let wordsState: { status: WordsStatus; year: number; data: AnnualWordsData | null } = { status: 'idle', year: 0, data: null };
+type WordsFail = Extract<AnnualWordsOutcome, { ok: false }>;
+let wordsState: {
+  status: WordsStatus;
+  year: number;
+  data: AnnualWordsData | null;
+  reason?: WordsFail['reason'];
+  diag?: WordsFail['diag'];
+} = { status: 'idle', year: 0, data: null };
 let wordsSeq = 0;
 
 let currentPage = 0;
@@ -545,12 +552,30 @@ function renderWordsPage(r: AnnualReport): string {
     </div>`;
   }
   if (st.status === 'empty' || st.status === 'error' || !st.data || !st.data.top.length) {
-    const isError = st.status === 'error';
+    const reason = st.status === 'error' ? (st.reason || 'failed') : (st.reason || 'no-messages');
+    let title = '今年还没在酒馆里找到你说过的话';
+    let sub = '等你在酒馆里多聊几句，再来看看年度热词。';
+    if (reason === 'no-tavern') {
+      title = '没找到本机酒馆的聊天记录';
+      sub = '当前页面似乎不在酒馆里运行，或酒馆版本不支持读取本地聊天接口。';
+    } else if (reason === 'no-chats') {
+      title = '今年还没有在酒馆里开过对话';
+      sub = '等你在酒馆里聊几句，再来看看年度热词。';
+    } else if (reason === 'no-words') {
+      title = '你说的话里还没有可以统计的字词';
+      sub = '只去掉纯数字与符号，其余字词都会计入。';
+    } else if (reason === 'failed') {
+      title = '没能读取酒馆聊天记录';
+      sub = '可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。';
+    }
+    const diag = st.diag;
+    const diagText = diag ? `找到 ${fmtInt(diag.characters)} 个角色 / ${fmtInt(diag.chats)} 个会话 / ${fmtInt(diag.messages)} 条你发的消息` : '';
     return `${head}<div class="aus-ar-words-empty">
       <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
-      <div class="aus-ar-words-empty-title">${isError ? '没能读取酒馆聊天记录' : '今年还没在酒馆里找到你说过的话'}</div>
-      <div class="aus-ar-words-empty-sub">${isError ? '可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。' : '等你在酒馆里多聊几句，再来看看年度热词。'}</div>
-      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+      <div class="aus-ar-words-empty-title">${title}</div>
+      <div class="aus-ar-words-empty-sub">${sub}</div>
+      ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ''}
+      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；保留所有字词，只去掉纯数字与符号；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
     </div>`;
   }
   const d = st.data;
@@ -575,7 +600,7 @@ function renderWordsPage(r: AnnualReport): string {
     </div>
     <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
     <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
-    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词并过滤虚词、数字与单字后共 ${fmtInt(d.totalWords)} 个词；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（保留所有字词，只去掉纯数字与符号）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
 }
 
 function radarSVG(scores: { label: string; value: number }[]): string {
@@ -797,7 +822,10 @@ function ensureAnnualWords(year: number): void {
   loadAnnualWords(year).then((outcome) => {
     if (my !== wordsSeq) return;
     if (outcome.ok) wordsState = { status: 'done', year, data: outcome.data };
-    else wordsState = { status: outcome.reason === 'no-messages' ? 'empty' : 'error', year, data: null };
+    else {
+      const empty = outcome.reason === 'no-chats' || outcome.reason === 'no-messages' || outcome.reason === 'no-words';
+      wordsState = { status: empty ? 'empty' : 'error', year, data: null, reason: outcome.reason, diag: outcome.diag };
+    }
     refresh();
   }).catch(() => {
     if (my !== wordsSeq) return;

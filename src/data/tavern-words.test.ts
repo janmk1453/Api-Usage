@@ -66,24 +66,25 @@ describe('年度词频数据层', () => {
     expect(chatYearFromFileName('角色 - 2026-01-02')).toBeNull();
   });
 
-  it('过滤数字、单字、停用词，英文统一小写', () => {
+  it('只丢弃纯数字与符号，保留单字与常见词，英文统一小写', () => {
     expect(acceptToken('Hello')).toBe('hello');
     expect(acceptToken('12345')).toBeNull();
-    expect(acceptToken('好')).toBeNull();
-    expect(acceptToken('我们')).toBeNull();
+    expect(acceptToken('好')).toBe('好');
+    expect(acceptToken('我们')).toBe('我们');
+    expect(acceptToken('继续')).toBe('继续');
     expect(acceptToken('AI')).toBe('ai');
-    expect(acceptToken("don't")).toBeNull();
+    expect(acceptToken("don't")).toBe("don't");
     expect(acceptToken('...')).toBeNull();
   });
 
-  it('中文分词保留内容词、过滤虚词与单字', () => {
-    const tokens = tokenizeText('今天天气真好，我们一起去公园玩吧！');
+  it('中文分词保留所有字词，不过滤停用词、虚词与单字', () => {
+    const tokens = tokenizeText('继续，继续！今天天气真好，我们一起去公园玩吧！我的书 的');
+    expect(tokens).toContain('继续');
     expect(tokens).toContain('天气');
     expect(tokens).toContain('公园');
-    expect(tokens).not.toContain('我们');
-    expect(tokens).not.toContain('一起');
-    expect(tokens).not.toContain('今天');
-    expect(tokens.every((t) => t.length >= 2)).toBe(true);
+    expect(tokens).toContain('我们');
+    expect(tokens).toContain('的');
+    expect(tokens).toContain('吧');
   });
 
   it('去掉代码块、链接、HTML 与 markdown 符号后再分词', () => {
@@ -96,15 +97,15 @@ describe('年度词频数据层', () => {
 
   it('词频统计按次数倒序并截断 Top N', () => {
     const { totalWords, top } = countWordFrequency(['Hello world, hello there!', 'hello world']);
-    expect(totalWords).toBe(5);
+    expect(totalWords).toBe(6);
     expect(top[0]).toEqual({ word: 'hello', count: 3 });
     expect(top[1]).toEqual({ word: 'world', count: 2 });
     expect(top.length).toBeLessThanOrEqual(WORD_TOP_N);
 
-    const small = countWordFrequency(['公园里的天气真好', '公园里的故事'], 1);
+    const small = countWordFrequency(['继续继续继续', '继续'], 1);
     expect(small.top).toHaveLength(1);
-    expect(small.top[0].word).toBe('公园');
-    expect(small.top[0].count).toBe(2);
+    expect(small.top[0].word).toBe('继续');
+    expect(small.top[0].count).toBe(4);
     expect(small.totalWords).toBeGreaterThan(0);
   });
 });

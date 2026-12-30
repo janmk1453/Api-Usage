@@ -3816,6 +3816,8 @@ var MAX_MESSAGE_CHARS = 4e3;
 var MAX_MESSAGES = 2e5;
 /** 并发读取会话数 */
 var CONCURRENCY = 4;
+/** 本次加载中接口失败次数：用来区分「酒馆里没有数据」与「接口读不到」 */
+var ioFailures = 0;
 var MONTHS = {
 	jan: 1,
 	feb: 2,
@@ -3830,272 +3832,19 @@ var MONTHS = {
 	nov: 11,
 	dec: 12
 };
-/** 中文 / 英文高频虚词：只过滤没有信息量的词，保留「喜欢 / 世界 / 故事」这类内容词 */
-var STOPWORDS = /* @__PURE__ */ new Set([
-	"我们",
-	"你们",
-	"他们",
-	"她们",
-	"它们",
-	"自己",
-	"大家",
-	"别人",
-	"这个",
-	"那个",
-	"这些",
-	"那些",
-	"这里",
-	"那里",
-	"这样",
-	"那样",
-	"这么",
-	"那么",
-	"什么",
-	"怎么",
-	"怎样",
-	"为什么",
-	"哪里",
-	"哪个",
-	"哪位",
-	"谁",
-	"一个",
-	"一些",
-	"一点",
-	"一下",
-	"一起",
-	"一样",
-	"一直",
-	"一般",
-	"一边",
-	"一面",
-	"一切",
-	"已经",
-	"正在",
-	"还是",
-	"就是",
-	"只是",
-	"但是",
-	"可是",
-	"不过",
-	"然后",
-	"因为",
-	"所以",
-	"如果",
-	"虽然",
-	"而且",
-	"并且",
-	"或者",
-	"以及",
-	"关于",
-	"对于",
-	"由于",
-	"为了",
-	"通过",
-	"根据",
-	"按照",
-	"作为",
-	"成为",
-	"觉得",
-	"认为",
-	"知道",
-	"感觉",
-	"看到",
-	"听到",
-	"想到",
-	"告诉",
-	"起来",
-	"出来",
-	"过来",
-	"下去",
-	"上去",
-	"进来",
-	"回来",
-	"开始",
-	"继续",
-	"需要",
-	"应该",
-	"可能",
-	"可以",
-	"能够",
-	"不能",
-	"不会",
-	"没有",
-	"不是",
-	"不要",
-	"不用",
-	"没事",
-	"有点",
-	"有些",
-	"真的",
-	"好像",
-	"似乎",
-	"其实",
-	"当然",
-	"确实",
-	"现在",
-	"时候",
-	"今天",
-	"明天",
-	"昨天",
-	"刚才",
-	"以后",
-	"以前",
-	"之前",
-	"之后",
-	"后来",
-	"最近",
-	"好的",
-	"好吧",
-	"嗯嗯",
-	"哦哦",
-	"哈哈",
-	"哈哈哈",
-	"哈哈哈哈",
-	"呵呵",
-	"嘿嘿",
-	"嘻嘻",
-	"呜呜",
-	"啊啊",
-	"呃呃",
-	"额额",
-	"那个",
-	"这个",
-	"是的",
-	"对的",
-	"行吧",
-	"算了",
-	"一下",
-	"一直",
-	"一点",
-	"一样",
-	"一起",
-	"一边",
-	"一面",
-	"一会",
-	"一会儿",
-	"the",
-	"and",
-	"you",
-	"to",
-	"of",
-	"in",
-	"is",
-	"it",
-	"that",
-	"for",
-	"on",
-	"with",
-	"as",
-	"are",
-	"be",
-	"this",
-	"was",
-	"at",
-	"by",
-	"from",
-	"or",
-	"an",
-	"but",
-	"not",
-	"have",
-	"has",
-	"had",
-	"do",
-	"does",
-	"did",
-	"will",
-	"would",
-	"can",
-	"could",
-	"should",
-	"just",
-	"so",
-	"if",
-	"then",
-	"than",
-	"too",
-	"very",
-	"me",
-	"my",
-	"we",
-	"our",
-	"your",
-	"he",
-	"she",
-	"they",
-	"them",
-	"his",
-	"her",
-	"its",
-	"their",
-	"what",
-	"which",
-	"who",
-	"when",
-	"where",
-	"how",
-	"why",
-	"all",
-	"any",
-	"some",
-	"no",
-	"yes",
-	"one",
-	"two",
-	"about",
-	"into",
-	"over",
-	"after",
-	"before",
-	"again",
-	"more",
-	"most",
-	"other",
-	"such",
-	"only",
-	"own",
-	"same",
-	"up",
-	"down",
-	"out",
-	"off",
-	"am",
-	"pm",
-	"ok",
-	"okay",
-	"well",
-	"now",
-	"here",
-	"there",
-	"don't",
-	"can't",
-	"won't",
-	"i'm",
-	"it's",
-	"that's",
-	"you're",
-	"we're",
-	"they're",
-	"isn't",
-	"aren't",
-	"didn't",
-	"doesn't",
-	"i'll",
-	"you'll",
-	"we'll",
-	"i've",
-	"you've"
-]);
 function stripNoise(text) {
 	return String(text || "").replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ").replace(/https?:\/\/\S+/gi, " ").replace(/<[^>]{0,200}>/g, " ").replace(/[*_~>#|\[\]()]+/g, " ");
 }
-/** 过滤单个 token：小写、去数字 / 单字 / 停用词 */
+/**
+* 规范化单个 token：小写并去掉首尾引号 / 连字符。
+* 不做停用词与单字过滤——「继续」「好」「的」这些真实高频词都要保留，
+* 只丢弃纯数字与不含任何文字 / 汉字的符号片段。
+*/
 function acceptToken(raw) {
 	const w = String(raw || "").trim().toLowerCase().replace(/^['"-]+|['"-]+$/g, "");
-	if (!w || w.length < 2) return null;
+	if (!w) return null;
 	if (/^\d+(?:[.,]\d+)*$/.test(w)) return null;
 	if (!/[a-z\u3400-\u9fff]/i.test(w)) return null;
-	if (STOPWORDS.has(w)) return null;
 	return w;
 }
 var segmenter = null;
@@ -4105,7 +3854,7 @@ try {
 } catch {
 	segmenter = null;
 }
-/** 无 Intl.Segmenter 时的降级：英文按词、中文按相邻二字切分 */
+/** 无 Intl.Segmenter 时的降级：英文按词、中文按相邻二字切分（同样不做停用词过滤） */
 function fallbackTokens(cleaned) {
 	const out = [];
 	const re = /[A-Za-z][A-Za-z'-]+|[\u3400-\u9fff]+/g;
@@ -4122,7 +3871,7 @@ function fallbackTokens(cleaned) {
 	}
 	return out;
 }
-/** 把一段用户文本切成规范化 token 数组（已过滤停用词 / 数字 / 单字） */
+/** 把一段用户文本切成规范化 token 数组（保留所有字词，只丢弃纯数字与纯符号） */
 function tokenizeText(text) {
 	const cleaned = stripNoise(text);
 	if (!cleaned.trim()) return [];
@@ -4202,13 +3951,47 @@ function selectYearMessages(messages, year, fallbackYear = null) {
 	for (const m of messages) if (m.year !== null ? m.year === year : fallbackYear === year) out.push(m.text);
 	return out;
 }
-function getStContext() {
+/**
+* 扩展可能跑在 iframe 里（宿主页面才是酒馆本体），按父窗 → 顶层 → 当前窗口的顺序
+* 找宿主窗口；跨域访问会抛错，逐个忽略。
+*/
+function hostWindows() {
+	const out = [];
+	const add = (w) => {
+		try {
+			if (w && out.indexOf(w) === -1) out.push(w);
+		} catch {}
+	};
 	try {
-		const st = globalThis.SillyTavern;
-		return typeof st?.getContext === "function" ? st.getContext() : null;
-	} catch {
-		return null;
-	}
+		add(window.parent);
+	} catch {}
+	try {
+		add(window.top);
+	} catch {}
+	try {
+		add(window);
+	} catch {}
+	try {
+		add(globalThis);
+	} catch {}
+	return out;
+}
+function getStContext() {
+	for (const w of hostWindows()) try {
+		const st = w.SillyTavern;
+		if (typeof st?.getContext === "function") {
+			const ctx = st.getContext();
+			if (ctx) return ctx;
+		}
+	} catch {}
+	return null;
+}
+/** 优先用宿主窗口的 fetch（相对 /api/... 会解析到酒馆源），拿不到才回退当前窗口 */
+function hostFetch() {
+	for (const w of hostWindows()) try {
+		if (typeof w.fetch === "function") return w.fetch.bind(w);
+	} catch {}
+	return fetch.bind(globalThis);
 }
 function requestHeaders() {
 	const ctx = getStContext();
@@ -4225,7 +4008,7 @@ function requestHeaders() {
 	return out;
 }
 async function postApi(path, body) {
-	const res = await fetch(path, {
+	const res = await hostFetch()(path, {
 		method: "POST",
 		headers: requestHeaders(),
 		body: JSON.stringify(body ?? {}),
@@ -4238,14 +4021,21 @@ async function listCharacterAvatars() {
 	const ctx = getStContext();
 	const out = [];
 	const push = (c) => {
-		const avatar = typeof c?.avatar === "string" ? c.avatar.trim() : "";
+		const raw = [
+			c?.avatar,
+			c?.avatar_url,
+			c?.avatarUrl
+		].find((v) => typeof v === "string" && v.trim());
+		const avatar = typeof raw === "string" ? raw.trim() : "";
 		if (avatar) out.push(avatar);
 	};
 	if (Array.isArray(ctx?.characters)) ctx.characters.forEach(push);
 	if (!out.length) try {
 		const all = await postApi("/api/characters/all", {});
 		if (Array.isArray(all)) all.forEach(push);
-	} catch {}
+	} catch {
+		ioFailures++;
+	}
 	return Array.from(new Set(out));
 }
 async function listCharacterChats(avatar) {
@@ -4256,6 +4046,7 @@ async function listCharacterChats(avatar) {
 			simple: true
 		});
 	} catch {
+		ioFailures++;
 		return [];
 	}
 	if (!Array.isArray(data)) return [];
@@ -4294,7 +4085,9 @@ async function listGroupChats() {
 	pushGroups(ctx?.groups);
 	if (!out.length) try {
 		pushGroups(await postApi("/api/groups/all", {}));
-	} catch {}
+	} catch {
+		ioFailures++;
+	}
 	return out;
 }
 async function readChatMessages(ref) {
@@ -4309,6 +4102,7 @@ async function readChatMessages(ref) {
 * 永不抛异常：无角色 / 无聊天 / 无用户消息都返回 ok:false。
 */
 async function loadAnnualWords(year = annualReportYear()) {
+	ioFailures = 0;
 	try {
 		const avatars = await listCharacterAvatars();
 		const groups = await listGroupChats();
@@ -4333,9 +4127,23 @@ async function loadAnnualWords(year = annualReportYear()) {
 			if (refs.length >= MAX_CHATS) break;
 			addRef(ref);
 		}
+		if (!avatars.length && !groups.length) return {
+			ok: false,
+			reason: ioFailures > 0 ? "failed" : "no-tavern",
+			diag: {
+				characters: 0,
+				chats: 0,
+				messages: 0
+			}
+		};
 		if (!refs.length) return {
 			ok: false,
-			reason: "no-messages"
+			reason: ioFailures > 0 ? "failed" : "no-chats",
+			diag: {
+				characters: avatars.length,
+				chats: 0,
+				messages: 0
+			}
 		};
 		const counts = /* @__PURE__ */ new Map();
 		let totalWords = 0;
@@ -4361,13 +4169,26 @@ async function loadAnnualWords(year = annualReportYear()) {
 							totalWords++;
 						}
 					}
-				} catch {}
+				} catch {
+					ioFailures++;
+				}
 			}
 		};
 		await Promise.all(Array.from({ length: Math.min(CONCURRENCY, refs.length) }, () => worker()));
-		if (totalWords === 0 || messages === 0) return {
+		const diag = {
+			characters: avatars.length,
+			chats: scanned,
+			messages
+		};
+		if (messages === 0) return {
 			ok: false,
-			reason: "no-messages"
+			reason: "no-messages",
+			diag
+		};
+		if (totalWords === 0) return {
+			ok: false,
+			reason: "no-words",
+			diag
 		};
 		const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")).slice(0, 24).map(([word, count]) => ({
 			word,
@@ -4895,12 +4716,30 @@ function renderWordsPage(r) {
       <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
     </div>`;
 	if (st.status === "empty" || st.status === "error" || !st.data || !st.data.top.length) {
-		const isError = st.status === "error";
+		const reason = st.status === "error" ? st.reason || "failed" : st.reason || "no-messages";
+		let title = "今年还没在酒馆里找到你说过的话";
+		let sub = "等你在酒馆里多聊几句，再来看看年度热词。";
+		if (reason === "no-tavern") {
+			title = "没找到本机酒馆的聊天记录";
+			sub = "当前页面似乎不在酒馆里运行，或酒馆版本不支持读取本地聊天接口。";
+		} else if (reason === "no-chats") {
+			title = "今年还没有在酒馆里开过对话";
+			sub = "等你在酒馆里聊几句，再来看看年度热词。";
+		} else if (reason === "no-words") {
+			title = "你说的话里还没有可以统计的字词";
+			sub = "只去掉纯数字与符号，其余字词都会计入。";
+		} else if (reason === "failed") {
+			title = "没能读取酒馆聊天记录";
+			sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
+		}
+		const diag = st.diag;
+		const diagText = diag ? `找到 ${fmtInt(diag.characters)} 个角色 / ${fmtInt(diag.chats)} 个会话 / ${fmtInt(diag.messages)} 条你发的消息` : "";
 		return `${head}<div class="aus-ar-words-empty">
       <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
-      <div class="aus-ar-words-empty-title">${isError ? "没能读取酒馆聊天记录" : "今年还没在酒馆里找到你说过的话"}</div>
-      <div class="aus-ar-words-empty-sub">${isError ? "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。" : "等你在酒馆里多聊几句，再来看看年度热词。"}</div>
-      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+      <div class="aus-ar-words-empty-title">${title}</div>
+      <div class="aus-ar-words-empty-sub">${sub}</div>
+      ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ""}
+      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；保留所有字词，只去掉纯数字与符号；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
     </div>`;
 	}
 	const d = st.data;
@@ -4925,7 +4764,7 @@ function renderWordsPage(r) {
     </div>
     <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
     <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
-    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词并过滤虚词、数字与单字后共 ${fmtInt(d.totalWords)} 个词；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（保留所有字词，只去掉纯数字与符号）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
 }
 function radarSVG(scores) {
 	const cx = 150;
@@ -5170,9 +5009,11 @@ function ensureAnnualWords(year) {
 			data: outcome.data
 		};
 		else wordsState = {
-			status: outcome.reason === "no-messages" ? "empty" : "error",
+			status: outcome.reason === "no-chats" || outcome.reason === "no-messages" || outcome.reason === "no-words" ? "empty" : "error",
 			year,
-			data: null
+			data: null,
+			reason: outcome.reason,
+			diag: outcome.diag
 		};
 		refresh();
 	}).catch(() => {

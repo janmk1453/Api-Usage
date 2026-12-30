@@ -1,6 +1,6 @@
 /**
  * 年度词频：读取本机酒馆（SillyTavern / TauriTavern）聊天记录里「用户发送的消息」，
- * 在内存中分词、过滤停用词并统计词频，供年度报告「年度热词」页展示。
+ * 在内存中分词并统计词频（保留所有字词，只去掉纯数字与符号），供年度报告「年度热词」页展示。
  *
  * 约束：
  * - 只读本机已有聊天记录，不新增采集、不落盘、不上传；
@@ -27,7 +27,11 @@ export interface AnnualWordsData {
 
 export type AnnualWordsOutcome =
   | { ok: true; data: AnnualWordsData }
-  | { ok: false; reason: 'no-messages' | 'failed' };
+  | {
+      ok: false;
+      reason: 'no-tavern' | 'no-chats' | 'no-messages' | 'no-words' | 'failed';
+      diag?: { characters: number; chats: number; messages: number };
+    };
 
 /** 词云 / 榜单取前 N 个词 */
 export const WORD_TOP_N = 24;
@@ -39,41 +43,13 @@ const MAX_MESSAGE_CHARS = 4000;
 const MAX_MESSAGES = 200_000;
 /** 并发读取会话数 */
 const CONCURRENCY = 4;
+/** 本次加载中接口失败次数：用来区分「酒馆里没有数据」与「接口读不到」 */
+let ioFailures = 0;
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
   jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
-
-/** 中文 / 英文高频虚词：只过滤没有信息量的词，保留「喜欢 / 世界 / 故事」这类内容词 */
-const STOPWORDS = new Set<string>([
-  // 中文代词 / 连词 / 副词 / 助词
-  '我们', '你们', '他们', '她们', '它们', '自己', '大家', '别人',
-  '这个', '那个', '这些', '那些', '这里', '那里', '这样', '那样', '这么', '那么',
-  '什么', '怎么', '怎样', '为什么', '哪里', '哪个', '哪位', '谁',
-  '一个', '一些', '一点', '一下', '一起', '一样', '一直', '一般', '一边', '一面', '一切',
-  '已经', '正在', '还是', '就是', '只是', '但是', '可是', '不过', '然后', '因为', '所以',
-  '如果', '虽然', '而且', '并且', '或者', '以及', '关于', '对于', '由于', '为了', '通过',
-  '根据', '按照', '作为', '成为', '觉得', '认为', '知道', '感觉', '看到', '听到', '想到',
-  '告诉', '起来', '出来', '过来', '下去', '上去', '进来', '回来', '开始', '继续', '需要',
-  '应该', '可能', '可以', '能够', '不能', '不会', '没有', '不是', '不要', '不用', '没事',
-  '有点', '有些', '真的', '好像', '似乎', '其实', '当然', '确实', '现在', '时候',
-  '今天', '明天', '昨天', '刚才', '以后', '以前', '之前', '之后', '后来', '最近',
-  '好的', '好吧', '嗯嗯', '哦哦', '哈哈', '哈哈哈', '哈哈哈哈', '呵呵', '嘿嘿', '嘻嘻',
-  '呜呜', '啊啊', '呃呃', '额额', '那个', '这个', '是的', '对的', '行吧', '算了',
-  '一下', '一直', '一点', '一样', '一起', '一边', '一面', '一会', '一会儿',
-  // 英文常见停用词
-  'the', 'and', 'you', 'to', 'of', 'in', 'is', 'it', 'that', 'for', 'on', 'with', 'as',
-  'are', 'be', 'this', 'was', 'at', 'by', 'from', 'or', 'an', 'but', 'not', 'have', 'has',
-  'had', 'do', 'does', 'did', 'will', 'would', 'can', 'could', 'should', 'just', 'so',
-  'if', 'then', 'than', 'too', 'very', 'me', 'my', 'we', 'our', 'your', 'he', 'she',
-  'they', 'them', 'his', 'her', 'its', 'their', 'what', 'which', 'who', 'when', 'where',
-  'how', 'why', 'all', 'any', 'some', 'no', 'yes', 'one', 'two', 'about', 'into', 'over',
-  'after', 'before', 'again', 'more', 'most', 'other', 'such', 'only', 'own', 'same',
-  'up', 'down', 'out', 'off', 'am', 'pm', 'ok', 'okay', 'well', 'now', 'here', 'there',
-  "don't", "can't", "won't", "i'm", "it's", "that's", "you're", "we're", "they're",
-  "isn't", "aren't", "didn't", "doesn't", "i'll", "you'll", "we'll", "i've", "you've",
-]);
 
 /* ---------------------------------- 分词 ---------------------------------- */
 
@@ -86,13 +62,16 @@ function stripNoise(text: string): string {
     .replace(/[*_~>#|\[\]()]+/g, ' ');
 }
 
-/** 过滤单个 token：小写、去数字 / 单字 / 停用词 */
+/**
+ * 规范化单个 token：小写并去掉首尾引号 / 连字符。
+ * 不做停用词与单字过滤——「继续」「好」「的」这些真实高频词都要保留，
+ * 只丢弃纯数字与不含任何文字 / 汉字的符号片段。
+ */
 export function acceptToken(raw: string): string | null {
   const w = String(raw || '').trim().toLowerCase().replace(/^['"-]+|['"-]+$/g, '');
-  if (!w || w.length < 2) return null;
+  if (!w) return null;
   if (/^\d+(?:[.,]\d+)*$/.test(w)) return null;
   if (!/[a-z\u3400-\u9fff]/i.test(w)) return null;
-  if (STOPWORDS.has(w)) return null;
   return w;
 }
 
@@ -104,7 +83,7 @@ try {
   segmenter = null;
 }
 
-/** 无 Intl.Segmenter 时的降级：英文按词、中文按相邻二字切分 */
+/** 无 Intl.Segmenter 时的降级：英文按词、中文按相邻二字切分（同样不做停用词过滤） */
 function fallbackTokens(cleaned: string): string[] {
   const out: string[] = [];
   const re = /[A-Za-z][A-Za-z'-]+|[\u3400-\u9fff]+/g;
@@ -124,7 +103,7 @@ function fallbackTokens(cleaned: string): string[] {
   return out;
 }
 
-/** 把一段用户文本切成规范化 token 数组（已过滤停用词 / 数字 / 单字） */
+/** 把一段用户文本切成规范化 token 数组（保留所有字词，只丢弃纯数字与纯符号） */
 export function tokenizeText(text: string): string[] {
   const cleaned = stripNoise(text);
   if (!cleaned.trim()) return [];
@@ -245,13 +224,45 @@ export function countWordFrequency(texts: string[], topN: number = WORD_TOP_N): 
 
 /* ---------------------------------- 本机酒馆接口 ---------------------------------- */
 
+/**
+ * 扩展可能跑在 iframe 里（宿主页面才是酒馆本体），按父窗 → 顶层 → 当前窗口的顺序
+ * 找宿主窗口；跨域访问会抛错，逐个忽略。
+ */
+function hostWindows(): any[] {
+  const out: any[] = [];
+  const add = (w: any) => {
+    try {
+      if (w && out.indexOf(w) === -1) out.push(w);
+    } catch {}
+  };
+  try { add((window as any).parent); } catch {}
+  try { add((window as any).top); } catch {}
+  try { add(window); } catch {}
+  try { add(globalThis); } catch {}
+  return out;
+}
+
 function getStContext(): any {
-  try {
-    const st: any = (globalThis as any).SillyTavern;
-    return typeof st?.getContext === 'function' ? st.getContext() : null;
-  } catch {
-    return null;
+  for (const w of hostWindows()) {
+    try {
+      const st: any = w.SillyTavern;
+      if (typeof st?.getContext === 'function') {
+        const ctx = st.getContext();
+        if (ctx) return ctx;
+      }
+    } catch {}
   }
+  return null;
+}
+
+/** 优先用宿主窗口的 fetch（相对 /api/... 会解析到酒馆源），拿不到才回退当前窗口 */
+function hostFetch(): typeof fetch {
+  for (const w of hostWindows()) {
+    try {
+      if (typeof w.fetch === 'function') return w.fetch.bind(w);
+    } catch {}
+  }
+  return fetch.bind(globalThis as any);
 }
 
 function requestHeaders(): Record<string, string> {
@@ -272,7 +283,7 @@ function requestHeaders(): Record<string, string> {
 }
 
 async function postApi(path: string, body: unknown): Promise<any> {
-  const res = await fetch(path, {
+  const res = await hostFetch()(path, {
     method: 'POST',
     headers: requestHeaders(),
     body: JSON.stringify(body ?? {}),
@@ -286,7 +297,8 @@ async function listCharacterAvatars(): Promise<string[]> {
   const ctx = getStContext();
   const out: string[] = [];
   const push = (c: any) => {
-    const avatar = typeof c?.avatar === 'string' ? c.avatar.trim() : '';
+    const raw = [c?.avatar, c?.avatar_url, c?.avatarUrl].find((v) => typeof v === 'string' && v.trim());
+    const avatar = typeof raw === 'string' ? raw.trim() : '';
     if (avatar) out.push(avatar);
   };
   if (Array.isArray(ctx?.characters)) ctx.characters.forEach(push);
@@ -294,7 +306,9 @@ async function listCharacterAvatars(): Promise<string[]> {
     try {
       const all = await postApi('/api/characters/all', {});
       if (Array.isArray(all)) all.forEach(push);
-    } catch {}
+    } catch {
+      ioFailures++;
+    }
   }
   return Array.from(new Set(out));
 }
@@ -312,6 +326,7 @@ async function listCharacterChats(avatar: string): Promise<ChatRef[]> {
   try {
     data = await postApi('/api/characters/chats', { avatar_url: avatar, simple: true });
   } catch {
+    ioFailures++;
     return [];
   }
   if (!Array.isArray(data)) return [];
@@ -346,7 +361,9 @@ async function listGroupChats(): Promise<ChatRef[]> {
     try {
       const all = await postApi('/api/groups/all', {});
       pushGroups(all);
-    } catch {}
+    } catch {
+      ioFailures++;
+    }
   }
   return out;
 }
@@ -361,6 +378,7 @@ async function readChatMessages(ref: ChatRef): Promise<unknown> {
  * 永不抛异常：无角色 / 无聊天 / 无用户消息都返回 ok:false。
  */
 export async function loadAnnualWords(year: number = annualReportYear()): Promise<AnnualWordsOutcome> {
+  ioFailures = 0;
   try {
     const avatars = await listCharacterAvatars();
     const groups = await listGroupChats();
@@ -385,7 +403,12 @@ export async function loadAnnualWords(year: number = annualReportYear()): Promis
       if (refs.length >= MAX_CHATS) break;
       addRef(ref);
     }
-    if (!refs.length) return { ok: false, reason: 'no-messages' };
+    if (!avatars.length && !groups.length) {
+      return { ok: false, reason: ioFailures > 0 ? 'failed' : 'no-tavern', diag: { characters: 0, chats: 0, messages: 0 } };
+    }
+    if (!refs.length) {
+      return { ok: false, reason: ioFailures > 0 ? 'failed' : 'no-chats', diag: { characters: avatars.length, chats: 0, messages: 0 } };
+    }
 
     const counts = new Map<string, number>();
     let totalWords = 0;
@@ -415,13 +438,16 @@ export async function loadAnnualWords(year: number = annualReportYear()): Promis
             }
           }
         } catch {
+          ioFailures++;
           // 单个会话读取失败不影响整体统计
         }
       }
     };
 
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, refs.length) }, () => worker()));
-    if (totalWords === 0 || messages === 0) return { ok: false, reason: 'no-messages' };
+    const diag = { characters: avatars.length, chats: scanned, messages };
+    if (messages === 0) return { ok: false, reason: 'no-messages', diag };
+    if (totalWords === 0) return { ok: false, reason: 'no-words', diag };
 
     const top = Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
