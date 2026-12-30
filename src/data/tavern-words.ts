@@ -1,6 +1,7 @@
 /**
  * 年度词频：读取本机酒馆（SillyTavern / TauriTavern）聊天记录里「用户发送的消息」，
- * 在内存中分词并统计词频（保留所有字词，只去掉纯数字与符号），供年度报告「年度热词」页展示。
+ * 在内存中用内置常用词表按最长匹配分词并统计词频（保留所有字词，只去掉纯数字与符号），
+ * 供年度报告「年度热词」页展示；不依赖运行环境的 Intl.Segmenter 中文词典。
  *
  * 约束：
  * - 只读本机已有聊天记录，不新增采集、不落盘、不上传；
@@ -10,6 +11,7 @@
  * - 任何一步失败都返回空结果，界面显示空状态，不抛异常。
  */
 import { annualReportYear } from './annual-report';
+import { ZH_COMMON_WORDS } from './zh-words';
 
 export interface AnnualWordCount {
   word: string;
@@ -75,18 +77,49 @@ export function acceptToken(raw: string): string | null {
   return w;
 }
 
-let segmenter: any = null;
-try {
-  const Seg = (Intl as any).Segmenter;
-  if (typeof Seg === 'function') segmenter = new Seg('zh-CN', { granularity: 'word' });
-} catch {
-  segmenter = null;
+let zhWordSet: Set<string> | null = null;
+let zhMaxLen = 2;
+
+function zhDict(): Set<string> {
+  if (!zhWordSet) {
+    zhWordSet = new Set(ZH_COMMON_WORDS);
+    for (const w of ZH_COMMON_WORDS) if (w.length > zhMaxLen) zhMaxLen = w.length;
+  }
+  return zhWordSet;
 }
 
-/** 无 Intl.Segmenter 时的降级：英文按词、中文按相邻二字切分（同样不做停用词过滤） */
-function fallbackTokens(cleaned: string): string[] {
+/** 中文最长匹配（FMM）：优先切成词表里的多字词，词表外才退回单字 */
+function segmentCjk(run: string, dict: Set<string>): string[] {
   const out: string[] = [];
-  const re = /[A-Za-z][A-Za-z'-]+|[\u3400-\u9fff]+/g;
+  let i = 0;
+  while (i < run.length) {
+    let matched = '';
+    for (let len = Math.min(zhMaxLen, run.length - i); len >= 2; len--) {
+      const w = run.slice(i, i + len);
+      if (dict.has(w)) { matched = w; break; }
+    }
+    if (matched) {
+      out.push(matched);
+      i += matched.length;
+    } else {
+      out.push(run[i]);
+      i++;
+    }
+  }
+  return out;
+}
+
+/**
+ * 把一段用户文本切成规范化 token 数组（保留所有字词，只丢弃纯数字与纯符号）。
+ * 中文用内置常用词表做最长匹配，英文按词切分；不依赖运行环境的 Intl.Segmenter，
+ * 避免部分 WebView 把中文逐字切开导致「继续」变成「继」「续」。
+ */
+export function tokenizeText(text: string): string[] {
+  const cleaned = stripNoise(text);
+  if (!cleaned.trim()) return [];
+  const dict = zhDict();
+  const out: string[] = [];
+  const re = /[A-Za-z][A-Za-z'’-]*|[\u3400-\u9fff]+/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(cleaned))) {
     const chunk = m[0];
@@ -94,33 +127,13 @@ function fallbackTokens(cleaned: string): string[] {
       const w = acceptToken(chunk);
       if (w) out.push(w);
     } else {
-      for (let i = 0; i < chunk.length - 1; i++) {
-        const w = acceptToken(chunk.slice(i, i + 2));
-        if (w) out.push(w);
+      for (const w of segmentCjk(chunk, dict)) {
+        const t = acceptToken(w);
+        if (t) out.push(t);
       }
     }
   }
   return out;
-}
-
-/** 把一段用户文本切成规范化 token 数组（保留所有字词，只丢弃纯数字与纯符号） */
-export function tokenizeText(text: string): string[] {
-  const cleaned = stripNoise(text);
-  if (!cleaned.trim()) return [];
-  const out: string[] = [];
-  if (segmenter && typeof segmenter.segment === 'function') {
-    try {
-      for (const part of segmenter.segment(cleaned)) {
-        if (!part || !part.isWordLike) continue;
-        const w = acceptToken(String(part.segment || ''));
-        if (w) out.push(w);
-      }
-      return out;
-    } catch {
-      // 落到降级切分
-    }
-  }
-  return fallbackTokens(cleaned);
 }
 
 /* ---------------------------------- 聊天消息解析 ---------------------------------- */

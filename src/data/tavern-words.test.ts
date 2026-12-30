@@ -87,6 +87,25 @@ describe('年度词频数据层', () => {
     expect(tokens).toContain('吧');
   });
 
+  it('中文按词切分，不依赖运行环境的 Intl.Segmenter（逐字切分的 WebView 也能切出「继续」）', () => {
+    const intl: any = Intl;
+    const original = intl.Segmenter;
+    intl.Segmenter = class {
+      segment(text: string) {
+        return Array.from(text).map((ch) => ({ segment: ch, isWordLike: true }));
+      }
+    };
+    try {
+      const tokens = tokenizeText('继续，继续！我们一起');
+      expect(tokens).toContain('继续');
+      expect(tokens).toContain('我们');
+      expect(tokens).toContain('一起');
+      expect(tokens).not.toContain('继');
+    } finally {
+      intl.Segmenter = original;
+    }
+  });
+
   it('去掉代码块、链接、HTML 与 markdown 符号后再分词', () => {
     const tokens = tokenizeText('看这个 https://example.com/abc **重要** <b>内容</b> ```code block``` 结束');
     expect(tokens).toContain('重要');

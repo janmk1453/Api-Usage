@@ -11,7 +11,7 @@ import { state } from '../store/index';
 import { esc, localDay } from '../utils/date';
 import { formatMoney } from '../services/currency';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
-import { loadAnnualWords, type AnnualWordsData, type AnnualWordsOutcome } from '../data/tavern-words';
+import type { AnnualWordsData, AnnualWordsOutcome } from '../data/tavern-words';
 import { icon } from './icons';
 import {
   annualReportYear,
@@ -819,7 +819,8 @@ function ensureAnnualWords(year: number): void {
     slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[WORDS_SLIDE_INDEX] || '✦'}</span>${renderWordsPage(report)}`;
     applyPage(rootNow, { animate: false });
   };
-  loadAnnualWords(year).then((outcome) => {
+  // 词频模块带着内置词表，按需加载，不拖慢面板首屏
+  import('../data/tavern-words').then((mod) => mod.loadAnnualWords(year)).then((outcome) => {
     if (my !== wordsSeq) return;
     if (outcome.ok) wordsState = { status: 'done', year, data: outcome.data };
     else {
