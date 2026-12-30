@@ -10,6 +10,7 @@ import {
 import panelCode from './panel.ts?raw';
 import overviewCode from './overview.ts?raw';
 import annualCode from './annual-report.ts?raw';
+import tavernWordsCode from '../data/tavern-words.ts?raw';
 import cssCode from '../../style.css?raw';
 
 /**
@@ -86,5 +87,21 @@ describe('年度报告视图接入', () => {
     expect(narrowBlocks[narrowBlocks.length - 1]).toContain('#aus-panel .aus-ar');
     const containerBlocks = cssCode.split('@container ausbody (max-width:760px)');
     expect(containerBlocks[containerBlocks.length - 1]).toContain('#aus-panel .aus-ar');
+  });
+
+  it('年度热词页接入本机酒馆聊天词频，只读不落盘，页数与样式顺延', () => {
+    expect(annualCode).toContain('renderWordsPage');
+    expect(annualCode).toContain('loadAnnualWords');
+    expect(annualCode).toContain('TOTAL_PAGES = 13');
+    expect(annualCode).toContain('WORDS_SLIDE_INDEX = 10');
+    expect(annualCode).toContain('11 · 年度人格');
+    expect(cssCode).toContain('.aus-ar-word-cloud');
+    expect(cssCode).toContain('.aus-ar-word-t0');
+    expect(cssCode).toContain('#aus-panel .aus-ar-slide[data-ar-slide="12"]');
+    expect(cssCode).not.toContain('#aus-panel .aus-ar-slide[data-ar-slide="11"] { justify-content: center; }');
+    expect(tavernWordsCode).toContain('/api/characters/chats');
+    expect(tavernWordsCode).toContain('/api/chats/get');
+    expect(tavernWordsCode).not.toContain('localStorage');
+    expect(tavernWordsCode).not.toContain('indexedDB');
   });
 });

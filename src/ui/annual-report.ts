@@ -2,7 +2,8 @@
  * 2026 年度报告（独立阅读层，无导航项二级视图）。
  *
  * - 只读 repository 提供的全量轻量历史，聚合全部在 data/annual-report.ts；
- * - 12 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
+ * - 词频页额外读取本机酒馆聊天记录（data/tavern-words.ts），只统计目标年份的用户消息，仅内存统计；
+ * - 13 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
  * - 不新增任何采集 / 字段 / 存储，页面本身不写入任何状态。
  */
 import { repository } from '../data/repository';
@@ -10,6 +11,7 @@ import { state } from '../store/index';
 import { esc, localDay } from '../utils/date';
 import { formatMoney } from '../services/currency';
 import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
+import { loadAnnualWords, type AnnualWordsData } from '../data/tavern-words';
 import { icon } from './icons';
 import {
   annualReportYear,
@@ -20,9 +22,15 @@ import {
   type AnnualSessionStat,
 } from '../data/annual-report';
 
-const TOTAL_PAGES = 12;
+const TOTAL_PAGES = 13;
 // 每页的背景大图形：占据版面与背景，前景只留关键数据与短句
-const PAGE_GLYPHS = ['🎭', '📊', '🕰️', '🎭', '💬', '🧠', '🧾', '🩺', '📸', '🧩', '🔮', '✨'];
+const PAGE_GLYPHS = ['🎭', '📊', '🕰️', '🎭', '💬', '🧠', '🧾', '🩺', '📸', '🧩', '💭', '🔮', '✨'];
+/** 年度热词页在轨道中的下标（原幕后功臣之后、年度人格之前） */
+const WORDS_SLIDE_INDEX = 10;
+
+type WordsStatus = 'idle' | 'loading' | 'done' | 'empty' | 'error';
+let wordsState: { status: WordsStatus; year: number; data: AnnualWordsData | null } = { status: 'idle', year: 0, data: null };
+let wordsSeq = 0;
 
 let currentPage = 0;
 let report: AnnualReport | null = null;
@@ -102,7 +110,7 @@ function sessionFullTitle(s: AnnualSessionStat): string {
 /* ---------------------------------- 页面外壳 ---------------------------------- */
 
 function pageShellHTML(r: AnnualReport, page: number): string {
-  // 12 页一次渲染进横向轨道：拖动跟手、切换过渡、圆点跳页都作用在同一组节点上，不重建 DOM
+  // 全部页面一次渲染进横向轨道：拖动跟手、切换过渡、圆点跳页都作用在同一组节点上，不重建 DOM
   const slides = PAGE_RENDERERS.map((renderer, i) => (
     `<section class="aus-ar-slide${i === page ? ' is-active' : ''}" data-ar-slide="${i}" aria-hidden="${i === page ? 'false' : 'true'}"><span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[i] || '✦'}</span>${renderer(r)}</section>`
   )).join('');
@@ -523,6 +531,53 @@ function renderOriginPage(r: AnnualReport): string {
     <div class="aus-ar-foot-note">口径：请求来源由酒馆扩展的调用栈判定（对话 / 扩展 / 脚本），旧记录没有来源字段时归入「未识别」；扩展与脚本只在被识别到时统计。</div>`;
 }
 
+function renderWordsPage(r: AnnualReport): string {
+  const st = wordsState;
+  const head = `<div class="aus-ar-head aus-ar-words-head">
+      <div class="aus-ar-kicker">10 · 年度热词</div>
+      <h2 class="aus-ar-title">你的年度嘴替</h2>
+    </div>`;
+  if (st.status === 'loading' || st.status === 'idle') {
+    return `${head}<div class="aus-ar-words-loading">
+      <div class="aus-ar-words-loading-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-loading-title">正在翻你在酒馆里说过的话…</div>
+      <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
+    </div>`;
+  }
+  if (st.status === 'empty' || st.status === 'error' || !st.data || !st.data.top.length) {
+    const isError = st.status === 'error';
+    return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">${isError ? '没能读取酒馆聊天记录' : '今年还没在酒馆里找到你说过的话'}</div>
+      <div class="aus-ar-words-empty-sub">${isError ? '可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。' : '等你在酒馆里多聊几句，再来看看年度热词。'}</div>
+      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+    </div>`;
+  }
+  const d = st.data;
+  const top = d.top;
+  const max = top[0]?.count || 1;
+  const min = top[top.length - 1]?.count || 1;
+  const cloud = top.map((w, i) => {
+    const ratio = max === min ? 1 : (w.count - min) / (max - min);
+    const size = Math.round(15 + Math.pow(ratio, 0.62) * 30);
+    return `<span class="aus-ar-word aus-ar-word-t${i % 6}" style="--wf-size:${size}px" title="${esc(w.word)} · ${fmtInt(w.count)} 次">${esc(w.word)}</span>`;
+  }).join('');
+  const rows = top.slice(0, 8).map((w, i) => `<div class="aus-ar-word-row">
+      <span class="aus-ar-word-rank">${String(i + 1).padStart(2, '0')}</span>
+      <span class="aus-ar-word-name">${esc(w.word)}</span>
+      <div class="aus-ar-word-bar"><i style="width:${Math.max(4, Math.round((w.count / max) * 100))}%"></i></div>
+      <b class="aus-ar-word-count">${fmtInt(w.count)}</b>
+    </div>`).join('');
+  return `${head}
+    <div class="aus-ar-words-hero">
+      <div class="aus-ar-words-top">${esc(top[0].word)}</div>
+      <div class="aus-ar-words-sub">你说得最多的一个词 · <b>${fmtInt(top[0].count)}</b> 次</div>
+    </div>
+    <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
+    <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词并过滤虚词、数字与单字后共 ${fmtInt(d.totalWords)} 个词；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+}
+
 function radarSVG(scores: { label: string; value: number }[]): string {
   const cx = 150;
   const cy = 118;
@@ -557,7 +612,7 @@ function renderPersonaPage(r: AnnualReport): string {
   const p = r.persona;
   const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc(tag)}</span>`).join('');
   return `<div class="aus-ar-persona-hero">
-      <div class="aus-ar-kicker">10 · 年度人格</div>
+      <div class="aus-ar-kicker">11 · 年度人格</div>
       <div class="aus-ar-persona-label">AI 眼中的你</div>
       <div class="aus-ar-persona-keyword">${esc(p.keyword)}</div>
     </div>
@@ -590,7 +645,7 @@ function renderEndingPage(r: AnnualReport): string {
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
     </div>
-    <div class="aus-ar-note">报告只读取本机历史记录，不联网、不新增采集；旧版本记录可能缺少部分字段，对应项会自动隐藏。</div>
+    <div class="aus-ar-note">报告只读取本机用量记录与酒馆本地聊天记录，不上传任何内容、不新增采集；旧版本记录可能缺少部分字段，对应项会自动隐藏。</div>
   </div>`;
 }
 
@@ -605,6 +660,7 @@ const PAGE_RENDERERS: ((r: AnnualReport) => string)[] = [
   renderHealthPage,
   renderMomentsPage,
   renderOriginPage,
+  renderWordsPage,
   renderPersonaPage,
   renderEndingPage,
 ];
@@ -718,6 +774,36 @@ export function resetAnnualReport(): void {
   currentPage = 0;
   report = null;
   hintDismissed = false;
+  wordsSeq++;
+  wordsState = { status: 'idle', year: 0, data: null };
+}
+
+/** 异步读取本机酒馆聊天并统计年度词频：完成后只替换热词那一页，不重建整条轨道 */
+function ensureAnnualWords(year: number): void {
+  if (wordsState.status === 'done' && wordsState.year === year && wordsState.data) return;
+  if (wordsState.status === 'loading' && wordsState.year === year) return;
+  const my = ++wordsSeq;
+  wordsState = { status: 'loading', year, data: null };
+  const refresh = () => {
+    if (my !== wordsSeq) return;
+    const doc = getDoc();
+    const rootNow = doc.getElementById('aus-annual-root') as HTMLElement | null;
+    if (!rootNow || !report) return;
+    const slide = rootNow.querySelector('.aus-ar-slide[data-ar-slide="' + WORDS_SLIDE_INDEX + '"]') as HTMLElement | null;
+    if (!slide) return;
+    slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[WORDS_SLIDE_INDEX] || '✦'}</span>${renderWordsPage(report)}`;
+    applyPage(rootNow, { animate: false });
+  };
+  loadAnnualWords(year).then((outcome) => {
+    if (my !== wordsSeq) return;
+    if (outcome.ok) wordsState = { status: 'done', year, data: outcome.data };
+    else wordsState = { status: outcome.reason === 'no-messages' ? 'empty' : 'error', year, data: null };
+    refresh();
+  }).catch(() => {
+    if (my !== wordsSeq) return;
+    wordsState = { status: 'error', year, data: null };
+    refresh();
+  });
 }
 
 /** 渲染当前年度报告（切到 annual 视图或数据刷新时调用） */
@@ -731,6 +817,7 @@ export function renderAnnualReportView(): void {
   if (peek) {
     report = buildAnnualReport(peek, year);
     paint(root);
+    if (report?.hasData) ensureAnnualWords(year);
     return;
   }
   root.innerHTML = plainStageHTML(year, '<div class="aus-ar-loading">正在整理你的年度记录…</div>');
@@ -738,6 +825,7 @@ export function renderAnnualReportView(): void {
     if (token !== loadSeq) return;
     report = buildAnnualReport(all, year);
     paint(root);
+    if (report?.hasData) ensureAnnualWords(year);
   }).catch(() => {
     if (token !== loadSeq) return;
     root.innerHTML = plainStageHTML(year, '<div class="aus-ar-empty"><div class="aus-ar-empty-title">年度记录读取失败</div><div class="aus-ar-empty-sub">请稍后再试。</div><button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button></div>');
