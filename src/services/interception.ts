@@ -545,11 +545,19 @@ function installFetchCapture(target?: any): boolean {
     rawFetchRef = rawFetch;
     const patched: any = function(this: any) {
       const args: any = arguments;
-      // 旧代退役：只有当前在岗的那一代才解析响应。
-      // 宿主重绑后我们会在外层再包一层，旧层仍留在链里；若旧层也解析，一次请求会被记 N 遍。
-      if (activeCaptureOf(p) !== patched) {
+      // 卸载后残留引用不再记账（还原顶层时可能留下别人缓存的那一代）
+      if (!interceptionInstalled) {
         return rawFetch.apply(p, args);
       }
+      // 同一次 fetch 的同步调用栈里只让最外层采集层解析响应：内层（链上旧代、同代被外部再包一层）
+      // 直接透传，避免一次请求被记 N 遍。不能按「当前在岗代」一刀切直通：宿主与扩展互相重绑
+      // 后 fetch 链会分叉，排在链外的在岗代可能根本不在这次调用路径上，而这一代就在栈里，
+      // 直通就会让这条请求整段漏记（3.2.6 真机：诊断 other>active，探针 orphan、历史无记录）。
+      if (captureCallDepthOf(p) > 0) {
+        return rawFetch.apply(p, args);
+      }
+      setCaptureCallDepth(p, 1);
+      try {
       const url: string = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
       if (typeof url === 'string' && url.indexOf(TARGET_API) !== -1) {
         let reqBody: any = null;
@@ -846,6 +854,9 @@ function installFetchCapture(target?: any): boolean {
         });
       }
       return rawFetch.apply(p, args);
+      } finally {
+        setCaptureCallDepth(p, 0);
+      }
     };
     patched.__aus_patched = true;
     // 里面如果已经包了探针，把探针的身份标记透传上来：
@@ -1220,6 +1231,21 @@ let activeCapture: any = null;
  * （activeTapByWin），采集这边必须同样按窗口分槽。
  */
 const activeCaptureByWin = new WeakMap<any, any>();
+
+/**
+ * 每个窗口一份「同步调用栈内正在处理的采集层计数」。
+ * 外层采集开始调用 rawFetch 前置 1，整段同步调用结束（拿到 Promise）后还原；
+ * 链上任意内层采集看到 >0 就只透传。这样既不重复记账，也不要求调用路径必须经过「在岗代」。
+ */
+const captureCallDepthByWin = new WeakMap<any, number>();
+
+function captureCallDepthOf(p: any): number {
+  try { return Number(captureCallDepthByWin.get(p)) || 0; } catch { return 0; }
+}
+
+function setCaptureCallDepth(p: any, depth: number): void {
+  try { captureCallDepthByWin.set(p, depth); } catch {}
+}
 
 /** 采集要覆盖的「主窗」：扩展可能跑在 iframe 里，而宿主与酒馆的请求都在它的父窗 */
 function mainCaptureWindow(): any {

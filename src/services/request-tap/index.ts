@@ -7,6 +7,7 @@
  */
 import { DataEvents, on } from '../../data/events';
 import { installTapCapture, uninstallTapCapture, tapDebugRecord } from './capture';
+import { isBackfillableTap, tapBackfillRequestId } from './backfill';
 import { findEstimatedSettlement, findSettlement, probeKeyOf, type Settlement } from './match';
 import { clearTapRecords, listTapRecords, patchTapRecord, updateTapRecords } from './store';
 import { MIN_TAP_DURATION_MS, TAP_SCHEMA_VERSION, type TapRecord } from './types';
@@ -24,6 +25,16 @@ const used = new Set<string>();
 let reconcileTimer: any = null;
 let unsubscribe: (() => void) | null = null;
 let installed = false;
+/** 历史账本是否已经成功读过一次：没读之前先别判 orphan，否则可回填的探针会被提前盖棺 */
+let ledgerReady = false;
+/** 由 services/tap-backfill.ts 注入的入库动作：探针模块自己不认识 repository，保持旁路隔离 */
+let backfillHandler: ((rec: TapRecord) => unknown) | null = null;
+
+export type TapBackfillHandler = (rec: TapRecord) => unknown;
+
+export function setTapBackfillHandler(handler: TapBackfillHandler | null): void {
+  backfillHandler = typeof handler === 'function' ? handler : null;
+}
 
 /** 把一条入账记录放进账本 */
 export function noteSettlement(entry: any): void {
@@ -89,6 +100,30 @@ export function reconcilePending(now = Date.now()): void {
       // 过短请求单独标注：仍留在 orphan 里，但不参与「疑似正常对话没记账」的聚簇
       const durationMs = Number(rec.durationMs) || 0;
       const tooShort = durationMs > 0 && durationMs < MIN_TAP_DURATION_MS;
+      // 现有采集确实没记下这条请求，但探针拿到了上游完整 usage：优先回填精确用量，
+      // 不再只留一个 orphan 提示。历史账本还没就绪时先保留 pending，等就绪后再定。
+      if (backfillHandler && !tooShort && isBackfillableTap(rec)) {
+        if (!ledgerReady) continue;
+        const backfillId = tapBackfillRequestId(rec.id);
+        const already = settlements.find((s) => s.id === backfillId);
+        if (already) {
+          // 上次已入库但还没来得及改探针状态：认账并标 settled，绝不重复写
+          used.add(already.id);
+          patchTapRecord(rec.id, { state: 'settled', settledBy: 'backfill', settledAt: now });
+          continue;
+        }
+        let backfilled = false;
+        try {
+          backfillHandler(rec);
+          backfilled = true;
+        } catch {}
+        if (backfilled) {
+          // addEntry 会同步触发 HISTORY_ADDED 入账，消费掉它，免得别的探针再把同一笔认一次
+          used.add(backfillId);
+          patchTapRecord(rec.id, { state: 'settled', settledBy: 'backfill', settledAt: now });
+          continue;
+        }
+      }
       patchTapRecord(rec.id, {
         state: 'orphan',
         settledBy: tooShort ? 'too-short' : rec.usage ? null : 'no-usage',
@@ -110,6 +145,7 @@ export async function hydrateLedgerFromHistory(): Promise<number> {
     const mod: any = await import('../../store/persistence');
     const all = await mod.getAllHistory();
     if (!Array.isArray(all)) return settlements.length;
+    ledgerReady = true;
     const seen = new Set(settlements.map((s) => s.id));
     for (const e of all) {
       if (!e) continue;

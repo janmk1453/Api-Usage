@@ -1,6 +1,7 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
 import { n as originFromStack } from "./request-origin-DqpBionH.js";
+import { n as tapBackfillRequestId, t as isBackfillableTap } from "./backfill-D4qwvNyn.js";
 //#region src/services/request-tap/classify.ts
 /**
 * 请求探针 —— 发起方与用途归类（纯逻辑，无 DOM、无副作用，可直接单测）
@@ -954,6 +955,7 @@ var request_tap_exports = /* @__PURE__ */ __exportAll({
 	noteSettlement: () => noteSettlement,
 	recheckLegacyOrphans: () => recheckLegacyOrphans,
 	reconcilePending: () => reconcilePending,
+	setTapBackfillHandler: () => setTapBackfillHandler,
 	tapDiagnostics: () => tapDiagnostics,
 	uninstallRequestTap: () => uninstallRequestTap
 });
@@ -969,6 +971,13 @@ var used = /* @__PURE__ */ new Set();
 var reconcileTimer = null;
 var unsubscribe = null;
 var installed = false;
+/** 历史账本是否已经成功读过一次：没读之前先别判 orphan，否则可回填的探针会被提前盖棺 */
+var ledgerReady = false;
+/** 由 services/tap-backfill.ts 注入的入库动作：探针模块自己不认识 repository，保持旁路隔离 */
+var backfillHandler = null;
+function setTapBackfillHandler(handler) {
+	backfillHandler = typeof handler === "function" ? handler : null;
+}
 /** 把一条入账记录放进账本 */
 function noteSettlement(entry) {
 	try {
@@ -1038,6 +1047,34 @@ function reconcilePending(now = Date.now()) {
 		} else {
 			const durationMs = Number(rec.durationMs) || 0;
 			const tooShort = durationMs > 0 && durationMs < 500;
+			if (backfillHandler && !tooShort && isBackfillableTap(rec)) {
+				if (!ledgerReady) continue;
+				const backfillId = tapBackfillRequestId(rec.id);
+				const already = settlements.find((s) => s.id === backfillId);
+				if (already) {
+					used.add(already.id);
+					patchTapRecord(rec.id, {
+						state: "settled",
+						settledBy: "backfill",
+						settledAt: now
+					});
+					continue;
+				}
+				let backfilled = false;
+				try {
+					backfillHandler(rec);
+					backfilled = true;
+				} catch {}
+				if (backfilled) {
+					used.add(backfillId);
+					patchTapRecord(rec.id, {
+						state: "settled",
+						settledBy: "backfill",
+						settledAt: now
+					});
+					continue;
+				}
+			}
 			patchTapRecord(rec.id, {
 				state: "orphan",
 				settledBy: tooShort ? "too-short" : rec.usage ? null : "no-usage",
@@ -1057,6 +1094,7 @@ async function hydrateLedgerFromHistory() {
 	try {
 		const all = await (await import("./persistence-kHMQTzyt.js").then((n) => n.g)).getAllHistory();
 		if (!Array.isArray(all)) return settlements.length;
+		ledgerReady = true;
 		const seen = new Set(settlements.map((s) => s.id));
 		for (const e of all) {
 			if (!e) continue;

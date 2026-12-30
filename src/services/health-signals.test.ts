@@ -11,6 +11,7 @@ import {
   RATE_ANOMALY_LOW,
   RATE_LOW_MIN_OUTPUT,
   HEALTH_DEDUPE_MS,
+  MISSING_SIGNAL_TTL_MS,
 } from './health-signals';
 import { noteCaptureStage, clearCaptureStages } from './capture-digest';
 import { noteConsole, clearConsoleRing } from './console-ring';
@@ -194,13 +195,32 @@ describe('历史记录页健康信号', () => {
     noteCaptureStage('event-drop', { model: 'a', at: 1794719000000 });
     noteCaptureStage('event-drop', { model: 'a', at: 1794719000000 + 1000 });
     noteCaptureStage('event-drop', { model: 'a', at: 1794719000000 + HEALTH_DEDUPE_MS - 1000 });
-    const report = buildHealthReport({ stages: undefined, history: [] });
+    // 聚簇信号按发生时刻老化：查询时刻需落在信号有效期内
+    const now = 1794719000000 + HEALTH_DEDUPE_MS + 1000;
+    const report = buildHealthReport({ stages: undefined, history: [], now });
     expect(report.counts['missing-usage']).toBe(1);
 
     noteCaptureStage('event-drop', { model: 'b', at: 1794719000000 + HEALTH_DEDUPE_MS });
     noteCaptureStage('event-drop', { model: 'b', at: 1794719000000 + HEALTH_DEDUPE_MS + 1000 });
-    const two = buildHealthReport({ stages: undefined, history: [] });
+    const two = buildHealthReport({ stages: undefined, history: [], now: now + 1000 });
     expect(two.counts['missing-usage']).toBe(2);
+  });
+
+  it('相隔多天的两条丢弃不拼成一簇（3.2.6 真机：8 天前的与今天的两条被报成连续 2 轮）', () => {
+    const at = 1794719000000;
+    noteCaptureStage('event-drop', { model: 'deepseek-flash', reason: 'no-usage-no-output', at });
+    noteCaptureStage('event-drop', { model: 'deepseek-flash', reason: 'no-usage-no-output', at: at + 8 * 24 * 60 * 60 * 1000 });
+    expect(scanCaptureHealth()).toHaveLength(0);
+  });
+
+  it('过期的缺失用量聚簇不再挂面板，有效期内的照常提示', () => {
+    const at = 1794719000000;
+    noteCaptureStage('event-drop', { model: 'deepseek-flash', reason: 'no-usage-no-output', at });
+    noteCaptureStage('event-drop', { model: 'deepseek-flash', reason: 'no-usage-no-output', at: at + 2000 });
+    expect(buildHealthReport({ history: [], now: at + 60_000 }).counts['missing-usage']).toBe(1);
+    // 信号锚点是簇里最新一条（at + 2000），有效期从锚点算起
+    expect(buildHealthReport({ history: [], now: at + 2000 + MISSING_SIGNAL_TTL_MS }).counts['missing-usage']).toBe(1);
+    expect(buildHealthReport({ history: [], now: at + 2000 + MISSING_SIGNAL_TTL_MS + 1 }).counts['missing-usage']).toBe(0);
   });
 
   it('没有任何异常时不显示', () => {

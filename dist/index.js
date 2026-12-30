@@ -3,17 +3,17 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-C6vAybuG.js";
+import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-B9JA-BEw.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DaP1qsYC.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-DBn8o9pW.js";
 import { r as registerRequestOriginSelf } from "./request-origin-DqpBionH.js";
 import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-ULb5ch1B.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-DE43AqcW.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-CqvErctS.js";
 import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-xTyPQjtp.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DtqXvgov.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CnZAOjw8.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-BeklwFPM.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DTCRaZ-S.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CSgHdY4V.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -11576,7 +11576,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-DE43AqcW.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-CqvErctS.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -14623,7 +14623,7 @@ function firstCluster(list) {
 	const sorted = list.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
 	let clusterStart = 0;
 	for (let i = 0; i < sorted.length; i += 1) {
-		while (i - clusterStart + 1 > 2 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
+		while (i - clusterStart + 1 > 1 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
 		if (i - clusterStart + 1 === 2) return { latest: sorted[i] };
 	}
 	return null;
@@ -14829,6 +14829,7 @@ function buildHealthReport(input = {}) {
 	try {
 		const stages = input.stages || listCaptureStages();
 		items = items.concat(scanHistoryHealth(input.history || [], 30, now)).concat(scanCaptureHealth(stages)).concat(scanTapHealth(input.taps || [])).concat(scanConsoleHealth(input.consoleEntries || listConsoleEntries()));
+		items = items.filter((sig) => sig.kind !== "missing-usage" || (Number(sig.at) || 0) >= now - 864e5);
 	} catch {
 		items = [];
 	}
@@ -19807,7 +19808,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => {
@@ -20601,13 +20602,16 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DBn8o9pW.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+	} catch {}
+	try {
+		import("./tap-backfill-CcuiDud0.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20621,13 +20625,16 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-DBn8o9pW.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+	} catch {}
+	try {
+		import("./tap-backfill-CcuiDud0.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20699,10 +20706,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-DBn8o9pW.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20718,13 +20725,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-DE43AqcW.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-CqvErctS.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DtqXvgov.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-DTCRaZ-S.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20777,19 +20784,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-DaP1qsYC.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-DBn8o9pW.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-DE43AqcW.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-CqvErctS.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-DTCRaZ-S.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20835,19 +20842,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-DE43AqcW.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-CqvErctS.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DtqXvgov.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-DTCRaZ-S.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-Dxg0j5Gn.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-k2BAU_e8.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20875,7 +20882,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-DtqXvgov.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-DTCRaZ-S.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

@@ -10,11 +10,14 @@ import captureSrc from './request-tap/capture.ts?raw';
  * - 探针：用布尔 `PATCH_FLAG` 当闸门（含义是「装过一次」）→ 宿主换掉 fetch 后永久失聪。
  * 这两条都属于「改一行就复发、复发后极难从现象反推」的类型，所以用源码断言钉死。
  */
-describe('采集包装：单实例 + 旧代退役', () => {
-  it('只有当前在岗的一代解析响应，旧代一律直通', () => {
+describe('采集包装：单实例 + 调用栈去重', () => {
+  it('同一次调用栈里只让最外层采集层解析响应，退役层仍能独立兜住被分叉的请求', () => {
     expect(interceptionSrc).toContain('let activeCapture: any = null;');
-    // 在岗判定按窗口查（activeCaptureOf）：主窗与 iframe 共用一个全局变量会互相判退役
-    expect(interceptionSrc).toContain('if (activeCaptureOf(p) !== patched) {');
+    // 去重按窗口的同步调用深度：不再按在岗角色把退役层一刀切直通
+    expect(interceptionSrc).toContain('if (captureCallDepthOf(p) > 0) {');
+    expect(interceptionSrc).toContain('setCaptureCallDepth(p, 1);');
+    expect(interceptionSrc).toContain('setCaptureCallDepth(p, 0);');
+    expect(interceptionSrc).not.toContain('if (activeCaptureOf(p) !== patched) {');
     expect(interceptionSrc).toContain('return rawFetch.apply(p, args);');
     expect(interceptionSrc).toContain('activateCapture(patched, p);');
     // 上岗动作集中在 activateCapture：旧代标记退役 + 新代标记在岗 + 退避复位
