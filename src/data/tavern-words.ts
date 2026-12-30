@@ -1,16 +1,13 @@
 /**
- * 年度词频：读取本机酒馆（SillyTavern / TauriTavern）聊天记录里「用户发送的消息」，
- * 在内存中用内置常用词表按最长匹配分词并统计词频（只保留两个及以上字符的词，不做停用词过滤），
- * 供年度报告「年度热词」页展示；不依赖运行环境的 Intl.Segmenter 中文词典。
+ * 酒馆聊天记录读取与中文分词：供年度报告读取本机酒馆（SillyTavern / TauriTavern）聊天记录。
  *
  * 约束：
  * - 只读本机已有聊天记录，不新增采集、不落盘、不上传；
- * - 只统计目标年份（固定 2026 年度）内用户发送的消息；
- * - ST 与 TT 共用同一组本地接口：POST /api/characters/chats、/api/chats/get，
+ * - ST 与 TT 共用同一组本地接口：POST /api/characters/all、/api/characters/chats、/api/chats/get，
  *   群聊尝试 /api/groups/all、/api/chats/group/get，失败静默降级；
- * - 任何一步失败都返回空结果，界面显示空状态，不抛异常。
+ * - 读取失败只计数（tavernIo.failures），由调用方决定显示「没数据」还是「读不到」，这里不抛异常；
+ * - 词频统计只保留两个及以上字符的词，不做停用词过滤。
  */
-import { annualReportYear } from './annual-report';
 import { ZH_COMMON_WORDS } from './zh-words';
 
 export interface AnnualWordCount {
@@ -18,35 +15,29 @@ export interface AnnualWordCount {
   count: number;
 }
 
-export interface AnnualWordsData {
-  year: number;
-  chats: number;
-  messages: number;
-  chars: number;
-  totalWords: number;
-  top: AnnualWordCount[];
+export interface TavernCharacter {
+  avatar: string;
+  name: string;
 }
 
-export type AnnualWordsOutcome =
-  | { ok: true; data: AnnualWordsData }
-  | {
-      ok: false;
-      reason: 'no-tavern' | 'no-chats' | 'no-messages' | 'no-words' | 'failed';
-      diag?: { characters: number; chats: number; messages: number };
-    };
+export interface TavernChatRef {
+  kind: 'character' | 'group';
+  /** 角色卡展示名（角色聊天取角色卡名，群聊取群名） */
+  name: string;
+  avatar?: string;
+  file?: string;
+  id?: string;
+  /** 群聊成员数（只能在群列表里拿到） */
+  groupMembers?: number;
+  /** 会话名末尾时间戳里的年份；解析失败为 null */
+  fallbackYear: number | null;
+}
 
 /** 词云 / 榜单取前 N 个词 */
 export const WORD_TOP_N = 24;
-/** 最多扫描的会话数（避免聊天很多时读太久） */
-const MAX_CHATS = 600;
-/** 单条消息最多取前 N 个字符参与分词 */
-const MAX_MESSAGE_CHARS = 4000;
-/** 最多统计的消息条数 */
-const MAX_MESSAGES = 200_000;
-/** 并发读取会话数 */
-const CONCURRENCY = 4;
+
 /** 本次加载中接口失败次数：用来区分「酒馆里没有数据」与「接口读不到」 */
-let ioFailures = 0;
+export const tavernIo = { failures: 0 };
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
@@ -111,7 +102,7 @@ function segmentCjk(run: string, dict: Set<string>): string[] {
 }
 
 /**
- * 把一段用户文本切成规范化 token 数组（只保留两个及以上字符的词，丢弃单字、纯数字与纯符号）。
+ * 把一段文本切成规范化 token 数组（只保留两个及以上字符的词，丢弃单字、纯数字与纯符号）。
  * 中文用内置常用词表做最长匹配，英文按词切分；不依赖运行环境的 Intl.Segmenter，
  * 避免部分 WebView 把中文逐字切开导致「继续」变成「继」「续」。
  */
@@ -172,7 +163,8 @@ export function parseMessageDate(raw: unknown): number | null {
   return null;
 }
 
-function messageTextOf(msg: any): string {
+/** 取一条酒馆消息的正文（mes 优先，其次 content 字符串 / 数组） */
+export function messageTextOf(msg: any): string {
   if (typeof msg?.mes === 'string') return msg.mes;
   if (typeof msg?.content === 'string') return msg.content;
   if (Array.isArray(msg?.content)) {
@@ -181,21 +173,40 @@ function messageTextOf(msg: any): string {
   return '';
 }
 
+/** 消息的发送时间（秒 / 毫秒 / ISO / 旧式英文日期都能解析） */
+export function messageTimestampOf(msg: any): number | null {
+  if (!msg || typeof msg !== 'object') return null;
+  return parseMessageDate(msg.send_date ?? msg.sendDate ?? msg.timestamp ?? msg.created_at ?? msg.createdAt ?? msg.extra?.send_date);
+}
+
+/** 是否酒馆里「用户发送」的消息（非系统、非隐藏） */
+export function isUserMessage(msg: any): boolean {
+  if (!msg || typeof msg !== 'object') return false;
+  const isUser = msg.is_user === true || msg.isUser === true || msg.role === 'user';
+  if (!isUser) return false;
+  if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) return false;
+  if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) return false;
+  return true;
+}
+
+/** 是否角色回复（非用户、非系统、非隐藏） */
+export function isCharacterMessage(msg: any): boolean {
+  if (!msg || typeof msg !== 'object') return false;
+  if (msg.is_user === true || msg.isUser === true || msg.role === 'user') return false;
+  if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) return false;
+  if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) return false;
+  return true;
+}
+
 /** 从一份聊天记录（消息数组）里取出用户发送的消息及其年份 */
 export function extractUserMessages(chatData: unknown): ExtractedUserMessage[] {
   if (!Array.isArray(chatData)) return [];
   const out: ExtractedUserMessage[] = [];
   for (const item of chatData) {
-    if (!item || typeof item !== 'object') continue;
-    const msg: any = item;
-    const isUser = msg.is_user === true || msg.isUser === true || msg.role === 'user';
-    if (!isUser) continue;
-    if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) continue;
-    if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) continue;
-    const text = messageTextOf(msg).trim();
+    if (!isUserMessage(item)) continue;
+    const text = messageTextOf(item).trim();
     if (!text) continue;
-    const rawDate = msg.send_date ?? msg.sendDate ?? msg.timestamp ?? msg.created_at ?? msg.createdAt ?? msg.extra?.send_date;
-    const ts = parseMessageDate(rawDate);
+    const ts = messageTimestampOf(item);
     out.push({ text, timestamp: ts, year: ts === null ? null : new Date(ts).getFullYear() });
   }
   return out;
@@ -219,7 +230,7 @@ export function selectYearMessages(messages: ExtractedUserMessage[], year: numbe
   return out;
 }
 
-/** 统计一组用户文本的词频，返回总词数与按词频倒序的 Top N */
+/** 统计一组文本的词频，返回总词数与按词频倒序的 Top N */
 export function countWordFrequency(texts: string[], topN: number = WORD_TOP_N): { totalWords: number; top: AnnualWordCount[] } {
   const counts = new Map<string, number>();
   let totalWords = 0;
@@ -229,11 +240,15 @@ export function countWordFrequency(texts: string[], topN: number = WORD_TOP_N): 
       totalWords++;
     }
   }
-  const top = Array.from(counts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
-    .slice(0, Math.max(1, topN))
-    .map(([word, count]) => ({ word, count }));
+  const top = sortWordCounts(counts).slice(0, Math.max(1, topN));
   return { totalWords, top };
+}
+
+/** 把词频 Map 排成按次数倒序的数组（次数相同按字典序） */
+export function sortWordCounts(counts: Map<string, number>): AnnualWordCount[] {
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+    .map(([word, count]) => ({ word, count }));
 }
 
 /* ---------------------------------- 本机酒馆接口 ---------------------------------- */
@@ -256,7 +271,7 @@ function hostWindows(): any[] {
   return out;
 }
 
-function getStContext(): any {
+export function getStContext(): any {
   for (const w of hostWindows()) {
     try {
       const st: any = w.SillyTavern;
@@ -307,13 +322,18 @@ async function postApi(path: string, body: unknown): Promise<any> {
   return res.json();
 }
 
-async function listCharacterAvatars(): Promise<string[]> {
+/** 角色卡列表：优先酒馆上下文，其次 /api/characters/all；名字缺失时用头像文件名兜底 */
+export async function listCharacters(): Promise<TavernCharacter[]> {
   const ctx = getStContext();
-  const out: string[] = [];
+  const out: TavernCharacter[] = [];
+  const seen = new Set<string>();
   const push = (c: any) => {
     const raw = [c?.avatar, c?.avatar_url, c?.avatarUrl].find((v) => typeof v === 'string' && v.trim());
     const avatar = typeof raw === 'string' ? raw.trim() : '';
-    if (avatar) out.push(avatar);
+    if (!avatar || seen.has(avatar)) return;
+    seen.add(avatar);
+    const rawName = [c?.name, c?.data?.name, c?.char_name].find((v) => typeof v === 'string' && v.trim());
+    out.push({ avatar, name: typeof rawName === 'string' ? rawName.trim() : '' });
   };
   if (Array.isArray(ctx?.characters)) ctx.characters.forEach(push);
   if (!out.length) {
@@ -321,30 +341,22 @@ async function listCharacterAvatars(): Promise<string[]> {
       const all = await postApi('/api/characters/all', {});
       if (Array.isArray(all)) all.forEach(push);
     } catch {
-      ioFailures++;
+      tavernIo.failures++;
     }
   }
-  return Array.from(new Set(out));
+  return out;
 }
 
-interface ChatRef {
-  kind: 'character' | 'group';
-  avatar?: string;
-  file?: string;
-  id?: string;
-  fallbackYear: number | null;
-}
-
-async function listCharacterChats(avatar: string): Promise<ChatRef[]> {
+export async function listCharacterChats(character: TavernCharacter): Promise<TavernChatRef[]> {
   let data: any = null;
   try {
-    data = await postApi('/api/characters/chats', { avatar_url: avatar, simple: true });
+    data = await postApi('/api/characters/chats', { avatar_url: character.avatar, simple: true });
   } catch {
-    ioFailures++;
+    tavernIo.failures++;
     return [];
   }
   if (!Array.isArray(data)) return [];
-  const out: ChatRef[] = [];
+  const out: TavernChatRef[] = [];
   for (const item of data) {
     const rawName = typeof item?.file_name === 'string'
       ? item.file_name
@@ -352,21 +364,33 @@ async function listCharacterChats(avatar: string): Promise<ChatRef[]> {
     if (!rawName) continue;
     const file = rawName.replace(/\.jsonl$/i, '');
     if (!file) continue;
-    out.push({ kind: 'character', avatar, file, fallbackYear: chatYearFromFileName(file) });
+    const fallbackYear = chatYearFromFileName(file);
+    out.push({
+      kind: 'character',
+      name: character.name || character.avatar.replace(/\.[^.]+$/, ''),
+      avatar: character.avatar,
+      file,
+      fallbackYear,
+    });
   }
   return out;
 }
 
-async function listGroupChats(): Promise<ChatRef[]> {
+export async function listGroupChats(): Promise<TavernChatRef[]> {
   const ctx = getStContext();
-  const out: ChatRef[] = [];
+  const out: TavernChatRef[] = [];
+  const seen = new Set<string>();
   const pushGroups = (groups: any) => {
     if (!Array.isArray(groups)) return;
     for (const g of groups) {
       if (!Array.isArray(g?.chats)) continue;
+      const name = typeof g?.name === 'string' && g.name.trim() ? g.name.trim() : '群聊';
+      const members = Array.isArray(g?.members) ? g.members.length : 0;
       for (const id of g.chats) {
         const chatId = String(id ?? '').replace(/\.jsonl$/i, '').trim();
-        if (chatId) out.push({ kind: 'group', id: chatId, fallbackYear: chatYearFromFileName(chatId) });
+        if (!chatId || seen.has(chatId)) continue;
+        seen.add(chatId);
+        out.push({ kind: 'group', name, id: chatId, groupMembers: members, fallbackYear: chatYearFromFileName(chatId) });
       }
     }
   };
@@ -376,102 +400,13 @@ async function listGroupChats(): Promise<ChatRef[]> {
       const all = await postApi('/api/groups/all', {});
       pushGroups(all);
     } catch {
-      ioFailures++;
+      tavernIo.failures++;
     }
   }
   return out;
 }
 
-async function readChatMessages(ref: ChatRef): Promise<unknown> {
+export async function readChatMessages(ref: TavernChatRef): Promise<unknown> {
   if (ref.kind === 'group') return postApi('/api/chats/group/get', { id: ref.id });
   return postApi('/api/chats/get', { avatar_url: ref.avatar, file_name: ref.file });
-}
-
-/**
- * 读取本机酒馆聊天记录，统计目标年份用户消息的词频。
- * 永不抛异常：无角色 / 无聊天 / 无用户消息都返回 ok:false。
- */
-export async function loadAnnualWords(year: number = annualReportYear()): Promise<AnnualWordsOutcome> {
-  ioFailures = 0;
-  try {
-    const avatars = await listCharacterAvatars();
-    const groups = await listGroupChats();
-    const refs: ChatRef[] = [];
-    const seen = new Set<string>();
-    const addRef = (ref: ChatRef) => {
-      const key = ref.kind === 'group' ? 'g:' + ref.id : 'c:' + ref.avatar + ':' + ref.file;
-      if (seen.has(key)) return;
-      seen.add(key);
-      if (ref.fallbackYear !== null && ref.fallbackYear !== year) return;
-      refs.push(ref);
-    };
-    for (const avatar of avatars) {
-      if (refs.length >= MAX_CHATS) break;
-      const chats = await listCharacterChats(avatar);
-      for (const ref of chats) {
-        if (refs.length >= MAX_CHATS) break;
-        addRef(ref);
-      }
-    }
-    for (const ref of groups) {
-      if (refs.length >= MAX_CHATS) break;
-      addRef(ref);
-    }
-    if (!avatars.length && !groups.length) {
-      return { ok: false, reason: ioFailures > 0 ? 'failed' : 'no-tavern', diag: { characters: 0, chats: 0, messages: 0 } };
-    }
-    if (!refs.length) {
-      return { ok: false, reason: ioFailures > 0 ? 'failed' : 'no-chats', diag: { characters: avatars.length, chats: 0, messages: 0 } };
-    }
-
-    const counts = new Map<string, number>();
-    let totalWords = 0;
-    let messages = 0;
-    let chars = 0;
-    let scanned = 0;
-    let cursor = 0;
-
-    const worker = async () => {
-      for (;;) {
-        const index = cursor++;
-        if (index >= refs.length) return;
-        const ref = refs[index];
-        scanned++;
-        try {
-          const data = await readChatMessages(ref);
-          const userMessages = extractUserMessages(data);
-          const texts = selectYearMessages(userMessages, year, ref.fallbackYear);
-          for (const text of texts) {
-            if (messages >= MAX_MESSAGES) return;
-            const limited = text.length > MAX_MESSAGE_CHARS ? text.slice(0, MAX_MESSAGE_CHARS) : text;
-            messages++;
-            chars += limited.length;
-            for (const token of tokenizeText(limited)) {
-              counts.set(token, (counts.get(token) || 0) + 1);
-              totalWords++;
-            }
-          }
-        } catch {
-          ioFailures++;
-          // 单个会话读取失败不影响整体统计
-        }
-      }
-    };
-
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, refs.length) }, () => worker()));
-    const diag = { characters: avatars.length, chats: scanned, messages };
-    if (messages === 0) return { ok: false, reason: 'no-messages', diag };
-    if (totalWords === 0) return { ok: false, reason: 'no-words', diag };
-
-    const top = Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
-      .slice(0, WORD_TOP_N)
-      .map(([word, count]) => ({ word, count }));
-    return {
-      ok: true,
-      data: { year, chats: scanned, messages, chars, totalWords, top },
-    };
-  } catch {
-    return { ok: false, reason: 'failed' };
-  }
 }

@@ -14,7 +14,7 @@ import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o
 import { t as icon } from "./icons-CfiATj0Y.js";
 import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CEFQvcbt.js";
 import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-Dlx6A81q.js";
-import { n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-DEpK-o1S.js";
+import { n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-BK5aed8e.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CSgHdY4V.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -2869,16 +2869,61 @@ function renderChatSummaryTable(doc, rows) {
 	}).join("");
 }
 //#endregion
+//#region src/data/annual-achievements.ts
+/** 成长类 / 趣味类徽章：满足条件才点亮，按固定顺序返回 */
+function buildAnnualBadges(report, tavern) {
+	const badges = [];
+	if (!report.hasData) return badges;
+	const add = (id, icon, name, desc, lit) => {
+		if (lit) badges.push({
+			id,
+			icon,
+			name,
+			desc
+		});
+	};
+	add("requests1k", "💬", "千锤百炼", "一年发出 1000 次请求", report.totalRequests >= 1e3);
+	add("requests10k", "🔁", "万次呼唤", "一年发出 10000 次请求", report.totalRequests >= 1e4);
+	add("days100", "🏠", "常驻居民", "一年活跃 100 天", report.activeDays >= 100);
+	add("days200", "🌤️", "半载常客", "一年活跃 200 天", report.activeDays >= 200);
+	add("days300", "🌳", "年度全勤", "一年活跃 300 天", report.activeDays >= 300);
+	add("night", "🌙", "夜猫子", "23–5 点的请求占比 20% 以上", report.nightRatio >= .2);
+	add("streak", "🗓️", "从不鸽你", "连续活跃 30 天以上", report.longestActiveStreak >= 30);
+	add("models3", "🔮", "模型尝鲜者", "用过 3 个以上模型", report.models.count >= 3);
+	add("models10", "🧪", "模型收藏家", "用过 10 个以上模型", report.models.count >= 10);
+	add("loyal", "💘", "专一之人", "最爱的模型占了全年一半以上的请求", report.models.topShare >= .5);
+	add("cache", "⚡", "古希腊掌管缓存的神", "缓存命中率 30% 以上", report.billing.cacheHitRate >= .3);
+	add("sessions20", "🧵", "多线叙事者", "今年在 20 个以上会话里周旋", report.sessions.count >= 20);
+	add("roles10", "🎭", "角色卡漫游者", "和 10 位以上角色对过戏", report.roles.count >= 10);
+	add("roles30", "🃏", "角色卡收藏家", "和 30 位以上角色对过戏", report.roles.count >= 30);
+	add("tokens1m", "📚", "百万 Token 俱乐部", "全年消耗 100 万 tokens 以上", report.totalTokens >= 1e6);
+	add("truncate", "✂️", "截断克星", "全年 100 次以上请求，没有一次回答被截断", report.totalRequests >= 100 && report.health.truncated === 0);
+	if (tavern) {
+		const written = tavern.userChars + tavern.aiChars;
+		const avgUserChars = tavern.userMessages > 0 ? tavern.userChars / tavern.userMessages : 0;
+		add("swipes100", "🧶", "世界线编织者", "重选了 100 次世界线", tavern.swipes >= 100);
+		add("swipes500", "🎰", "重 roll 狂魔", "重选了 500 次世界线", tavern.swipes >= 500);
+		add("words100k", "📜", "万字解析", "你和角色们今年一共写了 10 万字", written >= 1e5);
+		add("words1m", "📖", "百万字俱乐部", "你和角色们今年一共写了 100 万字", written >= 1e6);
+		add("group", "🎪", "群聊导演", "今年在群聊里留下了消息", tavern.groupMessages > 0);
+		add("thinker", "🤔", "雷霆大思考", "内心戏写了 10 万字以上", tavern.reasoningChars >= 1e5);
+		add("writer", "✍️", "长篇撰写享受者", "平均每条消息 60 字以上", tavern.userMessages >= 20 && avgUserChars >= 60);
+		add("quick", "⏩", "继续！", "平均每条消息不到 15 字——「继续」永不过时", tavern.userMessages >= 50 && avgUserChars <= 15);
+	}
+	return badges;
+}
+//#endregion
 //#region src/ui/annual-report.ts
 /**
 * 2026 年度报告（独立阅读层，无导航项二级视图）。
 *
 * - 只读 repository 提供的全量轻量历史，聚合全部在 data/annual-report.ts；
-* - 词频页额外读取本机酒馆聊天记录（data/tavern-words.ts），只统计目标年份的用户消息，仅内存统计；
-* - 13 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
+* - 热词 / 世界线重选 / 角色与内心戏 / 年度成就几张页额外读取本机酒馆聊天记录
+*   （data/tavern-year.ts，一次读取同时聚合全部聊天维度），只统计目标年份的消息，仅内存统计；
+* - 16 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
 * - 不新增任何采集 / 字段 / 存储，页面本身不写入任何状态。
 */
-var TOTAL_PAGES = 13;
+var TOTAL_PAGES = 16;
 var PAGE_GLYPHS = [
 	"🎭",
 	"📊",
@@ -2891,17 +2936,24 @@ var PAGE_GLYPHS = [
 	"📸",
 	"🧩",
 	"💭",
+	"🎰",
+	"🎬",
 	"🔮",
+	"🏅",
 	"✨"
 ];
-/** 年度热词页在轨道中的下标（原幕后功臣之后、年度人格之前） */
-var WORDS_SLIDE_INDEX = 10;
-var wordsState = {
+var TAVERN_SLIDE_INDEXES = [
+	10,
+	11,
+	12,
+	14
+];
+var tavernState = {
 	status: "idle",
 	year: 0,
 	data: null
 };
-var wordsSeq = 0;
+var tavernSeq = 0;
 var currentPage = 0;
 var report = null;
 var loadSeq = 0;
@@ -2982,7 +3034,7 @@ function pageShellHTML(r, page) {
       <div class="aus-ar-bottom">
         <button type="button" class="aus-ar-arrow aus-ar-arrow-prev" data-annual-action="prev" aria-label="上一页"${page === 0 ? " disabled" : ""}>${icon("chevron-left", 20)}</button>
         <div class="aus-ar-dots" role="tablist" aria-label="报告页数">${dots}</div>
-        <button type="button" class="aus-ar-arrow aus-ar-arrow-next" data-annual-action="next" aria-label="下一页"${page === 12 ? " disabled" : ""}>${icon("chevron-right", 20)}</button>
+        <button type="button" class="aus-ar-arrow aus-ar-arrow-next" data-annual-action="next" aria-label="下一页"${page === 15 ? " disabled" : ""}>${icon("chevron-right", 20)}</button>
       </div>
       <div class="aus-ar-hint${hintDismissed ? " is-hidden" : ""}" aria-hidden="true">
         <span class="aus-ar-hint-arrows">${icon("chevron-left", 13)}${icon("chevron-right", 13)}</span>
@@ -3052,6 +3104,32 @@ function renderOverviewPage(r) {
     </div>
     <div class="aus-ar-foot-note">口径：按本地时间统计当年记录；花费随钱包显示币种换算；折算仅为趣味估算。</div>`;
 }
+/** 年度每日请求热力图（周一为首列，颜色按当年单日最高值分四档） */
+function heatmapHTML(r) {
+	const year = r.year;
+	const start = new Date(year, 0, 1);
+	const end = new Date(year + 1, 0, 1);
+	const days = Math.round((end.getTime() - start.getTime()) / 864e5);
+	const offset = (start.getDay() + 6) % 7;
+	const weeks = Math.ceil((offset + days) / 7);
+	const cells = [];
+	for (let i = 0; i < offset; i++) cells.push("<i class=\"aus-ar-hm-cell aus-ar-hm-void\" aria-hidden=\"true\"></i>");
+	let max = 0;
+	for (let i = 0; i < days; i++) {
+		const date = new Date(year, 0, 1 + i);
+		const key = localDay(date.getTime());
+		const count = r.dailyRequests[key] || 0;
+		if (count > max) max = count;
+		let lv = 0;
+		if (count > 0 && max > 0) {
+			const ratio = count / max;
+			lv = ratio <= .15 ? 1 : ratio <= .35 ? 2 : ratio <= .65 ? 3 : 4;
+		}
+		const label = `${date.getMonth() + 1} 月 ${date.getDate()} 日 · ${count} 次请求`;
+		cells.push(`<i class="aus-ar-hm-cell${lv > 0 ? ` aus-ar-hm-lv${lv}` : ""}" title="${label}" aria-label="${label}"></i>`);
+	}
+	return `<div class="aus-ar-heatmap" style="--ar-weeks:${weeks}" role="img" aria-label="${year} 年每日请求热力图">${cells.join("")}</div>`;
+}
 function renderRhythmPage(r) {
 	const maxHour = Math.max(1, ...r.hourly);
 	const hourBars = r.hourly.map((count, h) => `<div class="aus-ar-hour${h === r.peakHour ? " is-peak" : ""}" title="${h}:00 · ${count} 次">
@@ -3068,6 +3146,11 @@ function renderRhythmPage(r) {
 	return `<div class="aus-ar-head">
       <div class="aus-ar-kicker">02 · 时间节律</div>
       <h2 class="aus-ar-title">你的 AI 作息表</h2>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">${r.year} 年 · 每一天</div>
+      ${heatmapHTML(r)}
+      <div class="aus-ar-heatmap-legend"><span>少</span><i class="aus-ar-hm-cell aus-ar-hm-lv1"></i><i class="aus-ar-hm-cell aus-ar-hm-lv2"></i><i class="aus-ar-hm-cell aus-ar-hm-lv3"></i><i class="aus-ar-hm-cell aus-ar-hm-lv4"></i><span>多</span></div>
     </div>
     <div class="aus-ar-card">
       <div class="aus-ar-card-title">24 小时分布</div>
@@ -3092,7 +3175,7 @@ function renderRhythmPage(r) {
         <div><span>最晚的一次</span><b>${r.latestTime ? `${fmtDate(r.latestTime.date)} ${r.latestTime.time}` : "—"}</b></div>
       </div>
     </div>
-    <div class="aus-ar-foot-note">口径：按本地时间的小时 / 星期 / 日期聚合；夜间指 23:00–04:59；连续活跃按自然日计算。</div>`;
+    <div class="aus-ar-foot-note">口径：按本地时间的小时 / 星期 / 日期聚合；夜间指 23:00–04:59；连续活跃按自然日计算；每日热力图按当年单日最高请求数分四档着色。</div>`;
 }
 function renderRolesPage(r) {
 	if (r.roles.count === 0) return `<div class="aus-ar-head">
@@ -3361,7 +3444,7 @@ function renderOriginPage(r) {
     <div class="aus-ar-foot-note">口径：请求来源由酒馆扩展的调用栈判定（对话 / 扩展 / 脚本），旧记录没有来源字段时归入「未识别」；扩展与脚本只在被识别到时统计。</div>`;
 }
 function renderWordsPage(r) {
-	const st = wordsState;
+	const st = tavernState;
 	const head = `<div class="aus-ar-head aus-ar-words-head">
       <div class="aus-ar-kicker">10 · 年度热词</div>
       <h2 class="aus-ar-title">你的年度嘴替</h2>
@@ -3371,7 +3454,7 @@ function renderWordsPage(r) {
       <div class="aus-ar-words-loading-title">正在翻你在酒馆里说过的话…</div>
       <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
     </div>`;
-	if (st.status === "empty" || st.status === "error" || !st.data || !st.data.top.length) {
+	if (st.status === "empty" || st.status === "error" || !st.data) {
 		const reason = st.status === "error" ? st.reason || "failed" : st.reason || "no-messages";
 		let title = "今年还没在酒馆里找到你说过的话";
 		let sub = "等你在酒馆里多聊几句，再来看看年度热词。";
@@ -3381,9 +3464,6 @@ function renderWordsPage(r) {
 		} else if (reason === "no-chats") {
 			title = "今年还没有在酒馆里开过对话";
 			sub = "等你在酒馆里聊几句，再来看看年度热词。";
-		} else if (reason === "no-words") {
-			title = "你说的话里还没有可以统计的字词";
-			sub = "只统计两个及以上字符的词，单字、纯数字与符号不计入。";
 		} else if (reason === "failed") {
 			title = "没能读取酒馆聊天记录";
 			sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
@@ -3399,7 +3479,13 @@ function renderWordsPage(r) {
     </div>`;
 	}
 	const d = st.data;
-	const top = d.top;
+	if (!d.words.length) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">你说的话里还没有可以统计的字词</div>
+      <div class="aus-ar-words-empty-sub">只统计两个及以上字符的词，单字、纯数字与符号不计入。</div>
+      <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.userMessages)} 条消息，只统计 ${r.year} 年；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+    </div>`;
+	const top = d.words;
 	const max = top[0]?.count || 1;
 	const min = top[top.length - 1]?.count || 1;
 	const cloud = top.map((w, i) => {
@@ -3413,14 +3499,156 @@ function renderWordsPage(r) {
       <div class="aus-ar-word-bar"><i style="width:${Math.max(4, Math.round(w.count / max * 100))}%"></i></div>
       <b class="aus-ar-word-count">${fmtInt(w.count)}</b>
     </div>`).join("");
+	const avgUserChars = d.userMessages ? Math.round(d.userChars / d.userMessages) : 0;
+	const emojiRow = d.emojis.length ? `<div class="aus-ar-emoji-row" aria-label="年度表情">${d.emojis.map((e) => `<span class="aus-ar-emoji" title="${fmtInt(e.count)} 次">${esc$3(e.emoji)}<i>${fmtInt(e.count)}</i></span>`).join("")}</div>` : "";
 	return `${head}
     <div class="aus-ar-words-hero">
       <div class="aus-ar-words-top">${esc$3(top[0].word)}</div>
       <div class="aus-ar-words-sub">你说得最多的一个词 · <b>${fmtInt(top[0].count)}</b> 次</div>
     </div>
+    <div class="aus-ar-inline-stats aus-ar-words-stats">
+      <span>你一共说了 <b>${fmtInt(d.userChars)}</b> 字</span>
+      <span><b>${fmtInt(d.userMessages)}</b> 条消息</span>
+      <span>平均每条 <b>${fmtInt(avgUserChars)}</b> 字</span>
+    </div>
     <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
     <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
-    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.messages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.chars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（只保留两个及以上字符的词，不过滤停用词）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+    ${emojiRow}
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.userMessages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.userChars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（只保留两个及以上字符的词，不过滤停用词）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+}
+/** 酒馆聊天记录还在读时的加载块（重选 / 角色与内心戏页） */
+function tavernLoadingHTML(text) {
+	return `<div class="aus-ar-words-loading">
+      <div class="aus-ar-words-loading-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-loading-title">${text}</div>
+      <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
+    </div>`;
+}
+/** 酒馆聊天记录读不到时的空状态（重选 / 角色与内心戏页共用） */
+function tavernUnavailableHTML(r, something) {
+	const st = tavernState;
+	const reason = st.status === "error" ? st.reason || "failed" : st.reason || "no-messages";
+	let title = "今年还没有在酒馆里找到" + something;
+	let sub = "等你在酒馆里多聊几句，再来这里看看。";
+	if (reason === "no-tavern") {
+		title = "没找到本机酒馆的聊天记录";
+		sub = "当前页面似乎不在酒馆里运行，或酒馆版本不支持读取本地聊天接口。";
+	} else if (reason === "no-chats") {
+		title = "今年还没有在酒馆里开过对话";
+		sub = "等你在酒馆里聊几句，再来这里看看。";
+	} else if (reason === "failed") {
+		title = "没能读取酒馆聊天记录";
+		sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
+	}
+	const diag = st.diag;
+	const diagText = diag ? `找到 ${fmtInt(diag.characters)} 个角色 / ${fmtInt(diag.chats)} 个会话 / ${fmtInt(diag.messages)} 条你发的消息` : "";
+	return `<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">${title}</div>
+      <div class="aus-ar-words-empty-sub">${sub}</div>
+      ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ""}
+    </div>`;
+}
+function renderSwipesPage(r) {
+	const head = `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">11 · 世界线重选</div>
+      <h2 class="aus-ar-title">你推倒重来过多少次</h2>
+    </div>`;
+	const st = tavernState;
+	if (st.status === "idle" || st.status === "loading") return `${head}${tavernLoadingHTML("正在数你重选过多少次世界线…")}`;
+	if (!st.data) return `${head}${tavernUnavailableHTML(r, "重选记录")}`;
+	const d = st.data;
+	if (d.swipes === 0) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">🎯</div>
+      <div class="aus-ar-words-empty-title">这一年你一次都没有重选过世界线</div>
+      <div class="aus-ar-words-empty-sub">从一而终，四个字就是为你写的。</div>
+      <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录里每条角色回复的 swipes 列表；重选次数 = 可切换的版本数 − 1，只统计 ${r.year} 年的消息。</div>
+    </div>`;
+	const swipeRate = d.aiMessages > 0 ? d.swipedMessages / d.aiMessages : 0;
+	const bySwipes = d.swipeCharacters;
+	const max = bySwipes[0]?.swipes || 1;
+	const rows = bySwipes.map((c, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(c.name)}<em>重选率 ${fmtPct(c.messages ? c.swipes / c.messages : 0)}</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(c.swipes / max * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(c.swipes)} 次</div>
+    </div>`).join("");
+	const top = d.topSwipe;
+	return `${head}
+    <div class="aus-ar-bignum-wrap">
+      <div class="aus-ar-bignum">${fmtInt(d.swipes)}</div>
+      <div class="aus-ar-bignum-sub">次重选 · ${fmtPct(swipeRate)} 的角色回复被你推倒重来过</div>
+    </div>
+    ${rows ? `<div class="aus-ar-card"><div class="aus-ar-card-title">最常被翻案的角色</div><div class="aus-ar-rank-list">${rows}</div></div>` : ""}
+    ${top ? `<blockquote class="aus-ar-quote">同一条回复，你重选了 <b>${fmtInt(top.swipes)}</b> 遍：「${esc$3(top.text)}」<cite>— ${esc$3(top.name || "角色")}${top.ts !== null ? " · " + fmtDate(localDay(top.ts)) : ""}</cite></blockquote>` : ""}
+    <div class="aus-ar-foot-note">口径：来自本机酒馆聊天记录里每条角色回复的 swipes 列表，重选次数 = 可切换的版本数 − 1；只统计 ${r.year} 年的消息；不包含手动编辑替换的内容；仅本机统计，不上传、不落盘。</div>`;
+}
+function renderCharsPage(r) {
+	const head = `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">12 · 角色与内心戏</div>
+      <h2 class="aus-ar-title">角色们的年度演出</h2>
+    </div>`;
+	const st = tavernState;
+	if (st.status === "idle" || st.status === "loading") return `${head}${tavernLoadingHTML("正在数角色们说了多少字…")}`;
+	if (!st.data) return `${head}${tavernUnavailableHTML(r, "角色回复")}`;
+	const d = st.data;
+	if (d.aiMessages === 0) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">🎭</div>
+      <div class="aus-ar-words-empty-title">这一年还没等到角色开口</div>
+      <div class="aus-ar-words-empty-sub">今年的聊天记录里只有你说的话。</div>
+    </div>`;
+	const avgChars = d.aiMessages > 0 ? Math.round(d.aiChars / d.aiMessages) : 0;
+	const charsPerBook = r.conversions.threeBodyChars || 9e5;
+	const books = d.aiChars / charsPerBook;
+	const booksText = books >= 1 ? `${books.toFixed(1)} 遍《三体》` : `《三体》的 ${fmtPct(books, 1)}`;
+	const max = d.topCharacters[0]?.chars || 1;
+	const rows = d.topCharacters.map((c, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(c.name)}<em>${fmtInt(c.messages)} 条回复</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(c.chars / max * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(c.chars)} 字</div>
+    </div>`).join("");
+	const longest = d.longestAi;
+	const groups = d.groupCount > 0 ? `<div class="aus-ar-card">
+        <div class="aus-ar-card-title">联合宇宙 · 群聊</div>
+        <div class="aus-ar-inline-stats">
+          <span><b>${fmtInt(d.groupCount)}</b> 个群聊</span>
+          <span><b>${fmtInt(d.groupMessages)}</b> 条消息</span>
+        </div>
+        <div class="aus-ar-rank-list">${d.groups.map((g, i) => `<div class="aus-ar-rank-row">
+          <span class="aus-ar-rank-no">${i + 1}</span>
+          <div class="aus-ar-rank-main">
+            <div class="aus-ar-rank-name">${esc$3(g.name)}${g.members > 0 ? `<em>${fmtInt(g.members)} 位成员</em>` : ""}</div>
+          </div>
+          <div class="aus-ar-rank-val">${fmtInt(g.messages)} 条</div>
+        </div>`).join("")}</div>
+      </div>` : "";
+	return `${head}
+    <div class="aus-ar-bignum-wrap">
+      <div class="aus-ar-bignum">${fmtInt(d.aiChars)}</div>
+      <div class="aus-ar-bignum-sub">字 · 角色们今年的全部台词（不含内心戏）</div>
+    </div>
+    <div class="aus-ar-inline-stats aus-ar-words-stats">
+      <span><b>${fmtInt(d.aiMessages)}</b> 条回复</span>
+      <span>平均每条 <b>${fmtInt(avgChars)}</b> 字</span>
+      ${d.reasoningChars > 0 ? `<span>内心戏 <b>${fmtInt(d.reasoningChars)}</b> 字</span>` : ""}
+      <span><b>${fmtInt(d.characterCount)}</b> 位角色</span>
+    </div>
+    <div class="aus-ar-card aus-ar-fun">
+      <div class="aus-ar-fun-item">
+        <span>角色们的台词 ≈</span>
+        <b>${booksText}</b>
+        <small>按《三体》三部曲约 ${fmtInt(charsPerBook)} 字、只算回复正文粗算</small>
+      </div>
+    </div>
+    ${rows ? `<div class="aus-ar-card"><div class="aus-ar-card-title">台词最多的角色</div><div class="aus-ar-rank-list">${rows}</div></div>` : ""}
+    ${longest ? `<blockquote class="aus-ar-quote">「${esc$3(longest.text)}」<cite>— ${esc$3(longest.name || "角色")} · ${fmtInt(longest.chars)} 字${longest.ts !== null ? " · " + fmtDate(localDay(longest.ts)) : ""}</cite></blockquote>` : ""}
+    ${groups}
+    <div class="aus-ar-foot-note">口径：按本机酒馆聊天记录里角色回复的正文（去掉 HTML 标签与空白）统计，内心戏取每条消息的 extra.reasoning；只统计 ${r.year} 年的消息；群聊消息单独统计、不计入角色榜；仅本机统计，不上传、不落盘。</div>`;
 }
 function radarSVG(scores) {
 	const cx = 150;
@@ -3460,7 +3688,7 @@ function renderPersonaPage(r) {
 	const p = r.persona;
 	const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc$3(tag)}</span>`).join("");
 	return `<div class="aus-ar-persona-hero">
-      <div class="aus-ar-kicker">11 · 年度人格</div>
+      <div class="aus-ar-kicker">13 · 年度人格</div>
       <div class="aus-ar-persona-label">AI 眼中的你</div>
       <div class="aus-ar-persona-keyword">${esc$3(p.keyword)}</div>
     </div>
@@ -3468,6 +3696,34 @@ function renderPersonaPage(r) {
     <div class="aus-ar-persona-tags">${tags}</div>
     <div class="aus-ar-persona-summary">${esc$3(p.summary)}</div>
     <div class="aus-ar-foot-note">评分规则（0–100）：熬夜 = 23–5 点请求占比；专一 = Top1 模型请求占比；长情 = 最长连续活跃天数（30 天满分）；缓存 = 缓存命中率；广度 = 模型数 + 角色数（10 个满分）。标签与年度关键词由以上分数按规则自动生成。</div>`;
+}
+function renderBadgesPage(r) {
+	const tavern = tavernState.status === "done" ? tavernState.data : null;
+	const badges = buildAnnualBadges(r, tavern);
+	const waiting = tavernState.status === "idle" || tavernState.status === "loading";
+	const grid = badges.length > 0 ? `<div class="aus-ar-badge-grid">${badges.map((b) => `<div class="aus-ar-badge" data-badge="${esc$3(b.id)}"><i aria-hidden="true">${b.icon}</i><b>${esc$3(b.name)}</b><span>${esc$3(b.desc)}</span></div>`).join("")}</div>` : `<div class="aus-ar-card aus-ar-empty-card">今年的用量还没攒够徽章，继续聊下去，明年会亮起来。</div>`;
+	let said = "";
+	if (tavern && tavern.firstUser) {
+		const first = tavern.firstUser;
+		const last = tavern.lastUser || first;
+		const same = first.ts !== null && last.ts !== null && first.ts === last.ts && first.text === last.text;
+		const dateOf = (q) => q.ts !== null ? " · " + fmtDate(localDay(q.ts)) : "";
+		said = `<div class="aus-ar-card">
+        <div class="aus-ar-card-title">你说过的话</div>
+        <div class="aus-ar-said">
+          <div class="aus-ar-said-item"><span>${same ? "今年唯一的一条" : "今年第一条" + dateOf(first)}</span><p>${esc$3(first.text)}</p></div>
+          ${same ? "" : `<div class="aus-ar-said-item"><span>今年最后一条${dateOf(last)}</span><p>${esc$3(last.text)}</p></div>`}
+        </div>
+      </div>`;
+	}
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">14 · 年度成就</div>
+      <h2 class="aus-ar-title">今年的成就</h2>
+      <div class="aus-ar-subtitle">点亮了 ${fmtInt(badges.length)} 枚徽章${waiting ? " · 酒馆聊天记录还在统计，稍后回来会多几枚" : ""}</div>
+    </div>
+    ${grid}
+    ${said}
+    <div class="aus-ar-foot-note">徽章按本机用量记录与酒馆聊天记录自动点亮，够到门槛才会出现，只统计 ${r.year} 年；读不到酒馆聊天记录时不评聊天类徽章。</div>`;
 }
 function renderEndingPage(r) {
 	const stats = [];
@@ -3522,7 +3778,10 @@ var PAGE_RENDERERS = [
 	renderMomentsPage,
 	renderOriginPage,
 	renderWordsPage,
+	renderSwipesPage,
+	renderCharsPage,
 	renderPersonaPage,
+	renderBadgesPage,
 	renderEndingPage
 ];
 function plainStageHTML(year, bodyHTML) {
@@ -3587,7 +3846,7 @@ function applyPage(root, opts) {
 	const prev = ar.querySelector("[data-annual-action=\"prev\"]");
 	const next = ar.querySelector("[data-annual-action=\"next\"]");
 	if (prev) prev.disabled = page === 0;
-	if (next) next.disabled = page === 12;
+	if (next) next.disabled = page === 15;
 	const hint = ar.querySelector(".aus-ar-hint");
 	if (hint) hint.classList.toggle("is-hidden", hintDismissed || page > 0);
 	if (!animate) {
@@ -3610,7 +3869,7 @@ function paint$1(root) {
 	});
 }
 function setPage(page, opts) {
-	const next = Math.max(0, Math.min(12, Math.floor(page)));
+	const next = Math.max(0, Math.min(15, Math.floor(page)));
 	const doc = getDoc$14();
 	const root = doc.getElementById("aus-annual-root");
 	if (!root) return;
@@ -3631,41 +3890,47 @@ function resetAnnualReport() {
 	currentPage = 0;
 	report = null;
 	hintDismissed = false;
-	wordsSeq++;
-	wordsState = {
+	tavernSeq++;
+	tavernState = {
 		status: "idle",
 		year: 0,
 		data: null
 	};
 }
-/** 异步读取本机酒馆聊天并统计年度词频：完成后只替换热词那一页，不重建整条轨道 */
-function ensureAnnualWords(year) {
-	if (wordsState.status === "done" && wordsState.year === year && wordsState.data) return;
-	if (wordsState.status === "loading" && wordsState.year === year) return;
-	const my = ++wordsSeq;
-	wordsState = {
+/** 异步读取本机酒馆聊天记录并聚合年度聊天数据：完成后只替换依赖它的那几页，不重建整条轨道 */
+function ensureTavernData(year) {
+	if (tavernState.status === "done" && tavernState.year === year && tavernState.data) return;
+	if (tavernState.status === "loading" && tavernState.year === year) return;
+	const my = ++tavernSeq;
+	tavernState = {
 		status: "loading",
 		year,
 		data: null
 	};
 	const refresh = () => {
-		if (my !== wordsSeq) return;
+		if (my !== tavernSeq) return;
 		const rootNow = getDoc$14().getElementById("aus-annual-root");
 		if (!rootNow || !report) return;
-		const slide = rootNow.querySelector(".aus-ar-slide[data-ar-slide=\"10\"]");
-		if (!slide) return;
-		slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[WORDS_SLIDE_INDEX] || "✦"}</span>${renderWordsPage(report)}`;
-		applyPage(rootNow, { animate: false });
+		const current = report;
+		let touched = false;
+		for (const index of TAVERN_SLIDE_INDEXES) {
+			const slide = rootNow.querySelector(".aus-ar-slide[data-ar-slide=\"" + index + "\"]");
+			const renderer = PAGE_RENDERERS[index];
+			if (!slide || !renderer) continue;
+			slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[index] || "✦"}</span>${renderer(current)}`;
+			touched = true;
+		}
+		if (touched) applyPage(rootNow, { animate: false });
 	};
-	import("./tavern-words-Tk7BTEET.js").then((mod) => mod.loadAnnualWords(year)).then((outcome) => {
-		if (my !== wordsSeq) return;
-		if (outcome.ok) wordsState = {
+	import("./tavern-year-CteLT9Jc.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
+		if (my !== tavernSeq) return;
+		if (outcome.ok) tavernState = {
 			status: "done",
 			year,
 			data: outcome.data
 		};
-		else wordsState = {
-			status: outcome.reason === "no-chats" || outcome.reason === "no-messages" || outcome.reason === "no-words" ? "empty" : "error",
+		else tavernState = {
+			status: outcome.reason === "no-chats" || outcome.reason === "no-messages" ? "empty" : "error",
 			year,
 			data: null,
 			reason: outcome.reason,
@@ -3673,8 +3938,8 @@ function ensureAnnualWords(year) {
 		};
 		refresh();
 	}).catch(() => {
-		if (my !== wordsSeq) return;
-		wordsState = {
+		if (my !== tavernSeq) return;
+		tavernState = {
 			status: "error",
 			year,
 			data: null
@@ -3692,7 +3957,7 @@ function renderAnnualReportView() {
 	if (peek) {
 		report = buildAnnualReport(peek, year);
 		paint$1(root);
-		if (report?.hasData) ensureAnnualWords(year);
+		if (report?.hasData) ensureTavernData(year);
 		return;
 	}
 	root.innerHTML = plainStageHTML(year, "<div class=\"aus-ar-loading\">正在整理你的年度记录…</div>");
@@ -3700,7 +3965,7 @@ function renderAnnualReportView() {
 		if (token !== loadSeq) return;
 		report = buildAnnualReport(all, year);
 		paint$1(root);
-		if (report?.hasData) ensureAnnualWords(year);
+		if (report?.hasData) ensureTavernData(year);
 	}).catch(() => {
 		if (token !== loadSeq) return;
 		root.innerHTML = plainStageHTML(year, "<div class=\"aus-ar-empty\"><div class=\"aus-ar-empty-title\">年度记录读取失败</div><div class=\"aus-ar-empty-sub\">请稍后再试。</div><button type=\"button\" class=\"aus-ar-btn aus-ar-btn-primary\" data-annual-action=\"back\">回到概览</button></div>");
@@ -3725,7 +3990,7 @@ function finishDrag(root, event, cancelled) {
 	const threshold = Math.max(48, Math.min(110, width * .2));
 	let target = currentPage;
 	if (!cancelled && Math.abs(dx) >= threshold) target = dx < 0 ? currentPage + 1 : currentPage - 1;
-	target = Math.max(0, Math.min(12, target));
+	target = Math.max(0, Math.min(15, target));
 	if (target !== currentPage) {
 		currentPage = target;
 		if (currentPage > 0) hintDismissed = true;
@@ -3779,7 +4044,7 @@ function bindAnnualPointer(root) {
 		state.lastX = event.clientX;
 		state.lastY = event.clientY;
 		let delta = event.clientX - state.startX;
-		if (currentPage === 0 && delta > 0 || currentPage === 12 && delta < 0) delta *= .32;
+		if (currentPage === 0 && delta > 0 || currentPage === 15 && delta < 0) delta *= .32;
 		const track = trackOf(root);
 		if (track) track.style.transform = `translate3d(calc(${-currentPage * 100}% + ${delta}px), 0, 0)`;
 		if (event.cancelable) event.preventDefault();

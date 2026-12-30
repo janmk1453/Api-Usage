@@ -106,6 +106,7 @@ function emptyReport(year) {
 		longestStreakRange: null,
 		latestTime: null,
 		monthly,
+		dailyRequests: {},
 		roles: {
 			count: 0,
 			top: [],
@@ -595,6 +596,9 @@ function buildAnnualReport(history, year) {
 	report.nightRatio = totalRequests ? nightCount / totalRequests : 0;
 	report.weekendRatio = totalRequests ? weekendCount / totalRequests : 0;
 	report.monthly = monthly;
+	const dailyRequests = {};
+	for (const [date, info] of dayMap) dailyRequests[date] = info.requests;
+	report.dailyRequests = dailyRequests;
 	const dayKeys = Array.from(dayMap.keys()).sort();
 	let peakTokenDay = null;
 	let peakRequestDay = null;

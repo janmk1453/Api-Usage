@@ -1,4 +1,4 @@
-import { t as annualReportYear } from "./annual-report-DEpK-o1S.js";
+import { t as annualReportYear } from "./annual-report-BK5aed8e.js";
 //#region src/data/zh-words.ts
 /**
 * 常用中文词表：来自 jieba 词典（MIT）按词频排序的前 2 万个纯中文词条（2–6 字），
@@ -808,16 +808,20 @@ var ZH_COMMON_WORDS = `
 推论 攻守 枪法 殊荣 民主派 用电 磁矩 磷酸 离别 称颂 算计 粉红 纵容 绣花 翻来覆去 航向 西单 赞誉 近况 配子 音调 马刀 骨灰 默不作声 万无一失
 酒馆 角色卡 角色扮演 好感度 提示词 大模型 人设 存档 读档 重开 人设卡 旁白
 `.split(/\s+/).filter(Boolean);
-/** 最多扫描的会话数（避免聊天很多时读太久） */
-var MAX_CHATS = 600;
-/** 单条消息最多取前 N 个字符参与分词 */
-var MAX_MESSAGE_CHARS = 4e3;
-/** 最多统计的消息条数 */
-var MAX_MESSAGES = 2e5;
-/** 并发读取会话数 */
-var CONCURRENCY = 4;
+//#endregion
+//#region src/data/tavern-words.ts
+/**
+* 酒馆聊天记录读取与中文分词：供年度报告读取本机酒馆（SillyTavern / TauriTavern）聊天记录。
+*
+* 约束：
+* - 只读本机已有聊天记录，不新增采集、不落盘、不上传；
+* - ST 与 TT 共用同一组本地接口：POST /api/characters/all、/api/characters/chats、/api/chats/get，
+*   群聊尝试 /api/groups/all、/api/chats/group/get，失败静默降级；
+* - 读取失败只计数（tavernIo.failures），由调用方决定显示「没数据」还是「读不到」，这里不抛异常；
+* - 词频统计只保留两个及以上字符的词，不做停用词过滤。
+*/
 /** 本次加载中接口失败次数：用来区分「酒馆里没有数据」与「接口读不到」 */
-var ioFailures = 0;
+var tavernIo = { failures: 0 };
 var MONTHS = {
 	jan: 1,
 	feb: 2,
@@ -881,7 +885,7 @@ function segmentCjk(run, dict) {
 	return out;
 }
 /**
-* 把一段用户文本切成规范化 token 数组（只保留两个及以上字符的词，丢弃单字、纯数字与纯符号）。
+* 把一段文本切成规范化 token 数组（只保留两个及以上字符的词，丢弃单字、纯数字与纯符号）。
 * 中文用内置常用词表做最长匹配，英文按词切分；不依赖运行环境的 Intl.Segmenter，
 * 避免部分 WebView 把中文逐字切开导致「继续」变成「继」「续」。
 */
@@ -928,32 +932,33 @@ function parseMessageDate(raw) {
 	}
 	return null;
 }
+/** 取一条酒馆消息的正文（mes 优先，其次 content 字符串 / 数组） */
 function messageTextOf(msg) {
 	if (typeof msg?.mes === "string") return msg.mes;
 	if (typeof msg?.content === "string") return msg.content;
 	if (Array.isArray(msg?.content)) return msg.content.map((p) => typeof p === "string" ? p : typeof p?.text === "string" ? p.text : "").join(" ");
 	return "";
 }
-/** 从一份聊天记录（消息数组）里取出用户发送的消息及其年份 */
-function extractUserMessages(chatData) {
-	if (!Array.isArray(chatData)) return [];
-	const out = [];
-	for (const item of chatData) {
-		if (!item || typeof item !== "object") continue;
-		const msg = item;
-		if (!(msg.is_user === true || msg.isUser === true || msg.role === "user")) continue;
-		if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) continue;
-		if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) continue;
-		const text = messageTextOf(msg).trim();
-		if (!text) continue;
-		const ts = parseMessageDate(msg.send_date ?? msg.sendDate ?? msg.timestamp ?? msg.created_at ?? msg.createdAt ?? msg.extra?.send_date);
-		out.push({
-			text,
-			timestamp: ts,
-			year: ts === null ? null : new Date(ts).getFullYear()
-		});
-	}
-	return out;
+/** 消息的发送时间（秒 / 毫秒 / ISO / 旧式英文日期都能解析） */
+function messageTimestampOf(msg) {
+	if (!msg || typeof msg !== "object") return null;
+	return parseMessageDate(msg.send_date ?? msg.sendDate ?? msg.timestamp ?? msg.created_at ?? msg.createdAt ?? msg.extra?.send_date);
+}
+/** 是否酒馆里「用户发送」的消息（非系统、非隐藏） */
+function isUserMessage(msg) {
+	if (!msg || typeof msg !== "object") return false;
+	if (!(msg.is_user === true || msg.isUser === true || msg.role === "user")) return false;
+	if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) return false;
+	if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) return false;
+	return true;
+}
+/** 是否角色回复（非用户、非系统、非隐藏） */
+function isCharacterMessage(msg) {
+	if (!msg || typeof msg !== "object") return false;
+	if (msg.is_user === true || msg.isUser === true || msg.role === "user") return false;
+	if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) return false;
+	if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) return false;
+	return true;
 }
 /** 从默认会话名「角色 - 2026-12-19@15h45m37s539ms」末尾提取年份；解析失败返回 null */
 function chatYearFromFileName(fileName) {
@@ -963,11 +968,12 @@ function chatYearFromFileName(fileName) {
 	const year = Number(m[1]);
 	return Number.isFinite(year) && year > 1900 && year < 3e3 ? year : null;
 }
-/** 选出目标年份的用户文本；没有消息时间时用会话名里的年份兜底，两边都没有则不计入 */
-function selectYearMessages(messages, year, fallbackYear = null) {
-	const out = [];
-	for (const m of messages) if (m.year !== null ? m.year === year : fallbackYear === year) out.push(m.text);
-	return out;
+/** 把词频 Map 排成按次数倒序的数组（次数相同按字典序） */
+function sortWordCounts(counts) {
+	return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")).map(([word, count]) => ({
+		word,
+		count
+	}));
 }
 /**
 * 扩展可能跑在 iframe 里（宿主页面才是酒馆本体），按父窗 → 顶层 → 当前窗口的顺序
@@ -1035,9 +1041,11 @@ async function postApi(path, body) {
 	if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "error"));
 	return res.json();
 }
-async function listCharacterAvatars() {
+/** 角色卡列表：优先酒馆上下文，其次 /api/characters/all；名字缺失时用头像文件名兜底 */
+async function listCharacters() {
 	const ctx = getStContext();
 	const out = [];
+	const seen = /* @__PURE__ */ new Set();
 	const push = (c) => {
 		const raw = [
 			c?.avatar,
@@ -1045,26 +1053,36 @@ async function listCharacterAvatars() {
 			c?.avatarUrl
 		].find((v) => typeof v === "string" && v.trim());
 		const avatar = typeof raw === "string" ? raw.trim() : "";
-		if (avatar) out.push(avatar);
+		if (!avatar || seen.has(avatar)) return;
+		seen.add(avatar);
+		const rawName = [
+			c?.name,
+			c?.data?.name,
+			c?.char_name
+		].find((v) => typeof v === "string" && v.trim());
+		out.push({
+			avatar,
+			name: typeof rawName === "string" ? rawName.trim() : ""
+		});
 	};
 	if (Array.isArray(ctx?.characters)) ctx.characters.forEach(push);
 	if (!out.length) try {
 		const all = await postApi("/api/characters/all", {});
 		if (Array.isArray(all)) all.forEach(push);
 	} catch {
-		ioFailures++;
+		tavernIo.failures++;
 	}
-	return Array.from(new Set(out));
+	return out;
 }
-async function listCharacterChats(avatar) {
+async function listCharacterChats(character) {
 	let data = null;
 	try {
 		data = await postApi("/api/characters/chats", {
-			avatar_url: avatar,
+			avatar_url: character.avatar,
 			simple: true
 		});
 	} catch {
-		ioFailures++;
+		tavernIo.failures++;
 		return [];
 	}
 	if (!Array.isArray(data)) return [];
@@ -1074,11 +1092,13 @@ async function listCharacterChats(avatar) {
 		if (!rawName) continue;
 		const file = rawName.replace(/\.jsonl$/i, "");
 		if (!file) continue;
+		const fallbackYear = chatYearFromFileName(file);
 		out.push({
 			kind: "character",
-			avatar,
+			name: character.name || character.avatar.replace(/\.[^.]+$/, ""),
+			avatar: character.avatar,
 			file,
-			fallbackYear: chatYearFromFileName(file)
+			fallbackYear
 		});
 	}
 	return out;
@@ -1086,15 +1106,22 @@ async function listCharacterChats(avatar) {
 async function listGroupChats() {
 	const ctx = getStContext();
 	const out = [];
+	const seen = /* @__PURE__ */ new Set();
 	const pushGroups = (groups) => {
 		if (!Array.isArray(groups)) return;
 		for (const g of groups) {
 			if (!Array.isArray(g?.chats)) continue;
+			const name = typeof g?.name === "string" && g.name.trim() ? g.name.trim() : "群聊";
+			const members = Array.isArray(g?.members) ? g.members.length : 0;
 			for (const id of g.chats) {
 				const chatId = String(id ?? "").replace(/\.jsonl$/i, "").trim();
-				if (chatId) out.push({
+				if (!chatId || seen.has(chatId)) continue;
+				seen.add(chatId);
+				out.push({
 					kind: "group",
+					name,
 					id: chatId,
+					groupMembers: members,
 					fallbackYear: chatYearFromFileName(chatId)
 				});
 			}
@@ -1104,7 +1131,7 @@ async function listGroupChats() {
 	if (!out.length) try {
 		pushGroups(await postApi("/api/groups/all", {}));
 	} catch {
-		ioFailures++;
+		tavernIo.failures++;
 	}
 	return out;
 }
@@ -1115,14 +1142,255 @@ async function readChatMessages(ref) {
 		file_name: ref.file
 	});
 }
+//#endregion
+//#region src/data/tavern-year.ts
 /**
-* 读取本机酒馆聊天记录，统计目标年份用户消息的词频。
-* 永不抛异常：无角色 / 无聊天 / 无用户消息都返回 ok:false。
+* 酒馆年度数据：一次读取本机酒馆（SillyTavern / TauriTavern）聊天记录，聚合出年度报告要用的全量维度
+* —— 消息 / 字数 / 重选 / 内心戏 / 角色与群聊 / 表情 / 热词 / 首末句 / 最长句。
+*
+* 约束：
+* - 只读本机已有聊天记录，不新增采集、不落盘、不上传；
+* - 只统计目标年份（固定 2026 年度）的消息：消息自带时间按时间判断，缺时间时用会话名年份兜底；
+* - 时间节律等 API 维度仍由 data/annual-report.ts 从用量记录算，这里只补充「聊天本身」的维度；
+* - 任何一步失败都返回空结果，界面显示空状态，不抛异常。
 */
-async function loadAnnualWords(year = annualReportYear()) {
-	ioFailures = 0;
+/** 最多扫描的会话数（避免聊天很多时读太久） */
+var MAX_CHATS = 600;
+/** 单条消息最多取前 N 个字符参与分词 */
+var MAX_MESSAGE_CHARS = 4e3;
+/** 最多统计的消息条数 */
+var MAX_MESSAGES = 2e5;
+/** 并发读取会话数 */
+var CONCURRENCY = 4;
+/** 榜单保留数量 */
+var CHARACTER_TOP_N = 5;
+var GROUP_TOP_N = 3;
+var EMOJI_TOP_N = 12;
+/** 引用短句最大长度 */
+var QUOTE_MAX = 110;
+/** 去掉 HTML 标签与解码常见实体后按字计（去掉空白） */
+function plainChars(text) {
+	return Array.from(plainText(text).replace(/\s+/g, "")).length;
+}
+function plainText(text) {
+	return String(text || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, "\"").replace(/&#39;/gi, "'");
+}
+/** 取一段短句用于引用展示：去标签、压空白、过长时只留开头 QUOTE_MAX 字 */
+function quoteSnippet(text, max = QUOTE_MAX) {
+	const plain = plainText(text).replace(/\s+/g, " ").trim();
+	if (plain.length <= max) return plain;
+	return plain.slice(0, max).trimEnd() + "…";
+}
+/** 一条消息的内心戏文本（extra.reasoning / extra.thinking） */
+function reasoningTextOf(msg) {
+	const raw = msg?.extra?.reasoning ?? msg?.extra?.thinking ?? msg?.reasoning;
+	if (typeof raw === "string") return raw;
+	if (Array.isArray(raw)) return raw.map((p) => typeof p === "string" ? p : typeof p?.text === "string" ? p.text : "").join(" ");
+	return "";
+}
+/** 一条角色回复被重选的次数（swipe 列表长度 − 1） */
+function swipeCountOf(msg) {
+	return Array.isArray(msg?.swipes) ? Math.max(0, msg.swipes.length - 1) : 0;
+}
+var EMOJI_RE = /\p{Extended_Pictographic}/gu;
+/** 抽出文本里的表情（一个表情算一个，组合表情会拆成多个码位，够用） */
+function extractEmojis(text) {
+	const found = plainText(text).match(EMOJI_RE);
+	return found ? found.slice() : [];
+}
+function dayKey(ts) {
+	const d = new Date(ts);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+/** 年度聚合器（纯内存累加，便于单测；读取与并发由 loadTavernYear 负责） */
+function createTavernAggregator(year) {
+	const charAggs = /* @__PURE__ */ new Map();
+	const groupAggs = /* @__PURE__ */ new Map();
+	const touchedCharacters = /* @__PURE__ */ new Set();
+	const wordCounts = /* @__PURE__ */ new Map();
+	const emojiCounts = /* @__PURE__ */ new Map();
+	let chats = 0;
+	let messages = 0;
+	let userMessages = 0;
+	let aiMessages = 0;
+	let userChars = 0;
+	let aiChars = 0;
+	let reasoningChars = 0;
+	let swipes = 0;
+	let swipedMessages = 0;
+	let groupMessages = 0;
+	let groupCount = 0;
+	let totalWords = 0;
+	let longestUser = null;
+	let longestAi = null;
+	let firstUser = null;
+	let lastUser = null;
+	let topSwipe = null;
+	const tallyChat = (data, ref) => {
+		if (!Array.isArray(data)) return;
+		let inYear = 0;
+		for (const item of data) {
+			if (!item || typeof item !== "object") continue;
+			const msg = item;
+			const text = messageTextOf(msg).trim();
+			if (!text) continue;
+			const ts = messageTimestampOf(msg);
+			if ((ts !== null ? new Date(ts).getFullYear() : ref.fallbackYear) !== year) continue;
+			if (messages >= MAX_MESSAGES) return;
+			inYear++;
+			messages++;
+			if (ref.kind === "character") touchedCharacters.add(ref.name);
+			if (isUserMessage(msg)) {
+				userMessages++;
+				const chars = plainChars(text);
+				userChars += chars;
+				const limited = text.length > MAX_MESSAGE_CHARS ? text.slice(0, MAX_MESSAGE_CHARS) : text;
+				for (const token of tokenizeText(limited)) {
+					wordCounts.set(token, (wordCounts.get(token) || 0) + 1);
+					totalWords++;
+				}
+				for (const emoji of extractEmojis(limited)) emojiCounts.set(emoji, (emojiCounts.get(emoji) || 0) + 1);
+				const quote = {
+					text: quoteSnippet(text),
+					chars,
+					ts
+				};
+				if (!longestUser || chars > longestUser.chars) longestUser = quote;
+				if (ts !== null) {
+					if (!firstUser || ts < (firstUser.ts ?? Infinity)) firstUser = quote;
+					if (!lastUser || ts > (lastUser.ts ?? -Infinity)) lastUser = quote;
+				}
+				continue;
+			}
+			if (!isCharacterMessage(msg)) continue;
+			aiMessages++;
+			const chars = plainChars(text);
+			aiChars += chars;
+			const reasonChars = Array.from(reasoningTextOf(msg).replace(/\s+/g, "")).length;
+			reasoningChars += reasonChars;
+			const sw = swipeCountOf(msg);
+			swipes += sw;
+			if (sw > 0) swipedMessages++;
+			const who = typeof msg.name === "string" && msg.name.trim() ? msg.name.trim() : "";
+			const quote = {
+				text: quoteSnippet(text),
+				chars,
+				ts,
+				name: ref.kind === "character" ? ref.name : who || "角色"
+			};
+			if (!longestAi || chars > longestAi.chars) longestAi = quote;
+			if (sw > 0 && (!topSwipe || sw > topSwipe.swipes)) topSwipe = {
+				...quote,
+				swipes: sw
+			};
+			if (ref.kind === "group") {
+				groupMessages++;
+				const key = ref.id || ref.name;
+				let g = groupAggs.get(key);
+				if (!g) {
+					g = {
+						name: ref.name,
+						messages: 0,
+						members: ref.groupMembers || 0
+					};
+					groupAggs.set(key, g);
+					groupCount++;
+				}
+				g.messages++;
+				continue;
+			}
+			let agg = charAggs.get(ref.name);
+			if (!agg) {
+				agg = {
+					name: ref.name,
+					messages: 0,
+					chars: 0,
+					reasoningChars: 0,
+					swipes: 0,
+					days: /* @__PURE__ */ new Set(),
+					sessions: /* @__PURE__ */ new Set()
+				};
+				charAggs.set(ref.name, agg);
+			}
+			agg.messages++;
+			agg.chars += chars;
+			agg.reasoningChars += reasonChars;
+			agg.swipes += sw;
+			if (ts !== null) agg.days.add(dayKey(ts));
+			agg.sessions.add(ref.file || ref.avatar || "");
+		}
+		if (inYear > 0) chats++;
+	};
+	const finish = () => {
+		const allCharacters = Array.from(charAggs.values()).map((a) => ({
+			name: a.name,
+			messages: a.messages,
+			chars: a.chars,
+			reasoningChars: a.reasoningChars,
+			swipes: a.swipes,
+			days: a.days.size,
+			sessions: a.sessions.size
+		}));
+		const topCharacters = allCharacters.slice().sort((a, b) => b.chars - a.chars || b.messages - a.messages || a.name.localeCompare(b.name, "zh-CN")).slice(0, CHARACTER_TOP_N);
+		const swipeCharacters = allCharacters.filter((c) => c.swipes > 0).sort((a, b) => b.swipes - a.swipes || b.messages - a.messages || a.name.localeCompare(b.name, "zh-CN")).slice(0, CHARACTER_TOP_N);
+		const groups = Array.from(groupAggs.values()).map((g) => ({
+			name: g.name,
+			messages: g.messages,
+			members: g.members
+		})).sort((a, b) => b.messages - a.messages || a.name.localeCompare(b.name, "zh-CN")).slice(0, GROUP_TOP_N);
+		const emojis = Array.from(emojiCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, EMOJI_TOP_N).map(([emoji, count]) => ({
+			emoji,
+			count
+		}));
+		return {
+			year,
+			chats,
+			characterCount: touchedCharacters.size,
+			messages,
+			userMessages,
+			aiMessages,
+			userChars,
+			aiChars,
+			reasoningChars,
+			swipes,
+			swipedMessages,
+			topCharacters,
+			swipeCharacters,
+			groups,
+			groupCount,
+			groupMessages,
+			emojis,
+			words: sortWordCounts(wordCounts).slice(0, 24),
+			totalWords,
+			longestUser,
+			longestAi,
+			firstUser,
+			lastUser,
+			topSwipe
+		};
+	};
+	return {
+		tallyChat,
+		get messages() {
+			return messages;
+		},
+		get userMessages() {
+			return userMessages;
+		},
+		get chats() {
+			return chats;
+		},
+		finish
+	};
+}
+/**
+* 读取本机酒馆聊天记录，聚合出目标年份的年度数据。
+* 永不抛异常：无角色 / 无聊天 / 无当年消息都返回 ok:false。
+*/
+async function loadTavernYear(year = annualReportYear()) {
+	tavernIo.failures = 0;
 	try {
-		const avatars = await listCharacterAvatars();
+		const characters = await listCharacters();
 		const groups = await listGroupChats();
 		const refs = [];
 		const seen = /* @__PURE__ */ new Set();
@@ -1133,9 +1401,9 @@ async function loadAnnualWords(year = annualReportYear()) {
 			if (ref.fallbackYear !== null && ref.fallbackYear !== year) return;
 			refs.push(ref);
 		};
-		for (const avatar of avatars) {
+		for (const character of characters) {
 			if (refs.length >= MAX_CHATS) break;
-			const chats = await listCharacterChats(avatar);
+			const chats = await listCharacterChats(character);
 			for (const ref of chats) {
 				if (refs.length >= MAX_CHATS) break;
 				addRef(ref);
@@ -1145,9 +1413,9 @@ async function loadAnnualWords(year = annualReportYear()) {
 			if (refs.length >= MAX_CHATS) break;
 			addRef(ref);
 		}
-		if (!avatars.length && !groups.length) return {
+		if (!characters.length && !groups.length) return {
 			ok: false,
-			reason: ioFailures > 0 ? "failed" : "no-tavern",
+			reason: tavernIo.failures > 0 ? "failed" : "no-tavern",
 			diag: {
 				characters: 0,
 				chats: 0,
@@ -1156,17 +1424,14 @@ async function loadAnnualWords(year = annualReportYear()) {
 		};
 		if (!refs.length) return {
 			ok: false,
-			reason: ioFailures > 0 ? "failed" : "no-chats",
+			reason: tavernIo.failures > 0 ? "failed" : "no-chats",
 			diag: {
-				characters: avatars.length,
+				characters: characters.length,
 				chats: 0,
 				messages: 0
 			}
 		};
-		const counts = /* @__PURE__ */ new Map();
-		let totalWords = 0;
-		let messages = 0;
-		let chars = 0;
+		const agg = createTavernAggregator(year);
 		let scanned = 0;
 		let cursor = 0;
 		const worker = async () => {
@@ -1176,52 +1441,26 @@ async function loadAnnualWords(year = annualReportYear()) {
 				const ref = refs[index];
 				scanned++;
 				try {
-					const texts = selectYearMessages(extractUserMessages(await readChatMessages(ref)), year, ref.fallbackYear);
-					for (const text of texts) {
-						if (messages >= MAX_MESSAGES) return;
-						const limited = text.length > MAX_MESSAGE_CHARS ? text.slice(0, MAX_MESSAGE_CHARS) : text;
-						messages++;
-						chars += limited.length;
-						for (const token of tokenizeText(limited)) {
-							counts.set(token, (counts.get(token) || 0) + 1);
-							totalWords++;
-						}
-					}
+					agg.tallyChat(await readChatMessages(ref), ref);
 				} catch {
-					ioFailures++;
+					tavernIo.failures++;
 				}
 			}
 		};
 		await Promise.all(Array.from({ length: Math.min(CONCURRENCY, refs.length) }, () => worker()));
 		const diag = {
-			characters: avatars.length,
+			characters: characters.length,
 			chats: scanned,
-			messages
+			messages: agg.userMessages
 		};
-		if (messages === 0) return {
+		if (agg.messages === 0) return {
 			ok: false,
 			reason: "no-messages",
 			diag
 		};
-		if (totalWords === 0) return {
-			ok: false,
-			reason: "no-words",
-			diag
-		};
-		const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")).slice(0, 24).map(([word, count]) => ({
-			word,
-			count
-		}));
 		return {
 			ok: true,
-			data: {
-				year,
-				chats: scanned,
-				messages,
-				chars,
-				totalWords,
-				top
-			}
+			data: agg.finish()
 		};
 	} catch {
 		return {
@@ -1231,4 +1470,4 @@ async function loadAnnualWords(year = annualReportYear()) {
 	}
 }
 //#endregion
-export { loadAnnualWords };
+export { loadTavernYear };

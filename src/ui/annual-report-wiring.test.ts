@@ -11,6 +11,7 @@ import panelCode from './panel.ts?raw';
 import overviewCode from './overview.ts?raw';
 import annualCode from './annual-report.ts?raw';
 import tavernWordsCode from '../data/tavern-words.ts?raw';
+import tavernYearCode from '../data/tavern-year.ts?raw';
 import cssCode from '../../style.css?raw';
 
 /**
@@ -89,19 +90,33 @@ describe('年度报告视图接入', () => {
     expect(containerBlocks[containerBlocks.length - 1]).toContain('#aus-panel .aus-ar');
   });
 
-  it('年度热词页接入本机酒馆聊天词频，只读不落盘，页数与样式顺延', () => {
+  it('热词、世界线重选、角色内心戏与年度成就共用一份本机酒馆年度数据，只读不落盘，页数与样式顺延', () => {
     expect(annualCode).toContain('renderWordsPage');
-    expect(annualCode).toContain('loadAnnualWords');
-    expect(annualCode).toContain('TOTAL_PAGES = 13');
+    expect(annualCode).toContain('renderSwipesPage');
+    expect(annualCode).toContain('renderCharsPage');
+    expect(annualCode).toContain('renderBadgesPage');
+    expect(annualCode).toContain('loadTavernYear');
+    expect(annualCode).not.toContain('loadAnnualWords');
+    expect(annualCode).toContain('TOTAL_PAGES = 16');
     expect(annualCode).toContain('WORDS_SLIDE_INDEX = 10');
-    expect(annualCode).toContain('11 · 年度人格');
+    expect(annualCode).toContain('SWIPES_SLIDE_INDEX = 11');
+    expect(annualCode).toContain('CHARS_SLIDE_INDEX = 12');
+    expect(annualCode).toContain('BADGES_SLIDE_INDEX = 14');
+    expect(annualCode).toContain('13 · 年度人格');
     expect(cssCode).toContain('.aus-ar-word-cloud');
     expect(cssCode).toContain('.aus-ar-word-t0');
-    expect(cssCode).toContain('#aus-panel .aus-ar-slide[data-ar-slide="12"]');
-    expect(cssCode).not.toContain('#aus-panel .aus-ar-slide[data-ar-slide="11"] { justify-content: center; }');
+    expect(cssCode).toContain('.aus-ar-heatmap');
+    expect(cssCode).toContain('.aus-ar-badge-grid');
+    expect(cssCode).toContain('.aus-ar-quote');
+    expect(cssCode).toContain('.aus-ar-bignum');
+    expect(cssCode).toContain('#aus-panel .aus-ar-slide[data-ar-slide="15"]');
+    expect(cssCode).not.toContain('#aus-panel .aus-ar-slide[data-ar-slide="12"] { justify-content: center; }');
     expect(tavernWordsCode).toContain('/api/characters/chats');
     expect(tavernWordsCode).toContain('/api/chats/get');
     expect(tavernWordsCode).not.toContain('localStorage');
     expect(tavernWordsCode).not.toContain('indexedDB');
+    expect(tavernYearCode).toContain('loadTavernYear');
+    expect(tavernYearCode).not.toContain('localStorage');
+    expect(tavernYearCode).not.toContain('indexedDB');
   });
 });

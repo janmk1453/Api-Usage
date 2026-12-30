@@ -227,6 +227,10 @@ describe('年度报告：汇总口径', () => {
     expect(report.longestStreakRange).toEqual({ start: '2026-03-15', end: '2026-03-16' });
     expect(report.latestTime).toEqual({ timestamp: ts(2026, 1, 5, 23, 30, 0), date: '2026-01-05', time: '23:30' });
     expect(report.monthly.map((m) => m.requests)).toEqual([2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(report.dailyRequests['2026-01-05']).toBe(2);
+    expect(report.dailyRequests['2026-03-15']).toBe(1);
+    expect(report.dailyRequests['2026-03-16']).toBe(1);
+    expect(report.dailyRequests['2026-04-01']).toBeUndefined();
   });
 
   it('角色榜只统计可解析角色，同名合并其名下会话', () => {
@@ -387,6 +391,7 @@ describe('年度报告：空数据与年份工具', () => {
     expect(report.persona.keyword).toBe('待续');
     expect(report.hourly).toHaveLength(24);
     expect(report.monthly).toHaveLength(12);
+    expect(Object.keys(report.dailyRequests)).toEqual([]);
   });
 
   it('hasAnnualHistory 只认指定年份', () => {

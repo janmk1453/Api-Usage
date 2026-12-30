@@ -204,6 +204,8 @@ export interface AnnualReport {
   longestStreakRange: { start: string; end: string } | null;
   latestTime: { timestamp: number; date: string; time: string } | null;
   monthly: { month: number; requests: number; tokens: number; cost: number }[];
+  /** 每天有请求的日期（YYYY-MM-DD）→ 请求次数；时间节律页的年度热力图用 */
+  dailyRequests: Record<string, number>;
   roles: AnnualRolesSection;
   sessions: AnnualSessionsSection;
   models: AnnualModelsSection;
@@ -313,6 +315,7 @@ function emptyReport(year: number): AnnualReport {
     longestStreakRange: null,
     latestTime: null,
     monthly,
+    dailyRequests: {},
     roles: {
       count: 0,
       top: [],
@@ -713,6 +716,9 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
   report.nightRatio = totalRequests ? nightCount / totalRequests : 0;
   report.weekendRatio = totalRequests ? weekendCount / totalRequests : 0;
   report.monthly = monthly;
+  const dailyRequests: Record<string, number> = {};
+  for (const [date, info] of dayMap) dailyRequests[date] = info.requests;
+  report.dailyRequests = dailyRequests;
 
   /* 峰值日（并列取更早日期） */
   const dayKeys = Array.from(dayMap.keys()).sort();
