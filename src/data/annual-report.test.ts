@@ -343,6 +343,37 @@ describe('年度报告：汇总口径', () => {
     expect(report.persona.summary).toContain('认准一个模型');
     expect(report.closing.summary).toContain('6 次请求');
   });
+
+  it('没有会话标识的请求不参与会话之最，也不产生未分组会话', () => {
+    const history = [
+      { timestamp: ts(2026, 3, 1, 10, 0, 0), chatId: 'real-chat', chatName: '真实会话 - 2026-03-01@10h00m00s', model: 'deepseek-chat', total_tokens: 100, cost: 0.1 },
+      { timestamp: ts(2026, 3, 2, 10, 0, 0), model: 'deepseek-chat', total_tokens: 100, cost: 0.1 },
+      { timestamp: ts(2026, 3, 3, 10, 0, 0), chatId: '', chatName: '', model: 'deepseek-chat', total_tokens: 100, cost: 0.1 },
+    ];
+    const r = buildAnnualReport(history, 2026);
+    expect(r.totalRequests).toBe(3);
+    expect(r.sessions.count).toBe(1);
+    expect(r.sessions.topByRequests?.chatId).toBe('real-chat');
+    expect(r.sessions.topByRequests?.requests).toBe(1);
+    expect(r.sessions.topByCost?.chatId).toBe('real-chat');
+    expect(r.sessions.topBySpan?.chatId).toBe('real-chat');
+    expect(r.sessions.topShare?.session.chatId).toBe('real-chat');
+    expect(r.sessions.topShare?.ratio).toBeCloseTo(1 / 3, 10);
+    expect(r.moments.mostExpensive?.session).toBe('真实会话');
+  });
+
+  it('旧记录缺 chatId 但有 chatName 时按会话名归组', () => {
+    const history = [
+      { timestamp: ts(2026, 4, 1, 10, 0, 0), chatName: '旧记录角色 - 2026-04-01@10h00m00s', model: 'deepseek-chat', total_tokens: 50, cost: 0.05 },
+      { timestamp: ts(2026, 4, 2, 10, 0, 0), chatName: '旧记录角色 - 2026-04-01@10h00m00s', model: 'deepseek-chat', total_tokens: 50, cost: 0.05 },
+    ];
+    const r = buildAnnualReport(history, 2026);
+    expect(r.sessions.count).toBe(1);
+    expect(r.sessions.topByRequests?.chatId).toBe('name:旧记录角色 - 2026-04-01@10h00m00s');
+    expect(r.sessions.topByRequests?.roleName).toBe('旧记录角色');
+    expect(r.sessions.topByRequests?.requests).toBe(2);
+    expect(r.roles.count).toBe(1);
+  });
 });
 
 describe('年度报告：空数据与年份工具', () => {

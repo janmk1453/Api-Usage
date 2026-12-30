@@ -59,6 +59,8 @@ describe('年度报告视图接入', () => {
     expect(annualCode).toContain('ArrowLeft');
     expect(annualCode).toContain('applyPage');
     expect(annualCode).toContain('PAGE_GLYPHS');
+    expect(annualCode).toContain('aus-ar-persona-keyword');
+    expect(annualCode).toContain('aus-ar-ending-stats');
   });
 
   it('概览渲染时刷新横幅，样式覆盖两套窄屏断点', () => {

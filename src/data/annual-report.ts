@@ -399,6 +399,19 @@ function topEntries(map: Map<string, number>, limit: number): { label: string; c
     .slice(0, limit);
 }
 
+/**
+ * 会话标识：优先 chatId（酒馆会话文件名）；旧记录缺 chatId 但有 chatName 时按会话名归组；
+ * 两者都没有的请求（扩展 / 脚本直连、未打开聊天的调用）无法归属到具体会话，返回 null，
+ * 只计入总请求等全局统计，不参与「单会话之最」排名——不能把所有无主请求合并成一个「未分组会话」。
+ */
+function chatKeyOf(entry: any): string | null {
+  const chatId = String(entry?.chatId ?? '').trim();
+  if (chatId) return chatId;
+  const chatName = String(entry?.chatName ?? '').trim();
+  if (chatName) return `name:${chatName}`;
+  return null;
+}
+
 export function buildAnnualReport(history: any[] | null | undefined, year: number): AnnualReport {
   const report = emptyReport(year);
   const start = new Date(year, 0, 1).getTime();
@@ -415,23 +428,26 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
   /* ---- 会话名与角色名映射（全量历史，取每个 chatId 最新的非空 chatName） ---- */
   const chatLatestName = new Map<string, { ts: number; name: string }>();
   for (const entry of allEntries) {
-    const key = String(entry.chatId || '__null__');
+    const key = chatKeyOf(entry);
+    if (!key) continue;
     const name = String(entry.chatName || '').trim();
     if (!name) continue;
     const ts = num(entry.timestamp);
     const prev = chatLatestName.get(key);
     if (!prev || ts >= prev.ts) chatLatestName.set(key, { ts, name });
   }
+  const displayKeyOf = (key: string) => (key.startsWith('name:') ? key.slice(5) : key);
   const chatRoleMap = new Map<string, string | null>();
   const chatDisplayName = new Map<string, string>();
   for (const [key, info] of chatLatestName) {
-    chatDisplayName.set(key, cleanChatName(info.name) || key);
-    chatRoleMap.set(key, parseRoleNameFromChatName(info.name) || parseRoleNameFromChatName(key));
+    chatDisplayName.set(key, cleanChatName(info.name) || displayKeyOf(key));
+    chatRoleMap.set(key, parseRoleNameFromChatName(info.name) || parseRoleNameFromChatName(displayKeyOf(key)));
   }
   for (const entry of allEntries) {
-    const key = String(entry.chatId || '__null__');
-    if (!chatRoleMap.has(key)) chatRoleMap.set(key, parseRoleNameFromChatName(key));
-    if (!chatDisplayName.has(key)) chatDisplayName.set(key, key === '__null__' ? '未分组会话' : key);
+    const key = chatKeyOf(entry);
+    if (!key) continue;
+    if (!chatRoleMap.has(key)) chatRoleMap.set(key, parseRoleNameFromChatName(displayKeyOf(key)));
+    if (!chatDisplayName.has(key)) chatDisplayName.set(key, displayKeyOf(key));
   }
 
   /* ---- 往年数据：判断新角色 / 新模型 / 新会话 / 旧爱 ---- */
@@ -441,9 +457,9 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
   const priorModelCounts = new Map<string, number>();
   const priorChatIds = new Set<string>();
   for (const entry of priorEntries) {
-    const key = String(entry.chatId || '__null__');
-    priorChatIds.add(key);
-    const role = chatRoleMap.get(key) || parseRoleNameFromChatName(entry.chatName) || parseRoleNameFromChatName(entry.chatId);
+    const key = chatKeyOf(entry);
+    if (key) priorChatIds.add(key);
+    const role = (key ? chatRoleMap.get(key) : null) || parseRoleNameFromChatName(entry.chatName) || parseRoleNameFromChatName(entry.chatId);
     if (role) priorRoles.add(role);
     const model = modelNameOf(entry);
     priorModels.add(model);
@@ -525,8 +541,8 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
     const completion = num(entry.completion_tokens);
     const prompt = (num(entry.cache_hit_tokens) + num(entry.cache_miss_tokens)) || num(entry.prompt_tokens);
     const model = modelNameOf(entry);
-    const chatKey = String(entry.chatId || '__null__');
-    const role = chatRoleMap.get(chatKey) || null;
+    const chatKey = chatKeyOf(entry);
+    const role = chatKey ? chatRoleMap.get(chatKey) || null : null;
 
     /* 总计 */
     totalTokens += tokens;
@@ -600,7 +616,7 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
     }
 
     /* 角色聚合 */
-    if (role) {
+    if (role && chatKey) {
       let r = roleAggs.get(role);
       if (!r) {
         r = {
@@ -616,21 +632,23 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
       if (ts > r.lastAt) { r.lastAt = ts; r.lastDay = day; }
     }
 
-    /* 会话聚合 */
-    let s = sessionAggs.get(chatKey);
-    if (!s) {
-      s = {
-        chatId: chatKey, chatName: '', nameTs: 0, roleName: role,
-        requests: 0, tokens: 0, cost: 0, firstAt: ts, lastAt: ts, days: new Set(),
-      };
-      sessionAggs.set(chatKey, s);
+    /* 会话聚合：无法归属会话的请求不参与会话统计与排名 */
+    if (chatKey) {
+      let s = sessionAggs.get(chatKey);
+      if (!s) {
+        s = {
+          chatId: chatKey, chatName: '', nameTs: 0, roleName: role,
+          requests: 0, tokens: 0, cost: 0, firstAt: ts, lastAt: ts, days: new Set(),
+        };
+        sessionAggs.set(chatKey, s);
+      }
+      s.requests += 1; s.tokens += tokens; s.cost += cost;
+      s.days.add(day);
+      if (ts < s.firstAt) s.firstAt = ts;
+      if (ts > s.lastAt) s.lastAt = ts;
+      const rawChatName = String(entry.chatName || '').trim();
+      if (rawChatName && ts >= s.nameTs) { s.nameTs = ts; s.chatName = rawChatName; }
     }
-    s.requests += 1; s.tokens += tokens; s.cost += cost;
-    s.days.add(day);
-    if (ts < s.firstAt) s.firstAt = ts;
-    if (ts > s.lastAt) s.lastAt = ts;
-    const rawChatName = String(entry.chatName || '').trim();
-    if (rawChatName && ts >= s.nameTs) { s.nameTs = ts; s.chatName = rawChatName; }
 
     /* 模型聚合 */
     let m = modelAggs.get(model);
@@ -737,9 +755,9 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
   const highlightOf = (entry: any, value: number): AnnualHighlight => {
     const ts = num(entry.timestamp);
     const d = new Date(ts);
-    const key = String(entry.chatId || '__null__');
-    const role = chatRoleMap.get(key) || null;
-    const session = role || chatDisplayName.get(key) || (key === '__null__' ? '未分组会话' : key);
+    const key = chatKeyOf(entry);
+    const role = key ? chatRoleMap.get(key) || null : null;
+    const session = key ? (role || chatDisplayName.get(key) || displayKeyOf(key)) : '未记录会话';
     return {
       timestamp: ts,
       date: localDay(ts),
@@ -799,7 +817,7 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
     const lastDay = localDay(s.lastAt);
     return {
       chatId: s.chatId,
-      chatName: cleanChatName(s.chatName) || chatDisplayName.get(s.chatId) || (s.chatId === '__null__' ? '未分组会话' : s.chatId),
+      chatName: cleanChatName(s.chatName) || chatDisplayName.get(s.chatId) || displayKeyOf(s.chatId),
       roleName: s.roleName,
       requests: s.requests,
       tokens: s.tokens,

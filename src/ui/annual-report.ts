@@ -87,7 +87,7 @@ function fmtDuration(ms: number): string {
 }
 
 function sessionName(s: AnnualSessionStat): string {
-  return s.roleName || s.chatName || s.chatId || '未分组会话';
+  return s.roleName || s.chatName || s.chatId || '未记录会话';
 }
 
 function sessionFullTitle(s: AnnualSessionStat): string {
@@ -329,7 +329,7 @@ function renderSessionsPage(r: AnnualReport): string {
       <div class="aus-ar-subtitle">这一年你在 <b>${fmtInt(r.sessions.count)}</b> 个会话里留下了足迹</div>
     </div>
     <div class="aus-ar-session-grid">${cards.join('')}${tokenDay}</div>
-    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话）；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
+    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话；旧记录缺 chatId 时按会话名归组），无法归属会话的请求（如扩展直连）不计入会话榜；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
 }
 
 function renderModelsPage(r: AnnualReport): string {
@@ -551,22 +551,33 @@ function radarSVG(scores: { label: string; value: number }[]): string {
 function renderPersonaPage(r: AnnualReport): string {
   const p = r.persona;
   const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc(tag)}</span>`).join('');
-  return `<div class="aus-ar-head">
+  return `<div class="aus-ar-persona-hero">
       <div class="aus-ar-kicker">10 · 年度人格</div>
-      <h2 class="aus-ar-title">你的年度 AI 人格</h2>
+      <div class="aus-ar-persona-label">AI 眼中的你</div>
+      <div class="aus-ar-persona-keyword">${esc(p.keyword)}</div>
     </div>
-    <div class="aus-ar-card aus-ar-persona">
-      <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
-      <div class="aus-ar-persona-tags">${tags}</div>
-      <div class="aus-ar-persona-summary">${esc(p.summary)}</div>
-    </div>
+    <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
+    <div class="aus-ar-persona-tags">${tags}</div>
+    <div class="aus-ar-persona-summary">${esc(p.summary)}</div>
     <div class="aus-ar-foot-note">评分规则（0–100）：熬夜 = 23–5 点请求占比；专一 = Top1 模型请求占比；长情 = 最长连续活跃天数（30 天满分）；缓存 = 缓存命中率；广度 = 模型数 + 角色数（10 个满分）。标签与年度关键词由以上分数按规则自动生成。</div>`;
 }
 
 function renderEndingPage(r: AnnualReport): string {
+  // 收尾不再堆一大段总结句：用超大年份 + 关键数字网格承担主视觉，文字只留一句祝福与必要说明
+  const stats: { value: string; label: string }[] = [];
+  if (r.roles.count > 0) stats.push({ value: fmtInt(r.roles.count), label: '位角色' });
+  if (r.sessions.count > 0) stats.push({ value: fmtInt(r.sessions.count), label: '个会话' });
+  stats.push({ value: fmtInt(r.totalRequests), label: '次请求' });
+  stats.push({ value: fmtTokens(r.totalTokens), label: 'tokens' });
+  if (r.activeDays > 0) stats.push({ value: fmtInt(r.activeDays), label: '天陪伴' });
+  const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat"><b>${s.value}</b><span>${esc(s.label)}</span></div>`).join('');
   return `<div class="aus-ar-ending">
-    <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
-    <div class="aus-ar-ending-summary">${esc(r.closing.summary)}</div>
+    <div class="aus-ar-ending-hero">
+      <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
+      <div class="aus-ar-ending-year">${r.year}</div>
+      <div class="aus-ar-ending-keyword">你的年度关键词<strong>${esc(r.persona.keyword)}</strong></div>
+    </div>
+    <div class="aus-ar-ending-stats">${statHTML}</div>
     <div class="aus-ar-ending-bless">${esc(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>

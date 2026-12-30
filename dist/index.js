@@ -3104,6 +3104,18 @@ function topEntries(map, limit) {
 		count
 	})).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "zh-CN")).slice(0, limit);
 }
+/**
+* 会话标识：优先 chatId（酒馆会话文件名）；旧记录缺 chatId 但有 chatName 时按会话名归组；
+* 两者都没有的请求（扩展 / 脚本直连、未打开聊天的调用）无法归属到具体会话，返回 null，
+* 只计入总请求等全局统计，不参与「单会话之最」排名——不能把所有无主请求合并成一个「未分组会话」。
+*/
+function chatKeyOf(entry) {
+	const chatId = String(entry?.chatId ?? "").trim();
+	if (chatId) return chatId;
+	const chatName = String(entry?.chatName ?? "").trim();
+	if (chatName) return `name:${chatName}`;
+	return null;
+}
 function buildAnnualReport(history, year) {
 	const report = emptyReport(year);
 	const start = new Date(year, 0, 1).getTime();
@@ -3117,7 +3129,8 @@ function buildAnnualReport(history, year) {
 	report.hasData = true;
 	const chatLatestName = /* @__PURE__ */ new Map();
 	for (const entry of allEntries) {
-		const key = String(entry.chatId || "__null__");
+		const key = chatKeyOf(entry);
+		if (!key) continue;
 		const name = String(entry.chatName || "").trim();
 		if (!name) continue;
 		const ts = num$4(entry.timestamp);
@@ -3127,16 +3140,18 @@ function buildAnnualReport(history, year) {
 			name
 		});
 	}
+	const displayKeyOf = (key) => key.startsWith("name:") ? key.slice(5) : key;
 	const chatRoleMap = /* @__PURE__ */ new Map();
 	const chatDisplayName = /* @__PURE__ */ new Map();
 	for (const [key, info] of chatLatestName) {
-		chatDisplayName.set(key, cleanChatName(info.name) || key);
-		chatRoleMap.set(key, parseRoleNameFromChatName(info.name) || parseRoleNameFromChatName(key));
+		chatDisplayName.set(key, cleanChatName(info.name) || displayKeyOf(key));
+		chatRoleMap.set(key, parseRoleNameFromChatName(info.name) || parseRoleNameFromChatName(displayKeyOf(key)));
 	}
 	for (const entry of allEntries) {
-		const key = String(entry.chatId || "__null__");
-		if (!chatRoleMap.has(key)) chatRoleMap.set(key, parseRoleNameFromChatName(key));
-		if (!chatDisplayName.has(key)) chatDisplayName.set(key, key === "__null__" ? "未分组会话" : key);
+		const key = chatKeyOf(entry);
+		if (!key) continue;
+		if (!chatRoleMap.has(key)) chatRoleMap.set(key, parseRoleNameFromChatName(displayKeyOf(key)));
+		if (!chatDisplayName.has(key)) chatDisplayName.set(key, displayKeyOf(key));
 	}
 	const priorEntries = allEntries.filter((entry) => num$4(entry.timestamp) < start);
 	const priorRoles = /* @__PURE__ */ new Set();
@@ -3144,9 +3159,9 @@ function buildAnnualReport(history, year) {
 	const priorModelCounts = /* @__PURE__ */ new Map();
 	const priorChatIds = /* @__PURE__ */ new Set();
 	for (const entry of priorEntries) {
-		const key = String(entry.chatId || "__null__");
-		priorChatIds.add(key);
-		const role = chatRoleMap.get(key) || parseRoleNameFromChatName(entry.chatName) || parseRoleNameFromChatName(entry.chatId);
+		const key = chatKeyOf(entry);
+		if (key) priorChatIds.add(key);
+		const role = (key ? chatRoleMap.get(key) : null) || parseRoleNameFromChatName(entry.chatName) || parseRoleNameFromChatName(entry.chatId);
 		if (role) priorRoles.add(role);
 		const model = modelNameOf(entry);
 		priorModels.add(model);
@@ -3232,8 +3247,8 @@ function buildAnnualReport(history, year) {
 		const completion = num$4(entry.completion_tokens);
 		const prompt = num$4(entry.cache_hit_tokens) + num$4(entry.cache_miss_tokens) || num$4(entry.prompt_tokens);
 		const model = modelNameOf(entry);
-		const chatKey = String(entry.chatId || "__null__");
-		const role = chatRoleMap.get(chatKey) || null;
+		const chatKey = chatKeyOf(entry);
+		const role = chatKey ? chatRoleMap.get(chatKey) || null : null;
 		totalTokens += tokens;
 		totalCost += cost;
 		inputCost += num$4(entry.input_cost);
@@ -3323,7 +3338,7 @@ function buildAnnualReport(history, year) {
 				}
 			}
 		}
-		if (role) {
+		if (role && chatKey) {
 			let r = roleAggs.get(role);
 			if (!r) {
 				r = {
@@ -3355,32 +3370,34 @@ function buildAnnualReport(history, year) {
 				r.lastDay = day;
 			}
 		}
-		let s = sessionAggs.get(chatKey);
-		if (!s) {
-			s = {
-				chatId: chatKey,
-				chatName: "",
-				nameTs: 0,
-				roleName: role,
-				requests: 0,
-				tokens: 0,
-				cost: 0,
-				firstAt: ts,
-				lastAt: ts,
-				days: /* @__PURE__ */ new Set()
-			};
-			sessionAggs.set(chatKey, s);
-		}
-		s.requests += 1;
-		s.tokens += tokens;
-		s.cost += cost;
-		s.days.add(day);
-		if (ts < s.firstAt) s.firstAt = ts;
-		if (ts > s.lastAt) s.lastAt = ts;
-		const rawChatName = String(entry.chatName || "").trim();
-		if (rawChatName && ts >= s.nameTs) {
-			s.nameTs = ts;
-			s.chatName = rawChatName;
+		if (chatKey) {
+			let s = sessionAggs.get(chatKey);
+			if (!s) {
+				s = {
+					chatId: chatKey,
+					chatName: "",
+					nameTs: 0,
+					roleName: role,
+					requests: 0,
+					tokens: 0,
+					cost: 0,
+					firstAt: ts,
+					lastAt: ts,
+					days: /* @__PURE__ */ new Set()
+				};
+				sessionAggs.set(chatKey, s);
+			}
+			s.requests += 1;
+			s.tokens += tokens;
+			s.cost += cost;
+			s.days.add(day);
+			if (ts < s.firstAt) s.firstAt = ts;
+			if (ts > s.lastAt) s.lastAt = ts;
+			const rawChatName = String(entry.chatName || "").trim();
+			if (rawChatName && ts >= s.nameTs) {
+				s.nameTs = ts;
+				s.chatName = rawChatName;
+			}
 		}
 		let m = modelAggs.get(model);
 		if (!m) {
@@ -3506,8 +3523,9 @@ function buildAnnualReport(history, year) {
 	const highlightOf = (entry, value) => {
 		const ts = num$4(entry.timestamp);
 		const d = new Date(ts);
-		const key = String(entry.chatId || "__null__");
-		const session = chatRoleMap.get(key) || chatDisplayName.get(key) || (key === "__null__" ? "未分组会话" : key);
+		const key = chatKeyOf(entry);
+		const role = key ? chatRoleMap.get(key) || null : null;
+		const session = key ? role || chatDisplayName.get(key) || displayKeyOf(key) : "未记录会话";
 		return {
 			timestamp: ts,
 			date: localDay(ts),
@@ -3567,7 +3585,7 @@ function buildAnnualReport(history, year) {
 		const lastDay = localDay(s.lastAt);
 		return {
 			chatId: s.chatId,
-			chatName: cleanChatName(s.chatName) || chatDisplayName.get(s.chatId) || (s.chatId === "__null__" ? "未分组会话" : s.chatId),
+			chatName: cleanChatName(s.chatName) || chatDisplayName.get(s.chatId) || displayKeyOf(s.chatId),
 			roleName: s.roleName,
 			requests: s.requests,
 			tokens: s.tokens,
@@ -3861,7 +3879,7 @@ function fmtDuration(ms) {
 	return `${(v / 36e5).toFixed(1)} 小时`;
 }
 function sessionName(s) {
-	return s.roleName || s.chatName || s.chatId || "未分组会话";
+	return s.roleName || s.chatName || s.chatId || "未记录会话";
 }
 function sessionFullTitle(s) {
 	return s.roleName && s.chatName && s.chatName !== s.roleName ? `${s.roleName} · ${s.chatName}` : sessionName(s);
@@ -4088,7 +4106,7 @@ function renderSessionsPage(r) {
       <div class="aus-ar-subtitle">这一年你在 <b>${fmtInt(r.sessions.count)}</b> 个会话里留下了足迹</div>
     </div>
     <div class="aus-ar-session-grid">${cards.join("")}${tokenDay}</div>
-    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话）；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
+    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话；旧记录缺 chatId 时按会话名归组），无法归属会话的请求（如扩展直连）不计入会话榜；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
 }
 function renderModelsPage(r) {
 	const topRows = r.models.top.map((m, i) => `<div class="aus-ar-rank-row">
@@ -4301,21 +4319,46 @@ function radarSVG(scores) {
 function renderPersonaPage(r) {
 	const p = r.persona;
 	const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc$3(tag)}</span>`).join("");
-	return `<div class="aus-ar-head">
+	return `<div class="aus-ar-persona-hero">
       <div class="aus-ar-kicker">10 · 年度人格</div>
-      <h2 class="aus-ar-title">你的年度 AI 人格</h2>
+      <div class="aus-ar-persona-label">AI 眼中的你</div>
+      <div class="aus-ar-persona-keyword">${esc$3(p.keyword)}</div>
     </div>
-    <div class="aus-ar-card aus-ar-persona">
-      <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
-      <div class="aus-ar-persona-tags">${tags}</div>
-      <div class="aus-ar-persona-summary">${esc$3(p.summary)}</div>
-    </div>
+    <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
+    <div class="aus-ar-persona-tags">${tags}</div>
+    <div class="aus-ar-persona-summary">${esc$3(p.summary)}</div>
     <div class="aus-ar-foot-note">评分规则（0–100）：熬夜 = 23–5 点请求占比；专一 = Top1 模型请求占比；长情 = 最长连续活跃天数（30 天满分）；缓存 = 缓存命中率；广度 = 模型数 + 角色数（10 个满分）。标签与年度关键词由以上分数按规则自动生成。</div>`;
 }
 function renderEndingPage(r) {
+	const stats = [];
+	if (r.roles.count > 0) stats.push({
+		value: fmtInt(r.roles.count),
+		label: "位角色"
+	});
+	if (r.sessions.count > 0) stats.push({
+		value: fmtInt(r.sessions.count),
+		label: "个会话"
+	});
+	stats.push({
+		value: fmtInt(r.totalRequests),
+		label: "次请求"
+	});
+	stats.push({
+		value: fmtTokens(r.totalTokens),
+		label: "tokens"
+	});
+	if (r.activeDays > 0) stats.push({
+		value: fmtInt(r.activeDays),
+		label: "天陪伴"
+	});
+	const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat"><b>${s.value}</b><span>${esc$3(s.label)}</span></div>`).join("");
 	return `<div class="aus-ar-ending">
-    <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
-    <div class="aus-ar-ending-summary">${esc$3(r.closing.summary)}</div>
+    <div class="aus-ar-ending-hero">
+      <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
+      <div class="aus-ar-ending-year">${r.year}</div>
+      <div class="aus-ar-ending-keyword">你的年度关键词<strong>${esc$3(r.persona.keyword)}</strong></div>
+    </div>
+    <div class="aus-ar-ending-stats">${statHTML}</div>
     <div class="aus-ar-ending-bless">${esc$3(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>

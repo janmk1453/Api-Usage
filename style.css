@@ -6465,8 +6465,10 @@
 #aus-panel .aus-ar-origin-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #aus-panel .aus-ar-origin-line b { color: var(--ar-ink); white-space: nowrap; font-weight: 700; }
 #aus-panel .aus-ar-agent-egg { background: linear-gradient(135deg, var(--ar-halo-b), var(--ar-surface) 75%); border-radius: 20px; padding: 16px; }
-#aus-panel .aus-ar-persona { align-items: center; text-align: center; gap: 16px; }
-#aus-panel .aus-ar-radar-wrap { width: 100%; max-width: 320px; margin: 0 auto; }
+#aus-panel .aus-ar-persona-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding-top: 4px; }
+#aus-panel .aus-ar-persona-label { font-size: 10px; letter-spacing: 0.18em; color: var(--ar-muted); text-transform: uppercase; }
+#aus-panel .aus-ar-persona-keyword { font-size: 40px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; background: linear-gradient(135deg, var(--ar-orange), var(--ar-pink) 50%, var(--ar-violet)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+#aus-panel .aus-ar-radar-wrap { width: 100%; max-width: 340px; margin: 0 auto; }
 #aus-panel .aus-ar-radar { width: 100%; height: auto; display: block; overflow: visible; }
 #aus-panel .aus-ar-persona-tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #aus-panel .aus-ar-tag { display: inline-flex; align-items: center; padding: 7px 15px; border-radius: 999px; background: var(--ar-surface); color: var(--ar-ink); font-size: 12px; font-weight: 700; }
@@ -6475,10 +6477,22 @@
 #aus-panel .aus-ar-tag:nth-child(3) { background: linear-gradient(135deg, var(--ar-teal), var(--ar-blue)); color: var(--ar-on-accent); }
 #aus-panel .aus-ar-tag:nth-child(4) { background: linear-gradient(135deg, var(--ar-amber), var(--ar-orange)); color: var(--ar-on-accent); }
 #aus-panel .aus-ar-tag:nth-child(5) { background: linear-gradient(135deg, var(--ar-pink), var(--ar-violet)); color: var(--ar-on-accent); }
-#aus-panel .aus-ar-persona-summary { font-size: 15px; font-weight: 800; color: var(--ar-ink); line-height: 1.65; }
-#aus-panel .aus-ar-ending { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 20px 0; border: none; border-radius: 0; background: transparent; }
+#aus-panel .aus-ar-persona-summary { font-size: 15px; font-weight: 800; color: var(--ar-ink); line-height: 1.65; text-align: center; max-width: 320px; margin: 0 auto; }
+#aus-panel .aus-ar-ending { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; padding: 6px 0 10px; border: none; border-radius: 0; background: transparent; }
+#aus-panel .aus-ar-ending-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #aus-panel .aus-ar-ending-kicker { font-size: 10px; letter-spacing: 0.22em; color: var(--ar-orange); font-weight: 700; text-transform: uppercase; }
-#aus-panel .aus-ar-ending-summary { font-size: 23px; font-weight: 800; color: var(--ar-ink); line-height: 1.55; max-width: 340px; letter-spacing: -0.01em; }
+#aus-panel .aus-ar-ending-year { font-size: 96px; font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; background: linear-gradient(135deg, var(--ar-orange), var(--ar-pink) 46%, var(--ar-violet)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; font-variant-numeric: tabular-nums; }
+#aus-panel .aus-ar-ending-keyword { font-size: 11px; color: var(--ar-muted); }
+#aus-panel .aus-ar-ending-keyword strong { color: var(--ar-ink); font-weight: 800; margin-left: 6px; }
+#aus-panel .aus-ar-ending-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; width: 100%; padding: 16px 0; border-top: 1px solid var(--ar-line); border-bottom: 1px solid var(--ar-line); }
+#aus-panel .aus-ar-ending-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 68px; max-width: 112px; min-width: 0; }
+#aus-panel .aus-ar-ending-stat b { font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ar-ink); white-space: nowrap; }
+#aus-panel .aus-ar-ending-stat:nth-child(1) b { color: var(--ar-orange); }
+#aus-panel .aus-ar-ending-stat:nth-child(2) b { color: var(--ar-violet); }
+#aus-panel .aus-ar-ending-stat:nth-child(3) b { color: var(--ar-teal); }
+#aus-panel .aus-ar-ending-stat:nth-child(4) b { color: var(--ar-pink); }
+#aus-panel .aus-ar-ending-stat:nth-child(5) b { color: var(--ar-amber); }
+#aus-panel .aus-ar-ending-stat span { font-size: 10px; letter-spacing: 0.08em; color: var(--ar-muted); }
 #aus-panel .aus-ar-ending-bless { font-size: 12px; color: var(--ar-muted); line-height: 1.8; }
 #aus-panel .aus-ar-ending-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 #aus-panel .aus-ar-empty, #aus-panel .aus-ar-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px 20px; text-align: center; border: none; border-radius: 0; background: transparent; color: var(--ar-muted); font-size: 12px; line-height: 1.8; }
@@ -6548,7 +6562,9 @@
   #aus-panel .aus-ar-month-chart { height: 76px; gap: 4px; }
   #aus-panel .aus-ar-receipt { padding: 18px 14px 14px; }
   #aus-panel .aus-ar-session-card:first-child .aus-ar-session-val { font-size: 32px; }
-  #aus-panel .aus-ar-ending-summary { font-size: 20px; }
+  #aus-panel .aus-ar-ending-year { font-size: 84px; }
+  #aus-panel .aus-ar-persona-keyword { font-size: 34px; }
+  #aus-panel .aus-ar-ending-stat b { font-size: 24px; }
 }
 @container ausbody (max-width:760px) {
   #aus-panel .aus-ar-grid-4 .aus-ar-stat:first-child b { font-size: 40px; }
@@ -6557,7 +6573,9 @@
   #aus-panel .aus-ar-month-chart { height: 76px; gap: 4px; }
   #aus-panel .aus-ar-receipt { padding: 18px 14px 14px; }
   #aus-panel .aus-ar-session-card:first-child .aus-ar-session-val { font-size: 32px; }
-  #aus-panel .aus-ar-ending-summary { font-size: 20px; }
+  #aus-panel .aus-ar-ending-year { font-size: 84px; }
+  #aus-panel .aus-ar-persona-keyword { font-size: 34px; }
+  #aus-panel .aus-ar-ending-stat b { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #aus-panel .aus-ar *,
