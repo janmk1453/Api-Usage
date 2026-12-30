@@ -21,11 +21,29 @@ import {
 } from '../data/annual-report';
 
 const TOTAL_PAGES = 12;
+// 每页的背景大图形：占据版面与背景，前景只留关键数据与短句
+const PAGE_GLYPHS = ['🎭', '📊', '🕰️', '🎭', '💬', '🧠', '🧾', '🩺', '📸', '🧩', '🔮', '✨'];
 
 let currentPage = 0;
 let report: AnnualReport | null = null;
 let loadSeq = 0;
 let goOverview: (() => void) | null = null;
+let hintDismissed = false;
+let suppressClick = false;
+let dragBound = false;
+let keyHandler: ((event: any) => void) | null = null;
+let keyDoc: Document | null = null;
+
+interface ArDragState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  axis: 'x' | 'y' | null;
+  active: boolean;
+}
+let dragState: ArDragState | null = null;
 
 function getDoc(): Document {
   return (window.parent as any)?.document ?? document;
@@ -79,21 +97,37 @@ function sessionFullTitle(s: AnnualSessionStat): string {
 /* ---------------------------------- 页面外壳 ---------------------------------- */
 
 function pageShellHTML(r: AnnualReport, page: number): string {
-  const renderer = PAGE_RENDERERS[page] || PAGE_RENDERERS[0];
-  const inner = renderer(r);
+  // 12 页一次渲染进横向轨道：拖动跟手、切换过渡、圆点跳页都作用在同一组节点上，不重建 DOM
+  const slides = PAGE_RENDERERS.map((renderer, i) => (
+    `<section class="aus-ar-slide${i === page ? ' is-active' : ''}" data-ar-slide="${i}" aria-hidden="${i === page ? 'false' : 'true'}"><span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[i] || '✦'}</span>${renderer(r)}</section>`
+  )).join('');
   const dots = Array.from({ length: TOTAL_PAGES }, (_, i) => (
     `<button type="button" class="aus-ar-dot${i === page ? ' is-active' : ''}" data-annual-action="goto" data-annual-page="${i}" aria-label="第 ${i + 1} 页"${i === page ? ' aria-current="page"' : ''}></button>`
   )).join('');
-  return `<div class="aus-ar">
-    <div class="aus-ar-top">
-      <button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 14)}<span>返回概览</span></button>
-      <span class="aus-ar-counter">${page + 1} / ${TOTAL_PAGES}</span>
-    </div>
-    <div class="aus-ar-page" data-ar-page="${page}">${inner}</div>
-    <div class="aus-ar-nav">
-      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="prev"${page === 0 ? ' disabled' : ''}>上一页</button>
-      <div class="aus-ar-dots" aria-label="报告页数">${dots}</div>
-      <button type="button" class="aus-ar-btn" data-annual-action="next"${page === TOTAL_PAGES - 1 ? ' disabled' : ''}>下一页</button>
+  const percent = Math.round(((page + 1) / TOTAL_PAGES) * 100);
+  return `<div class="aus-ar" data-ar-ready="1">
+    <div class="aus-ar-glow aus-ar-glow-a" aria-hidden="true"></div>
+    <div class="aus-ar-glow aus-ar-glow-b" aria-hidden="true"></div>
+    <div class="aus-ar-stage">
+      <div class="aus-ar-top">
+        <button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 16)}<span>返回概览</span></button>
+        <span class="aus-ar-brand">${r.year} · 年度报告</span>
+        <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, '0')}</b> / ${TOTAL_PAGES}</span>
+      </div>
+      <div class="aus-ar-progress" aria-hidden="true"><i class="aus-ar-progress-fill" style="width:${percent}%"></i></div>
+      <div class="aus-ar-viewport">
+        <div class="aus-ar-track" style="transform:translate3d(-${page * 100}%,0,0)">${slides}</div>
+      </div>
+      <div class="aus-ar-bottom">
+        <button type="button" class="aus-ar-arrow aus-ar-arrow-prev" data-annual-action="prev" aria-label="上一页"${page === 0 ? ' disabled' : ''}>${icon('chevron-left', 20)}</button>
+        <div class="aus-ar-dots" role="tablist" aria-label="报告页数">${dots}</div>
+        <button type="button" class="aus-ar-arrow aus-ar-arrow-next" data-annual-action="next" aria-label="下一页"${page === TOTAL_PAGES - 1 ? ' disabled' : ''}>${icon('chevron-right', 20)}</button>
+      </div>
+      <div class="aus-ar-hint${hintDismissed ? ' is-hidden' : ''}" aria-hidden="true">
+        <span class="aus-ar-hint-arrows">${icon('chevron-left', 13)}${icon('chevron-right', 13)}</span>
+        <span class="aus-ar-hint-text-mobile">左右滑动翻页</span>
+        <span class="aus-ar-hint-text-desktop">拖动或 ← → 键翻页</span>
+      </div>
     </div>
   </div>`;
 }
@@ -355,7 +389,7 @@ function renderBillingPage(r: AnnualReport): string {
         <div class="aus-ar-receipt-title">${r.year} 年度账单</div>
         <div class="aus-ar-receipt-sub">API 用量统计 · 小票</div>
       </div>
-      <div class="aus-ar-receipt-line"><span>总花费</span><b>${fmtMoney(b.totalCost, 4)}</b></div>
+      <div class="aus-ar-receipt-line aus-ar-receipt-total"><span>总花费</span><b>${fmtMoney(b.totalCost, 4)}</b></div>
       ${hasBreakdown ? `
         <div class="aus-ar-receipt-line"><span>输入费用</span><b>${fmtMoney(b.inputCost, 4)}</b></div>
         <div class="aus-ar-receipt-line"><span>输出费用</span><b>${fmtMoney(b.outputCost, 4)}</b></div>
@@ -494,20 +528,21 @@ function radarSVG(scores: { label: string; value: number }[]): string {
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
   };
   let svg = `<svg class="aus-ar-radar" viewBox="0 0 300 244" role="img" aria-label="年度人格五维雷达图">`;
+  svg += `<defs><linearGradient id="aus-ar-radar-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ar-orange)"/><stop offset="0.55" stop-color="var(--ar-pink)"/><stop offset="1" stop-color="var(--ar-violet)"/></linearGradient></defs>`;
   for (const level of [0.25, 0.5, 0.75, 1]) {
     const pts = scores.map((_, i) => point(i, radius * level).map((n) => n.toFixed(1)).join(',')).join(' ');
-    svg += `<polygon points="${pts}" fill="none" stroke="var(--ds-border)" stroke-width="1"/>`;
+    svg += `<polygon points="${pts}" fill="none" stroke="var(--ar-line)" stroke-width="1"/>`;
   }
   for (let i = 0; i < scores.length; i++) {
     const [x, y] = point(i, radius);
-    svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ds-border)" stroke-width="1"/>`;
+    svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ar-line)" stroke-width="1"/>`;
   }
   const dataPoints = scores.map((s, i) => point(i, radius * Math.max(0, Math.min(100, s.value)) / 100).map((n) => n.toFixed(1)).join(',')).join(' ');
-  svg += `<polygon points="${dataPoints}" fill="var(--ds-orange)" fill-opacity="0.22" stroke="var(--ds-orange)" stroke-width="2"/>`;
+  svg += `<polygon points="${dataPoints}" fill="url(#aus-ar-radar-grad)" fill-opacity="0.35" stroke="var(--ar-orange)" stroke-width="2" stroke-linejoin="round"/>`;
   for (let i = 0; i < scores.length; i++) {
-    const [x, y] = point(i, radius + 22);
+    const [x, y] = point(i, radius + 24);
     const anchor = i === 1 ? 'start' : i === 4 ? 'end' : 'middle';
-    svg += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--ds-text-2)" font-size="12">${esc(scores[i].label)} ${scores[i].value}</text>`;
+    svg += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--ar-muted)" font-size="11" font-weight="600">${esc(scores[i].label)} ${scores[i].value}</text>`;
   }
   svg += '</svg>';
   return svg;
@@ -558,18 +593,78 @@ const PAGE_RENDERERS: ((r: AnnualReport) => string)[] = [
 
 /* ---------------------------------- 渲染入口 ---------------------------------- */
 
-function emptyHTML(year: number): string {
-  return `<div class="aus-ar">
-    <div class="aus-ar-top">
-      <button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 14)}<span>返回概览</span></button>
+function plainStageHTML(year: number, bodyHTML: string): string {
+  return `<div class="aus-ar aus-ar-plain">
+    <div class="aus-ar-glow aus-ar-glow-a" aria-hidden="true"></div>
+    <div class="aus-ar-glow aus-ar-glow-b" aria-hidden="true"></div>
+    <div class="aus-ar-stage">
+      <div class="aus-ar-top">
+        <button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 16)}<span>返回概览</span></button>
+        <span class="aus-ar-brand">${year} · 年度报告</span>
+      </div>
+      ${bodyHTML}
     </div>
-    <div class="aus-ar-empty">
+  </div>`;
+}
+
+function emptyHTML(year: number): string {
+  return plainStageHTML(year, `<div class="aus-ar-empty">
       <div class="aus-ar-empty-year">${year}</div>
       <div class="aus-ar-empty-title">这一年还没有使用记录</div>
       <div class="aus-ar-empty-sub">等有了聊天记录，再来翻开你的年度报告。</div>
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
-    </div>
-  </div>`;
+    </div>`);
+}
+
+function dismissHint(root: HTMLElement): void {
+  hintDismissed = true;
+  const hint = root.querySelector('.aus-ar-hint');
+  if (hint) hint.classList.add('is-hidden');
+}
+
+function trackOf(root: HTMLElement): HTMLElement | null {
+  return root.querySelector('.aus-ar-track') as HTMLElement | null;
+}
+
+function viewportOf(root: HTMLElement): HTMLElement | null {
+  return root.querySelector('.aus-ar-viewport') as HTMLElement | null;
+}
+
+/** 把当前页同步到轨道位置、圆点、页码、进度条、箭头与引导（不重建 DOM） */
+function applyPage(root: HTMLElement, opts?: { animate?: boolean; resetScroll?: boolean }): void {
+  const ar = root.querySelector('.aus-ar') as HTMLElement | null;
+  if (!ar) return;
+  const track = ar.querySelector('.aus-ar-track') as HTMLElement | null;
+  if (!track) return;
+  const page = currentPage;
+  const animate = opts?.animate !== false;
+  if (animate) track.classList.remove('is-dragging'); else track.classList.add('is-dragging');
+  track.style.transform = `translate3d(-${page * 100}%, 0, 0)`;
+  ar.querySelectorAll('.aus-ar-slide').forEach((el: any, i: number) => {
+    const active = i === page;
+    el.classList.toggle('is-active', active);
+    el.setAttribute('aria-hidden', active ? 'false' : 'true');
+    if (active && opts?.resetScroll) el.scrollTop = 0;
+  });
+  ar.querySelectorAll('.aus-ar-dot').forEach((el: any, i: number) => {
+    const active = i === page;
+    el.classList.toggle('is-active', active);
+    if (active) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  });
+  const counter = ar.querySelector('.aus-ar-counter');
+  if (counter) counter.innerHTML = `<b>${String(page + 1).padStart(2, '0')}</b> / ${TOTAL_PAGES}`;
+  const fill = ar.querySelector('.aus-ar-progress-fill') as HTMLElement | null;
+  if (fill) fill.style.width = `${Math.round(((page + 1) / TOTAL_PAGES) * 100)}%`;
+  const prev = ar.querySelector('[data-annual-action="prev"]') as HTMLButtonElement | null;
+  const next = ar.querySelector('[data-annual-action="next"]') as HTMLButtonElement | null;
+  if (prev) prev.disabled = page === 0;
+  if (next) next.disabled = page === TOTAL_PAGES - 1;
+  const hint = ar.querySelector('.aus-ar-hint');
+  if (hint) hint.classList.toggle('is-hidden', hintDismissed || page > 0);
+  if (!animate) {
+    const release = () => track.classList.remove('is-dragging');
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(release); else setTimeout(release, 0);
+  }
 }
 
 function paint(root: HTMLElement): void {
@@ -580,25 +675,31 @@ function paint(root: HTMLElement): void {
   }
   if (currentPage < 0 || currentPage >= TOTAL_PAGES) currentPage = 0;
   root.innerHTML = pageShellHTML(r, currentPage);
+  applyPage(root, { animate: false, resetScroll: true });
 }
 
-function setPage(page: number): void {
+function setPage(page: number, opts?: { animate?: boolean; resetScroll?: boolean }): void {
   const next = Math.max(0, Math.min(TOTAL_PAGES - 1, Math.floor(page)));
-  if (next === currentPage) return;
-  currentPage = next;
   const doc = getDoc();
   const root = doc.getElementById('aus-annual-root') as HTMLElement | null;
-  if (root) paint(root);
-  try {
-    const main = doc.getElementById('aus-main') as HTMLElement | null;
-    if (main) main.scrollTop = 0;
-  } catch {}
+  if (!root) return;
+  const changed = next !== currentPage;
+  currentPage = next;
+  if (changed && next > 0) hintDismissed = true;
+  applyPage(root, { animate: opts?.animate !== false, resetScroll: changed || opts?.resetScroll === true });
+  if (changed) {
+    try {
+      const main = doc.getElementById('aus-main') as HTMLElement | null;
+      if (main) main.scrollTop = 0;
+    } catch {}
+  }
 }
 
 /** 进入报告页前重置到封面（每次从入口进来都从头开始） */
 export function resetAnnualReport(): void {
   currentPage = 0;
   report = null;
+  hintDismissed = false;
 }
 
 /** 渲染当前年度报告（切到 annual 视图或数据刷新时调用） */
@@ -614,18 +715,109 @@ export function renderAnnualReportView(): void {
     paint(root);
     return;
   }
-  root.innerHTML = '<div class="aus-ar"><div class="aus-ar-loading">正在整理你的年度记录…</div></div>';
+  root.innerHTML = plainStageHTML(year, '<div class="aus-ar-loading">正在整理你的年度记录…</div>');
   repository.getAllHistoryLite().then((all) => {
     if (token !== loadSeq) return;
     report = buildAnnualReport(all, year);
     paint(root);
   }).catch(() => {
     if (token !== loadSeq) return;
-    root.innerHTML = `<div class="aus-ar">
-      <div class="aus-ar-top"><button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 14)}<span>返回概览</span></button></div>
-      <div class="aus-ar-empty"><div class="aus-ar-empty-title">年度记录读取失败</div><div class="aus-ar-empty-sub">请稍后再试。</div></div>
-    </div>`;
+    root.innerHTML = plainStageHTML(year, '<div class="aus-ar-empty"><div class="aus-ar-empty-title">年度记录读取失败</div><div class="aus-ar-empty-sub">请稍后再试。</div><button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button></div>');
   });
+}
+
+/** 拖动 / 滑动翻页的收尾：超过阈值翻页，否则回弹 */
+function finishDrag(root: HTMLElement, event: any, cancelled: boolean): void {
+  const state = dragState;
+  if (!state || (event && event.pointerId !== state.pointerId)) return;
+  dragState = null;
+  const track = trackOf(root);
+  const viewport = viewportOf(root);
+  if (!track || !viewport) return;
+  track.classList.remove('is-dragging');
+  if (!state.active) return;
+  suppressClick = true;
+  setTimeout(() => { suppressClick = false; }, 80);
+  const dx = state.lastX - state.startX;
+  const width = viewport.clientWidth || 1;
+  const threshold = Math.max(48, Math.min(110, width * 0.2));
+  let target = currentPage;
+  if (!cancelled && Math.abs(dx) >= threshold) target = dx < 0 ? currentPage + 1 : currentPage - 1;
+  target = Math.max(0, Math.min(TOTAL_PAGES - 1, target));
+  if (target !== currentPage) {
+    currentPage = target;
+    if (currentPage > 0) hintDismissed = true;
+    applyPage(root, { animate: true, resetScroll: true });
+  } else {
+    applyPage(root, { animate: true });
+  }
+}
+
+/** 绑定左右滑动 / 鼠标拖动（根节点只绑一次） */
+function bindAnnualPointer(root: HTMLElement): void {
+  if (dragBound) return;
+  dragBound = true;
+  root.addEventListener('pointerdown', (event: any) => {
+    suppressClick = false;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const target = event.target as Element | null;
+    if (target?.closest?.('button, a, input, textarea, select, [data-no-drag]')) return;
+    if (!trackOf(root)) return;
+    dragState = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY, axis: null, active: false };
+  });
+  root.addEventListener('pointermove', (event: any) => {
+    const state = dragState;
+    if (!state || event.pointerId !== state.pointerId) return;
+    const dx = event.clientX - state.startX;
+    const dy = event.clientY - state.startY;
+    if (!state.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { state.axis = 'y'; return; }
+      if (state.axis === 'y') return;
+      state.active = true;
+      const track = trackOf(root);
+      const viewport = viewportOf(root);
+      if (!track || !viewport) return;
+      try { viewport.setPointerCapture?.(event.pointerId); } catch {}
+      track.classList.add('is-dragging');
+      dismissHint(root);
+    }
+    state.lastX = event.clientX;
+    state.lastY = event.clientY;
+    let delta = event.clientX - state.startX;
+    if ((currentPage === 0 && delta > 0) || (currentPage === TOTAL_PAGES - 1 && delta < 0)) delta *= 0.32;
+    const track = trackOf(root);
+    if (track) track.style.transform = `translate3d(calc(${-currentPage * 100}% + ${delta}px), 0, 0)`;
+    if (event.cancelable) event.preventDefault();
+  }, { passive: false });
+  const end = (event: any) => finishDrag(root, event, event.type === 'pointercancel');
+  root.addEventListener('pointerup', end);
+  root.addEventListener('pointercancel', end);
+  // 拖动结束后浏览器仍会补一个 click，捕获阶段吞掉它，避免误触开始 / 圆点按钮
+  root.addEventListener('click', (event: any) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+}
+
+/** 键盘左右键翻页（只在年度报告层可见时生效） */
+function bindAnnualKeys(doc: Document): void {
+  if (keyHandler && keyDoc) {
+    try { keyDoc.removeEventListener('keydown', keyHandler); } catch {}
+  }
+  keyHandler = (event: any) => {
+    const view = doc.querySelector('[data-view="annual"]') as HTMLElement | null;
+    if (!view || view.style.display === 'none') return;
+    const target = event.target as HTMLElement | null;
+    const tag = String(target?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target as any)?.isContentEditable) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); setPage(currentPage - 1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); setPage(currentPage + 1); }
+  };
+  keyDoc = doc;
+  doc.addEventListener('keydown', keyHandler);
 }
 
 /** 绑定报告页内的翻页 / 返回按钮（面板创建时调用一次） */
@@ -635,7 +827,7 @@ export function initAnnualReportView(opts: { go: () => void }): void {
   const root = doc.getElementById('aus-annual-root') as HTMLElement | null;
   if (!root) return;
   root.onclick = (event: any) => {
-    const target = event.target as HTMLElement | null;
+    const target = event.target as Element | null;
     const btn = target?.closest?.('[data-annual-action]') as HTMLElement | null;
     if (!btn) return;
     const action = btn.getAttribute('data-annual-action');
@@ -643,14 +835,15 @@ export function initAnnualReportView(opts: { go: () => void }): void {
     if (action === 'prev') { setPage(currentPage - 1); return; }
     if (action === 'next') { setPage(currentPage + 1); return; }
     if (action === 'start') { setPage(1); return; }
-    if (action === 'restart') { setPage(0); return; }
+    if (action === 'restart') { hintDismissed = false; setPage(0); return; }
     if (action === 'goto') {
       const page = Number(btn.getAttribute('data-annual-page'));
       if (Number.isFinite(page)) setPage(page);
     }
   };
+  bindAnnualPointer(root);
+  bindAnnualKeys(doc);
 }
-
 /** 概览顶部入口横幅：没有当年记录时隐藏 */
 export function renderAnnualBanner(history?: any[] | null): void {
   const doc = getDoc();

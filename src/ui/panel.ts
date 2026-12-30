@@ -2284,13 +2284,10 @@ export function createPanel() {
            <div data-view="tap" style="display:none;">
              <div id="aus-tap-root"></div>
            </div>
-           <div data-view="log" style="display:none;">
-             <div id="aus-log-body"></div>
-           </div>
-           <div data-view="annual" style="display:none;">
-             <div id="aus-annual-root"></div>
-           </div>
-           <div data-view="stats" style="display:none;">
+          <div data-view="log" style="display:none;">
+            <div id="aus-log-body"></div>
+          </div>
+          <div data-view="stats" style="display:none;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon('chevron-down', 14)}</div>
@@ -2574,6 +2571,10 @@ export function createPanel() {
           <span class="aus-bottom-label">${t.label}</span>
           ${t.view === 'settings' ? '<span class="aus-bottom-badge" data-update-badge="1" data-on="0" title="检测到新版本，去「设置 → 关于」查看">新版本</span>' : ''}
         </div>`).join('')}
+    </div>
+    <!-- 年度报告：面板直属全屏层，不走 #aus-main（避免 container-type 的包含块把 fixed/absolute 层困住） -->
+    <div data-view="annual" class="aus-ar-view" style="display:none;">
+      <div id="aus-annual-root"></div>
     </div>
   `;
   // 侧栏抽屉遮罩：仅「移动端兼容 UI」关闭 + 窄屏时出现，点遮罩关闭抽屉
