@@ -6327,7 +6327,7 @@
 #aus-panel .aus-ar-cover-stats > div:nth-child(1) b { color: var(--ar-orange); }
 #aus-panel .aus-ar-cover-stats > div:nth-child(2) b { color: var(--ar-violet); }
 #aus-panel .aus-ar-cover-stats > div:nth-child(3) b { color: var(--ar-teal); }
-#aus-panel .aus-ar-cover-stats span { font-size: 10px; letter-spacing: 0.1em; color: var(--ar-muted); }
+#aus-panel .aus-ar-cover-stats > div > span { font-size: 10px; letter-spacing: 0.1em; color: var(--ar-muted); }
 #aus-panel .aus-ar-cover-sub { font-size: 12px; color: var(--ar-muted); line-height: 1.7; max-width: 280px; }
 #aus-panel .aus-ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px; border: none; border-radius: 999px; background: var(--ar-surface); color: var(--ar-ink); font-size: 12px; font-weight: 700; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease; }
 #aus-panel .aus-ar-btn:hover:not(:disabled) { background: var(--ar-line); }
@@ -6350,7 +6350,7 @@
 #aus-panel .aus-ar-grid { display: grid; gap: 22px 16px; min-width: 0; }
 #aus-panel .aus-ar-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #aus-panel .aus-ar-stat { display: flex; flex-direction: column; gap: 4px; padding: 0; border: none; border-radius: 0; background: transparent; min-width: 0; }
-#aus-panel .aus-ar-stat span { font-size: 10px; letter-spacing: 0.1em; color: var(--ar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+#aus-panel .aus-ar-stat > span { font-size: 10px; letter-spacing: 0.1em; color: var(--ar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 #aus-panel .aus-ar-stat b { font-size: 22px; font-weight: 800; color: var(--ar-ink); font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 #aus-panel .aus-ar-grid-4 .aus-ar-stat:first-child { grid-column: 1 / -1; }
 #aus-panel .aus-ar-grid-4 .aus-ar-stat:first-child b { font-size: 46px; line-height: 1; background: linear-gradient(135deg, var(--ar-orange), var(--ar-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
@@ -6362,11 +6362,11 @@
 #aus-panel .aus-ar-milestones { display: grid; grid-template-columns: 1fr; gap: 0; }
 #aus-panel .aus-ar-milestones > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--ar-line); min-width: 0; }
 #aus-panel .aus-ar-milestones > div:last-child { border-bottom: none; }
-#aus-panel .aus-ar-milestones span { font-size: 11px; color: var(--ar-muted); flex-shrink: 0; }
+#aus-panel .aus-ar-milestones > div > span { font-size: 11px; color: var(--ar-muted); flex-shrink: 0; }
 #aus-panel .aus-ar-milestones b { font-size: 13px; color: var(--ar-ink); font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; text-align: right; }
 #aus-panel .aus-ar-card.aus-ar-fun { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 18px; border: none; border-radius: 22px; background: linear-gradient(135deg, var(--ar-halo-a), var(--ar-halo-b)); }
 #aus-panel .aus-ar-fun-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-#aus-panel .aus-ar-fun-item span { font-size: 10px; color: var(--ar-muted); }
+#aus-panel .aus-ar-fun-item > span { font-size: 10px; color: var(--ar-muted); }
 #aus-panel .aus-ar-fun-item b { font-size: 20px; font-weight: 800; color: var(--ar-ink); letter-spacing: -0.01em; }
 #aus-panel .aus-ar-fun-item:nth-child(1) b { color: var(--ar-orange); }
 #aus-panel .aus-ar-fun-item:nth-child(2) b { color: var(--ar-violet); }
@@ -6417,7 +6417,7 @@
 #aus-panel .aus-ar-facts { display: grid; grid-template-columns: 1fr; gap: 0; }
 #aus-panel .aus-ar-fact { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-radius: 0; border-bottom: 1px solid var(--ar-line); background: transparent; min-width: 0; }
 #aus-panel .aus-ar-fact:last-child { border-bottom: none; }
-#aus-panel .aus-ar-fact span { font-size: 10px; color: var(--ar-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+#aus-panel .aus-ar-fact > span { font-size: 10px; color: var(--ar-muted); letter-spacing: 0.08em; text-transform: uppercase; }
 #aus-panel .aus-ar-fact b { font-size: 17px; font-weight: 800; color: var(--ar-ink); overflow-wrap: anywhere; line-height: 1.3; }
 #aus-panel .aus-ar-fact:nth-child(1) b { color: var(--ar-orange); }
 #aus-panel .aus-ar-fact:nth-child(2) b { color: var(--ar-violet); }
@@ -6494,7 +6494,7 @@
 #aus-panel .aus-ar-ending-stat[data-ending-stat="sessions"] b { color: var(--ar-violet); }
 #aus-panel .aus-ar-ending-stat[data-ending-stat="requests"] b { color: var(--ar-teal); }
 #aus-panel .aus-ar-ending-stat[data-ending-stat="days"] b { color: var(--ar-amber); }
-#aus-panel .aus-ar-ending-stat span { font-size: 10px; letter-spacing: 0.08em; color: var(--ar-muted); }
+#aus-panel .aus-ar-ending-stat > span { font-size: 10px; letter-spacing: 0.08em; color: var(--ar-muted); }
 #aus-panel .aus-ar-ending-bless { font-size: 12px; color: var(--ar-muted); line-height: 1.8; }
 #aus-panel .aus-ar-ending-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 #aus-panel .aus-ar-empty, #aus-panel .aus-ar-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px 20px; text-align: center; border: none; border-radius: 0; background: transparent; color: var(--ar-muted); font-size: 12px; line-height: 1.8; }

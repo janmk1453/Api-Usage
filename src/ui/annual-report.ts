@@ -72,6 +72,11 @@ function fmtTokens(value: number): string {
   return title ? `<span title="${esc(title)} tokens">${text}</span>` : text;
 }
 
+/** 纯文本 token 格式：只能放进 HTML 属性（title / aria-label）时使用，不能把 fmtTokens 的 HTML 塞进属性。 */
+function fmtTokensText(value: number): string {
+  try { return formatToken(value, tokenUnitOf(state.settings)); } catch { return String(value); }
+}
+
 function fmtDate(dateStr: string): string {
   const parts = String(dateStr || '').split('-');
   if (parts.length !== 3) return esc(dateStr);
@@ -210,7 +215,7 @@ function renderRhythmPage(r: AnnualReport): string {
   )).join('');
   const maxMonth = Math.max(1, ...r.monthly.map((m) => m.requests));
   const monthBars = r.monthly.map((m) => (
-    `<div class="aus-ar-month" title="${m.month} 月 · ${m.requests} 次请求 · ${fmtTokens(m.tokens)} tokens">
+    `<div class="aus-ar-month" title="${m.month} 月 · ${m.requests} 次请求 · ${esc(fmtTokensText(m.tokens))} tokens">
       <div class="aus-ar-month-track"><div class="aus-ar-month-bar" style="height:${m.requests > 0 ? Math.max(4, Math.round(m.requests / maxMonth * 100)) : 0}%"></div></div>
       <span>${m.month}</span>
     </div>`

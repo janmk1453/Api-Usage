@@ -63,6 +63,14 @@ describe('年度报告视图接入', () => {
     expect(annualCode).toContain('aus-ar-ending-stats');
   });
 
+  it('数字里的 token 文本不进入 HTML 属性，标签小字样式只作用于直接子元素', () => {
+    expect(annualCode).toContain('fmtTokensText(m.tokens)');
+    expect(annualCode).not.toContain('${fmtTokens(m.tokens)} tokens">');
+    expect(cssCode).toContain('#aus-panel .aus-ar-ending-stat > span');
+    expect(cssCode).toContain('#aus-panel .aus-ar-stat > span');
+    expect(cssCode).toContain('#aus-panel .aus-ar-cover-stats > div > span');
+  });
+
   it('概览渲染时刷新横幅，样式覆盖两套窄屏断点', () => {
     expect(overviewCode).toContain('renderAnnualBanner(');
     expect(cssCode).toContain('.aus-ar-banner');
