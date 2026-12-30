@@ -3,17 +3,17 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { C as walletBalanceToCny, O as DEEPSEEK_WALLET_ID, S as mergeWalletCollections, _ as cloneWallet, b as findWalletForHistory, c as sanitizeHistoryTiming, d as getPricing, g as pricingSourceLabel, h as normalizeModel, i as saveWalletApiKey, m as isWalletPeakHour, p as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, u as calcSavings, v as defaultContextLimitForModel, w as walletPendingModelCount, x as findWalletModel } from "./repository-DPNELpnv.js";
+import { C as walletBalanceToCny, O as DEEPSEEK_WALLET_ID, S as mergeWalletCollections, _ as cloneWallet, b as findWalletForHistory, c as sanitizeHistoryTiming, d as getPricing, g as pricingSourceLabel, h as normalizeModel, i as saveWalletApiKey, m as isWalletPeakHour, p as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, u as calcSavings, v as defaultContextLimitForModel, w as walletPendingModelCount, x as findWalletModel } from "./repository-pboLdDaW.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
 import { a as isReliableCacheSample, c as matchesRequestType, d as isTruncatedOf, i as isEstimatedEntry, n as interruptKindOf, o as isReliableForecastSample, r as isConversationEntry, s as isReliablePerformanceSample, t as REQUEST_TYPE_KEYS } from "./sample-quality-CZfgh7ZL.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-B8yeQ_GR.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CVvGsutw.js";
 import { r as registerRequestOriginSelf } from "./request-origin-DqpBionH.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-ULb5ch1B.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-bJFPQBhZ.js";
-import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CEFQvcbt.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-Dlx6A81q.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BEEe1MyR.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-B4KF8BRM.js";
+import { t as icon } from "./icons-z9elR6Qj.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CPaF30Bd.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CNwNQZfl.js";
 import { n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-BK5aed8e.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CSgHdY4V.js";
 //#region src/services/import-export.ts
@@ -2912,6 +2912,744 @@ function buildAnnualBadges(report, tavern) {
 	}
 	return badges;
 }
+var SHARE_TEMPLATE_IDS = [
+	"neon",
+	"paper",
+	"ticket",
+	"grid"
+];
+var SHARE_TEMPLATE_NAMES = {
+	neon: "霓虹夜行",
+	paper: "日光纸感",
+	ticket: "热感小票",
+	grid: "赛博网格"
+};
+var DEFAULT_SHARE_CONFIG = {
+	template: "neon",
+	items: [
+		"requests",
+		"tokens",
+		"roles",
+		"topRole"
+	],
+	signature: ""
+};
+function intText(n) {
+	const v = Number(n);
+	return Number.isFinite(v) ? Math.round(v).toLocaleString("zh-CN") : "0";
+}
+function moneyText$1(cny) {
+	try {
+		return formatMoney(cny || 0, 2);
+	} catch {
+		return "¥" + (cny || 0).toFixed(2);
+	}
+}
+/** 依据报告与酒馆数据列出可上卡的项；缺数据的项直接不出现 */
+function buildShareItems(report, tavern) {
+	if (!report || !report.hasData) return [];
+	const items = [];
+	items.push({
+		id: "requests",
+		label: "发出请求",
+		value: intText(report.totalRequests),
+		unit: "次"
+	});
+	if (report.totalTokens > 0) items.push({
+		id: "tokens",
+		label: "消耗 tokens",
+		value: formatTokenFull(report.totalTokens),
+		unit: "tokens"
+	});
+	if (report.totalCost > 0) items.push({
+		id: "cost",
+		label: "全年花费",
+		value: moneyText$1(report.totalCost),
+		unit: ""
+	});
+	if (report.activeDays > 0) items.push({
+		id: "days",
+		label: "活跃天数",
+		value: intText(report.activeDays),
+		unit: "天"
+	});
+	if (report.roles.count > 0) items.push({
+		id: "roles",
+		label: "对过戏的角色",
+		value: intText(report.roles.count),
+		unit: "位"
+	});
+	const topRole = report.roles.top[0];
+	if (topRole) items.push({
+		id: "topRole",
+		label: "最常聊的角色",
+		value: topRole.name,
+		unit: ""
+	});
+	const topModel = report.models.topModel;
+	if (topModel) items.push({
+		id: "topModel",
+		label: "本命模型",
+		value: topModel.model,
+		unit: ""
+	});
+	if (report.latestTime) items.push({
+		id: "night",
+		label: "最晚还醒着",
+		value: report.latestTime.time,
+		unit: ""
+	});
+	if (tavern) {
+		const word = tavern.words[0];
+		if (word) items.push({
+			id: "hotword",
+			label: "年度热词",
+			value: word.word,
+			unit: ""
+		});
+		if (tavern.swipes > 0) items.push({
+			id: "swipes",
+			label: "重选世界线",
+			value: intText(tavern.swipes),
+			unit: "次"
+		});
+		if (tavern.aiChars > 0) items.push({
+			id: "lines",
+			label: "角色台词",
+			value: intText(tavern.aiChars),
+			unit: "字"
+		});
+	}
+	const badges = buildAnnualBadges(report, tavern);
+	if (badges.length > 0) items.push({
+		id: "badges",
+		label: "点亮徽章",
+		value: intText(badges.length),
+		unit: "枚"
+	});
+	return items;
+}
+/** 只留两个及以上字符、去掉控制字符并压空白：给署名一个干净的字符串 */
+function cleanShareSignature(raw) {
+	const text = String(raw == null ? "" : raw).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+	return Array.from(text).slice(0, 16).join("").trim();
+}
+/**
+* 把任意来源（可能是上次的选择 / 外部传入）归一成当前可用的合法配置：
+* 模板非法回默认、只保留仍可用的项并去重、最多 SHARE_MAX_ITEMS 项、空则补默认（取可用项前几个）。
+*/
+function normalizeShareConfig(raw, available) {
+	const ids = available.map((i) => i.id);
+	const rawTemplate = raw && typeof raw.template === "string" ? raw.template : "";
+	const template = SHARE_TEMPLATE_IDS.indexOf(rawTemplate) >= 0 ? rawTemplate : DEFAULT_SHARE_CONFIG.template;
+	const picked = [];
+	const seen = /* @__PURE__ */ new Set();
+	const rawItems = Array.isArray(raw?.items) ? raw.items : [];
+	for (const id of rawItems) {
+		if (seen.has(id) || ids.indexOf(id) < 0) continue;
+		seen.add(id);
+		picked.push(id);
+		if (picked.length >= 6) break;
+	}
+	if (!picked.length) {
+		for (const def of DEFAULT_SHARE_CONFIG.items) {
+			if (ids.indexOf(def) < 0 || seen.has(def)) continue;
+			seen.add(def);
+			picked.push(def);
+			if (picked.length >= Math.min(6, 4)) break;
+		}
+		if (!picked.length && ids.length) picked.push(ids[0]);
+	}
+	return {
+		template,
+		items: picked,
+		signature: cleanShareSignature(raw?.signature)
+	};
+}
+//#endregion
+//#region src/ui/annual-share.ts
+/**
+* 年度报告分享卡工作室：4 套自绘样式（canvas 1080×1440 PNG）+ 可选数据项 + 署名。
+*
+* - 只读年度报告与酒馆年度数据，不新增采集、不落盘（选择只留在本次会话内存里）；
+* - 画布是独立视觉系统，色板写在 TEMPLATES 里（canvas 无法使用 CSS 变量）；
+* - 预览用 data URL 方便手机长按保存；保存走 <a download>，复制走 Clipboard API，失败给提示。
+*/
+var SANS = "'PingFang SC','Microsoft YaHei','Noto Sans SC','Hiragino Sans GB',system-ui,-apple-system,sans-serif";
+var TEMPLATES = {
+	neon: {
+		glyph: "🌌",
+		font: SANS,
+		bg: [
+			"#0b0818",
+			"#241242",
+			"#3a1250"
+		],
+		ink: "#f8f4ff",
+		muted: "rgba(248,244,255,0.60)",
+		surface: "rgba(255,255,255,0.07)",
+		accent: [
+			"#ff9a66",
+			"#ff4f9a",
+			"#a78bfa"
+		],
+		line: "rgba(255,255,255,0.12)",
+		decoration: "halo",
+		swatch: "linear-gradient(135deg,#0b0818,#2d1552 55%,#6a1e6f)"
+	},
+	paper: {
+		glyph: "🌾",
+		font: "'Songti SC','Noto Serif SC','SimSun',serif",
+		bg: ["#fffdf8", "#f6ecdd"],
+		ink: "#201b15",
+		muted: "rgba(32,27,21,0.55)",
+		surface: "rgba(32,27,21,0.05)",
+		accent: [
+			"#f26b3a",
+			"#ef4f8b",
+			"#7b5cff"
+		],
+		line: "rgba(32,27,21,0.12)",
+		decoration: "paper",
+		swatch: "linear-gradient(135deg,#fffdf8,#f3e4cf 60%,#efd7bd)"
+	},
+	ticket: {
+		glyph: "🎫",
+		font: "'SFMono-Regular',Menlo,Consolas,'Courier New',monospace",
+		bg: ["#f5efe4", "#e6ddcc"],
+		ink: "#2b241b",
+		muted: "rgba(43,36,27,0.58)",
+		surface: "rgba(43,36,27,0.06)",
+		accent: [
+			"#c2410c",
+			"#b45309",
+			"#8a5a2b"
+		],
+		line: "rgba(43,36,27,0.3)",
+		decoration: "ticket",
+		swatch: "repeating-linear-gradient(135deg,#f5efe4 0 10px,#e6ddcc 10px 20px)"
+	},
+	grid: {
+		glyph: "🛸",
+		font: SANS,
+		bg: [
+			"#03141c",
+			"#05212a",
+			"#03202a"
+		],
+		ink: "#e9fbff",
+		muted: "rgba(233,251,255,0.56)",
+		surface: "rgba(160,240,255,0.07)",
+		accent: [
+			"#3de0c1",
+			"#3aa0ff",
+			"#a78bfa"
+		],
+		line: "rgba(120,220,255,0.16)",
+		decoration: "grid",
+		swatch: "linear-gradient(135deg,#03141c,#0a3340 50%,#0f3f52)"
+	}
+};
+var CARD_W = 1080;
+var CARD_H = 1440;
+var PAD = 76;
+var GAP = 36;
+var CELL_H = 176;
+var host = null;
+var docRef = null;
+var source = null;
+var config = normalizeShareConfig(null, []);
+var liveCanvas = null;
+var open = false;
+var escDoc = null;
+var ESC_HANDLER = (event) => {
+	if (!open) return;
+	if (event.key === "Escape") {
+		if (event.cancelable) event.preventDefault();
+		closeAnnualShare();
+	}
+};
+function roundRectPath(ctx, x, y, w, h, r) {
+	const rr = Math.min(r, w / 2, h / 2);
+	ctx.beginPath();
+	ctx.moveTo(x + rr, y);
+	ctx.lineTo(x + w - rr, y);
+	ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+	ctx.lineTo(x + w, y + h - rr);
+	ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+	ctx.lineTo(x + rr, y + h);
+	ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+	ctx.lineTo(x, y + rr);
+	ctx.quadraticCurveTo(x, y, x + rr, y);
+	ctx.closePath();
+}
+/** 按最大宽度自动缩字号，仍放不下就截断加省略号；返回实际绘制宽度 */
+function drawFit(ctx, text, x, y, maxW, weight, size, minSize, family) {
+	let s = size;
+	let t = String(text == null ? "" : text);
+	ctx.font = weight + " " + s + "px " + family;
+	while (s > minSize && ctx.measureText(t).width > maxW) {
+		s -= 4;
+		ctx.font = weight + " " + s + "px " + family;
+	}
+	if (ctx.measureText(t).width > maxW) {
+		while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+		t = t.replace(/\s+$/, "") + "…";
+		ctx.font = weight + " " + s + "px " + family;
+	}
+	ctx.fillText(t, x, y);
+	return ctx.measureText(t).width;
+}
+/** 把一张分享卡画进给定 canvas（1080×1440，纯绘制，不读写任何状态） */
+function paintShareCard(canvas, src, cfg) {
+	const tpl = TEMPLATES[cfg.template] || TEMPLATES.neon;
+	const report = src.report;
+	canvas.width = CARD_W;
+	canvas.height = CARD_H;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return;
+	ctx.save();
+	ctx.textBaseline = "alphabetic";
+	ctx.textAlign = "left";
+	const bg = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
+	bg.addColorStop(0, tpl.bg[0]);
+	bg.addColorStop(.55, tpl.bg[1]);
+	bg.addColorStop(1, tpl.bg[2]);
+	ctx.fillStyle = bg;
+	ctx.fillRect(0, 0, CARD_W, CARD_H);
+	if (tpl.decoration === "halo") {
+		ctx.globalAlpha = .3;
+		const h1 = ctx.createRadialGradient(CARD_W * .88, 140, 0, CARD_W * .88, 140, 640);
+		h1.addColorStop(0, tpl.accent[1]);
+		h1.addColorStop(1, "rgba(0,0,0,0)");
+		ctx.fillStyle = h1;
+		ctx.beginPath();
+		ctx.arc(CARD_W * .88, 140, 640, 0, Math.PI * 2);
+		ctx.fill();
+		const h2 = ctx.createRadialGradient(110, 1320, 0, 110, 1320, 560);
+		h2.addColorStop(0, tpl.accent[2]);
+		h2.addColorStop(1, "rgba(0,0,0,0)");
+		ctx.fillStyle = h2;
+		ctx.beginPath();
+		ctx.arc(110, 1320, 560, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.globalAlpha = 1;
+	} else if (tpl.decoration === "paper") {
+		ctx.strokeStyle = tpl.line;
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.moveTo(PAD, 190);
+		ctx.lineTo(1004, 190);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(PAD, 1284);
+		ctx.lineTo(1004, 1284);
+		ctx.stroke();
+		ctx.fillStyle = tpl.accent[0];
+		ctx.beginPath();
+		ctx.arc(992, 116, 9, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = tpl.accent[1];
+		ctx.beginPath();
+		ctx.arc(964, 116, 5, 0, Math.PI * 2);
+		ctx.fill();
+	} else if (tpl.decoration === "grid") {
+		ctx.strokeStyle = tpl.line;
+		ctx.lineWidth = 1;
+		for (let gx = 0; gx <= CARD_W; gx += 72) {
+			ctx.beginPath();
+			ctx.moveTo(gx, 0);
+			ctx.lineTo(gx, CARD_H);
+			ctx.stroke();
+		}
+		for (let gy = 0; gy <= CARD_H; gy += 72) {
+			ctx.beginPath();
+			ctx.moveTo(0, gy);
+			ctx.lineTo(CARD_W, gy);
+			ctx.stroke();
+		}
+		ctx.strokeStyle = tpl.accent[0];
+		ctx.lineWidth = 5;
+		ctx.beginPath();
+		ctx.moveTo(102, 36);
+		ctx.lineTo(36, 36);
+		ctx.lineTo(36, 102);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(978, 1404);
+		ctx.lineTo(1044, 1404);
+		ctx.lineTo(1044, 1338);
+		ctx.stroke();
+	} else if (tpl.decoration === "ticket") {
+		ctx.strokeStyle = tpl.line;
+		ctx.lineWidth = 3;
+		ctx.setLineDash([12, 14]);
+		ctx.beginPath();
+		ctx.moveTo(PAD, 190);
+		ctx.lineTo(1004, 190);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(PAD, 1284);
+		ctx.lineTo(1004, 1284);
+		ctx.stroke();
+		ctx.setLineDash([]);
+		ctx.fillStyle = tpl.bg[0];
+		ctx.beginPath();
+		ctx.arc(0, 1284, 30, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.beginPath();
+		ctx.arc(CARD_W, 1284, 30, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.beginPath();
+		ctx.arc(0, 190, 30, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.beginPath();
+		ctx.arc(CARD_W, 190, 30, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.save();
+	ctx.globalAlpha = .16;
+	ctx.textAlign = "center";
+	ctx.font = "400 420px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+	ctx.fillText(tpl.glyph, 830, 540);
+	ctx.restore();
+	ctx.fillStyle = tpl.muted;
+	ctx.font = "600 26px " + tpl.font;
+	ctx.fillText("API USAGE · " + report.year + " 年度报告", PAD, 122);
+	const yg = ctx.createLinearGradient(PAD, 0, 796, 0);
+	yg.addColorStop(0, tpl.accent[0]);
+	yg.addColorStop(.55, tpl.accent[1]);
+	yg.addColorStop(1, tpl.accent[2]);
+	ctx.fillStyle = yg;
+	ctx.font = "900 220px " + tpl.font;
+	ctx.fillText(String(report.year), 70, 340);
+	ctx.fillStyle = tpl.muted;
+	ctx.font = "600 28px " + tpl.font;
+	ctx.fillText("年度关键词", PAD, 406);
+	ctx.fillStyle = tpl.ink;
+	drawFit(ctx, report.persona.keyword, PAD, 494, 928, 900, 84, 44, tpl.font);
+	const items = buildShareItems(report, src.tavern).filter((it) => cfg.items.indexOf(it.id) >= 0);
+	const cols = items.length > 1 ? 2 : 1;
+	const colW = cols === 2 ? 446 : 928;
+	const startY = 566;
+	items.forEach((it, i) => {
+		const col = cols === 2 ? i % 2 : 0;
+		const row = cols === 2 ? Math.floor(i / 2) : i;
+		const x = PAD + col * (colW + GAP);
+		const y = startY + row * 202;
+		roundRectPath(ctx, x, y, colW, CELL_H, 30);
+		ctx.fillStyle = tpl.surface;
+		ctx.fill();
+		ctx.fillStyle = tpl.muted;
+		ctx.font = "600 24px " + tpl.font;
+		ctx.fillText(it.label, x + 28, y + 58);
+		ctx.fillStyle = tpl.ink;
+		const w = drawFit(ctx, it.value, x + 28, y + 124, colW - 56 - (it.unit ? 74 : 0), 900, 54, 26, tpl.font);
+		if (it.unit) {
+			ctx.fillStyle = tpl.muted;
+			ctx.font = "700 26px " + tpl.font;
+			ctx.fillText(it.unit, x + 28 + w + 10, y + 124);
+		}
+	});
+	const footY = 1356;
+	if (cfg.signature) {
+		ctx.fillStyle = tpl.ink;
+		drawFit(ctx, cfg.signature, PAD, footY, 588, 800, 40, 24, tpl.font);
+	}
+	ctx.fillStyle = tpl.muted;
+	ctx.font = "600 24px " + tpl.font;
+	ctx.textAlign = "right";
+	ctx.fillText("Api-Usage · 年度报告", 1004, footY);
+	ctx.restore();
+}
+function studioHTML(items, pending) {
+	const year = String(source?.report.year || 2026);
+	const tiles = SHARE_TEMPLATE_IDS.map((id) => {
+		const active = id === config.template;
+		const tpl = TEMPLATES[id];
+		return `<button type="button" class="aus-share-tile${active ? " is-active" : ""}" data-share-template="${id}" aria-pressed="${active ? "true" : "false"}" title="${esc$3(SHARE_TEMPLATE_NAMES[id])}"><span class="aus-share-tile-swatch" style="background:${tpl.swatch}"></span><span class="aus-share-tile-name">${esc$3(SHARE_TEMPLATE_NAMES[id])}</span></button>`;
+	}).join("");
+	const chips = items.map((it) => {
+		const active = config.items.indexOf(it.id) >= 0;
+		return `<button type="button" class="aus-share-chip${active ? " is-active" : ""}" data-share-item="${it.id}" aria-pressed="${active ? "true" : "false"}"><span class="aus-share-chip-label">${esc$3(it.label)}</span><i class="aus-share-chip-value">${esc$3(it.value)}${it.unit ? " " + esc$3(it.unit) : ""}</i></button>`;
+	}).join("");
+	const pendingNote = pending ? "<div class=\"aus-share-note\" data-share-note>酒馆聊天数据还在统计，热词 / 重选 / 角色台词等选项稍后可选。</div>" : "";
+	return `<div class="aus-share" role="dialog" aria-modal="true" aria-label="生成年度分享卡">
+    <div class="aus-share-sheet">
+      <div class="aus-share-head">
+        <div class="aus-share-heading">
+          <div class="aus-share-kicker">${esc$3(year)} · 分享卡</div>
+          <div class="aus-share-title">做一张你的年度分享卡</div>
+        </div>
+        <button type="button" class="aus-share-close" data-share-action="close" aria-label="关闭">${icon("close", 18)}</button>
+      </div>
+      <div class="aus-share-body">
+        <div class="aus-share-preview-col">
+          <div class="aus-share-preview-wrap"><img class="aus-share-preview" alt="年度分享卡预览" /></div>
+          <div class="aus-share-msg" data-share-msg aria-live="polite">手机端也可以长按预览图保存</div>
+        </div>
+        <div class="aus-share-controls">
+          <div class="aus-share-label">样式</div>
+          <div class="aus-share-tiles">${tiles}</div>
+          <div class="aus-share-label">要展示的数据<em><span data-share-count>${config.items.length}/6</span></em></div>
+          <div class="aus-share-chips">${chips}</div>
+          ${pendingNote}
+          <div class="aus-share-label">署名（可留空）</div>
+          <input class="aus-share-sign" data-share-sign type="text" maxlength="16" placeholder="比如 @你的名字" autocomplete="off" spellcheck="false" value="${esc$3(config.signature)}" />
+          <div class="aus-share-actions">
+            <button type="button" class="aus-share-btn aus-share-btn-primary" data-share-action="save">保存图片</button>
+            <button type="button" class="aus-share-btn aus-share-btn-ghost" data-share-action="copy">复制图片</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function setMsg(text) {
+	if (!host) return;
+	const el = host.querySelector("[data-share-msg]");
+	if (el) el.textContent = text;
+}
+function renderCard() {
+	if (!host || !source) return;
+	const doc = docRef || document;
+	if (!liveCanvas) liveCanvas = doc.createElement("canvas");
+	paintShareCard(liveCanvas, source, config);
+	const img = host.querySelector(".aus-share-preview");
+	if (!img) return;
+	try {
+		img.src = liveCanvas.toDataURL("image/png");
+	} catch {}
+}
+function syncChips() {
+	if (!host) return;
+	host.querySelectorAll("[data-share-item]").forEach((el) => {
+		const on = config.items.indexOf(el.getAttribute("data-share-item")) >= 0;
+		el.classList.toggle("is-active", on);
+		el.setAttribute("aria-pressed", on ? "true" : "false");
+	});
+	const count = host.querySelector("[data-share-count]");
+	if (count) count.textContent = config.items.length + "/6";
+}
+function syncTiles() {
+	if (!host) return;
+	host.querySelectorAll("[data-share-template]").forEach((el) => {
+		const on = el.getAttribute("data-share-template") === config.template;
+		el.classList.toggle("is-active", on);
+		el.setAttribute("aria-pressed", on ? "true" : "false");
+	});
+}
+function saveShareImage() {
+	const canvas = liveCanvas;
+	if (!canvas) return;
+	const doc = docRef || document;
+	const name = "年度报告-" + (source?.report.year || 2026) + ".png";
+	const viaDataUrl = () => {
+		try {
+			const a = doc.createElement("a");
+			a.href = canvas.toDataURL("image/png");
+			a.download = name;
+			a.style.display = "none";
+			(doc.body || doc.documentElement).appendChild(a);
+			a.click();
+			setTimeout(() => {
+				try {
+					a.remove();
+				} catch {}
+			}, 4e3);
+			setMsg("已发起下载。若没有反应，长按上面的预览图保存。");
+		} catch {
+			setMsg("当前环境不能下载图片，请长按预览图保存。");
+		}
+	};
+	const toBlob = canvas.toBlob;
+	if (typeof toBlob !== "function") {
+		viaDataUrl();
+		return;
+	}
+	try {
+		toBlob.call(canvas, (blob) => {
+			if (!blob) {
+				viaDataUrl();
+				return;
+			}
+			try {
+				const url = URL.createObjectURL(blob);
+				const a = doc.createElement("a");
+				a.href = url;
+				a.download = name;
+				a.style.display = "none";
+				(doc.body || doc.documentElement).appendChild(a);
+				a.click();
+				setTimeout(() => {
+					try {
+						a.remove();
+					} catch {}
+					try {
+						URL.revokeObjectURL(url);
+					} catch {}
+				}, 4e3);
+				setMsg("已发起下载。若没有反应，长按上面的预览图保存。");
+			} catch {
+				viaDataUrl();
+			}
+		}, "image/png");
+	} catch {
+		viaDataUrl();
+	}
+}
+function copyShareImage() {
+	const canvas = liveCanvas;
+	if (!canvas) return;
+	const nav = typeof navigator !== "undefined" ? navigator : null;
+	const CI = typeof ClipboardItem !== "undefined" ? ClipboardItem : null;
+	if (!nav || !nav.clipboard || typeof nav.clipboard.write !== "function" || !CI) {
+		setMsg("当前环境不支持复制图片，请用保存图片或长按预览图保存。");
+		return;
+	}
+	const toBlob = canvas.toBlob;
+	if (typeof toBlob !== "function") {
+		setMsg("当前环境不支持复制图片，请用保存图片或长按预览图保存。");
+		return;
+	}
+	try {
+		toBlob.call(canvas, (blob) => {
+			if (!blob) {
+				setMsg("图片生成失败，再试一次吧。");
+				return;
+			}
+			try {
+				const item = new CI({ "image/png": blob });
+				nav.clipboard.write([item]).then(() => setMsg("已复制到剪贴板，去粘贴分享吧。"), () => setMsg("没有复制成功（可能缺少权限），请用保存图片或长按预览图保存。"));
+			} catch {
+				setMsg("没有复制成功（可能缺少权限），请用保存图片或长按预览图保存。");
+			}
+		}, "image/png");
+	} catch {
+		setMsg("当前环境不支持复制图片，请用保存图片或长按预览图保存。");
+	}
+}
+function onHostClick(event) {
+	if (!host) return;
+	const target = event.target;
+	if (!target || !target.closest) return;
+	if (target === host || target.classList?.contains("aus-share")) {
+		closeAnnualShare();
+		return;
+	}
+	const actionEl = target.closest("[data-share-action]");
+	if (actionEl && host.contains(actionEl)) {
+		const action = actionEl.getAttribute("data-share-action");
+		if (action === "close") closeAnnualShare();
+		else if (action === "save") saveShareImage();
+		else if (action === "copy") copyShareImage();
+		return;
+	}
+	const tile = target.closest("[data-share-template]");
+	if (tile && host.contains(tile)) {
+		const id = tile.getAttribute("data-share-template");
+		if (SHARE_TEMPLATE_IDS.indexOf(id) >= 0) {
+			config = {
+				...config,
+				template: id
+			};
+			syncTiles();
+			renderCard();
+			setMsg("手机端也可以长按预览图保存");
+		}
+		return;
+	}
+	const chip = target.closest("[data-share-item]");
+	if (chip && host.contains(chip)) {
+		const id = chip.getAttribute("data-share-item");
+		if (config.items.indexOf(id) >= 0) config = {
+			...config,
+			items: config.items.filter((x) => x !== id)
+		};
+		else {
+			if (config.items.length >= 6) {
+				setMsg("最多选 6 项，先取消一项吧。");
+				return;
+			}
+			config = {
+				...config,
+				items: config.items.concat([id])
+			};
+		}
+		syncChips();
+		renderCard();
+		return;
+	}
+}
+function onHostInput(event) {
+	const target = event.target;
+	if (!target || !target.getAttribute || target.getAttribute("data-share-sign") === null) return;
+	const raw = target.value;
+	config = {
+		...config,
+		signature: cleanShareSignature(raw)
+	};
+	renderCard();
+}
+function bindHost() {
+	if (!host || host.dataset.shareBound === "1") return;
+	host.dataset.shareBound = "1";
+	host.addEventListener("click", onHostClick);
+	host.addEventListener("input", onHostInput);
+}
+/** 打开分享卡工作室（年度报告的「分享卡」按钮调用） */
+function openAnnualShare(src) {
+	const doc = window.parent?.document || document;
+	const layer = doc.getElementById("aus-annual-share");
+	if (!layer) return;
+	docRef = doc;
+	host = layer;
+	source = src;
+	bindHost();
+	const items = buildShareItems(src.report, src.tavern);
+	config = normalizeShareConfig(config, items);
+	liveCanvas = null;
+	open = true;
+	host.hidden = false;
+	host.classList.add("is-open");
+	host.innerHTML = studioHTML(items, src.pendingTavern);
+	renderCard();
+	if (escDoc !== doc) {
+		try {
+			escDoc?.removeEventListener("keydown", ESC_HANDLER);
+		} catch {}
+		try {
+			doc.addEventListener("keydown", ESC_HANDLER);
+		} catch {}
+		escDoc = doc;
+	}
+}
+/** 关闭分享卡工作室（保留本次会话选过的配置，下次打开沿用） */
+function closeAnnualShare() {
+	if (!host) return;
+	open = false;
+	host.hidden = true;
+	host.classList.remove("is-open");
+	host.innerHTML = "";
+	liveCanvas = null;
+	source = null;
+	try {
+		escDoc?.removeEventListener("keydown", ESC_HANDLER);
+	} catch {}
+	escDoc = null;
+}
+function isAnnualShareOpen() {
+	return open;
+}
+/** 酒馆聊天数据后来读完了：工作室开着就整体刷新选项（保留已选） */
+function syncAnnualShareSource(src) {
+	if (!open || !host) return;
+	source = src;
+	const items = buildShareItems(src.report, src.tavern);
+	config = normalizeShareConfig(config, items);
+	host.innerHTML = studioHTML(items, src.pendingTavern);
+	renderCard();
+}
 //#endregion
 //#region src/ui/annual-report.ts
 /**
@@ -2954,6 +3692,15 @@ var tavernState = {
 	data: null
 };
 var tavernSeq = 0;
+/** 分享卡数据源：酒馆聊天还在读时不带聊天维度，读完后 syncAnnualShareSource 会补上 */
+function currentShareSource() {
+	if (!report || !report.hasData) return null;
+	return {
+		report,
+		tavern: tavernState.status === "done" ? tavernState.data : null,
+		pendingTavern: tavernState.status === "loading" || tavernState.status === "idle"
+	};
+}
 var currentPage = 0;
 var report = null;
 var loadSeq = 0;
@@ -3025,7 +3772,10 @@ function pageShellHTML(r, page) {
       <div class="aus-ar-top">
         <button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 16)}<span>返回概览</span></button>
         <span class="aus-ar-brand">${r.year} · 年度报告</span>
-        <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, "0")}</b> / ${TOTAL_PAGES}</span>
+        <div class="aus-ar-top-right">
+          <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, "0")}</b> / ${TOTAL_PAGES}</span>
+          <button type="button" class="aus-ar-share-btn" data-annual-action="share" aria-label="生成年度分享卡" title="生成分享卡">${icon("share", 15)}</button>
+        </div>
       </div>
       <div class="aus-ar-progress" aria-hidden="true"><i class="aus-ar-progress-fill" style="width:${percent}%"></i></div>
       <div class="aus-ar-viewport">
@@ -3760,6 +4510,7 @@ function renderEndingPage(r) {
     </div>
     <div class="aus-ar-ending-bless">${esc$3(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="share">生成分享卡</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
     </div>
@@ -3887,6 +4638,7 @@ function setPage(page, opts) {
 }
 /** 进入报告页前重置到封面（每次从入口进来都从头开始） */
 function resetAnnualReport() {
+	closeAnnualShare();
 	currentPage = 0;
 	report = null;
 	hintDismissed = false;
@@ -3921,6 +4673,8 @@ function ensureTavernData(year) {
 			touched = true;
 		}
 		if (touched) applyPage(rootNow, { animate: false });
+		const shareSrc = currentShareSource();
+		if (shareSrc) syncAnnualShareSource(shareSrc);
 	};
 	import("./tavern-year-CteLT9Jc.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
 		if (my !== tavernSeq) return;
@@ -4067,6 +4821,7 @@ function bindAnnualKeys(doc) {
 	keyHandler = (event) => {
 		const view = doc.querySelector("[data-view=\"annual\"]");
 		if (!view || view.style.display === "none") return;
+		if (isAnnualShareOpen()) return;
 		const target = event.target;
 		const tag = String(target?.tagName || "").toUpperCase();
 		if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
@@ -4093,6 +4848,11 @@ function initAnnualReportView(opts) {
 		const action = btn.getAttribute("data-annual-action");
 		if (action === "back") {
 			goOverview?.();
+			return;
+		}
+		if (action === "share") {
+			const src = currentShareSource();
+			if (src) openAnnualShare(src);
 			return;
 		}
 		if (action === "prev") {
@@ -12856,7 +13616,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-bJFPQBhZ.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-B4KF8BRM.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -13302,10 +14062,10 @@ function backButtonHTML(opts = {}) {
 * 两者都只改展示，不删数据、不参与任何统计口径——热力图、统计、历史、趋势预测、
 * 能耗评分依旧按全量历史计算，与用户要求「不影响数据统计展示」一致。
 */
-var navigator$1 = null;
+var navigator$2 = null;
 /** 切页导航回调由 panel.ts 注册（避免 chat-manage 反向 import panel 造成循环依赖） */
 function initChatManageView(opts) {
-	navigator$1 = opts;
+	navigator$2 = opts;
 }
 function getDoc$3() {
 	return window.parent?.document ?? document;
@@ -13525,7 +14285,7 @@ function bindShell$1(doc) {
 	});
 	doc.getElementById("aus-chat-manage-back")?.addEventListener("click", () => {
 		try {
-			navigator$1?.go();
+			navigator$2?.go();
 		} catch {}
 	});
 	doc.querySelectorAll("[data-manage-mode]").forEach((el) => {
@@ -13586,10 +14346,10 @@ async function renderChatManageView() {
 * 两者都只改展示，不删数据、不参与任何统计口径——历史记录、统计合计、预测与能耗评分
 * 依旧按全量历史计算。
 */
-var navigator = null;
+var navigator$1 = null;
 /** 切页导航回调由 panel.ts 注册（避免 model-manage 反向 import panel 造成循环依赖） */
 function initModelManageView(opts) {
-	navigator = opts;
+	navigator$1 = opts;
 }
 function getDoc$2() {
 	return window.parent?.document ?? document;
@@ -13821,7 +14581,7 @@ function bindShell(doc) {
 	});
 	doc.getElementById("aus-model-manage-back")?.addEventListener("click", () => {
 		try {
-			navigator?.go();
+			navigator$1?.go();
 		} catch {}
 	});
 	doc.getElementById("aus-model-manage-modes")?.querySelectorAll("[data-manage-mode]").forEach((el) => {
@@ -20636,6 +21396,8 @@ function createPanel() {
     <!-- 年度报告：面板直属全屏层，不走 #aus-main（避免 container-type 的包含块把 fixed/absolute 层困住） -->
     <div data-view="annual" class="aus-ar-view" style="display:none;">
       <div id="aus-annual-root"></div>
+      <!-- 分享卡工作室：与报告同层，跟随年度视图一起显隐 -->
+      <div id="aus-annual-share" class="aus-share-layer" hidden></div>
     </div>
   `;
 	const sbOverlay = doc.createElement("div");
@@ -21059,7 +21821,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-LnJKysN_.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-BMJ8BsDW.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -21099,7 +21861,7 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
 		import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => {
@@ -21893,16 +22655,16 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-B8yeQ_GR.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
-		import("./tap-backfill-Q9iqnviy.js").then((m) => m.installTapBackfill()).catch(() => {});
+		import("./tap-backfill-CSWOQ-eZ.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -21916,16 +22678,16 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-B8yeQ_GR.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
 		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
 	} catch {}
 	try {
-		import("./tap-backfill-Q9iqnviy.js").then((m) => m.installTapBackfill()).catch(() => {});
+		import("./tap-backfill-CSWOQ-eZ.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -21997,10 +22759,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-B8yeQ_GR.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -22016,13 +22778,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-bJFPQBhZ.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-B4KF8BRM.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-Dlx6A81q.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-CNwNQZfl.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -22075,19 +22837,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-B8yeQ_GR.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-bJFPQBhZ.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-B4KF8BRM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-Dlx6A81q.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-CNwNQZfl.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -22133,19 +22895,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-bJFPQBhZ.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-B4KF8BRM.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-Dlx6A81q.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-CNwNQZfl.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-h2MvWv_2.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -22173,7 +22935,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-Dlx6A81q.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-CNwNQZfl.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

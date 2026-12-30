@@ -15,6 +15,7 @@ import { formatToken, tokenTitle, tokenUnitOf } from '../data/token-format';
 import { buildAnnualBadges } from '../data/annual-achievements';
 import type { AnnualTavernData, TavernYearOutcome } from '../data/tavern-year';
 import { icon } from './icons';
+import { closeAnnualShare, isAnnualShareOpen, openAnnualShare, syncAnnualShareSource, type AnnualShareSource } from './annual-share';
 import {
   annualReportYear,
   buildAnnualReport,
@@ -44,6 +45,16 @@ let tavernState: {
   diag?: TavernFail['diag'];
 } = { status: 'idle', year: 0, data: null };
 let tavernSeq = 0;
+
+/** 分享卡数据源：酒馆聊天还在读时不带聊天维度，读完后 syncAnnualShareSource 会补上 */
+function currentShareSource(): AnnualShareSource | null {
+  if (!report || !report.hasData) return null;
+  return {
+    report,
+    tavern: tavernState.status === 'done' ? tavernState.data : null,
+    pendingTavern: tavernState.status === 'loading' || tavernState.status === 'idle',
+  };
+}
 
 let currentPage = 0;
 let report: AnnualReport | null = null;
@@ -138,7 +149,10 @@ function pageShellHTML(r: AnnualReport, page: number): string {
       <div class="aus-ar-top">
         <button type="button" class="aus-ar-back" data-annual-action="back">${icon('chevron-left', 16)}<span>返回概览</span></button>
         <span class="aus-ar-brand">${r.year} · 年度报告</span>
-        <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, '0')}</b> / ${TOTAL_PAGES}</span>
+        <div class="aus-ar-top-right">
+          <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, '0')}</b> / ${TOTAL_PAGES}</span>
+          <button type="button" class="aus-ar-share-btn" data-annual-action="share" aria-label="生成年度分享卡" title="生成分享卡">${icon('share', 15)}</button>
+        </div>
       </div>
       <div class="aus-ar-progress" aria-hidden="true"><i class="aus-ar-progress-fill" style="width:${percent}%"></i></div>
       <div class="aus-ar-viewport">
@@ -895,6 +909,7 @@ function renderEndingPage(r: AnnualReport): string {
     </div>
     <div class="aus-ar-ending-bless">${esc(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="share">生成分享卡</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
     </div>
@@ -1027,6 +1042,7 @@ function setPage(page: number, opts?: { animate?: boolean; resetScroll?: boolean
 
 /** 进入报告页前重置到封面（每次从入口进来都从头开始） */
 export function resetAnnualReport(): void {
+  closeAnnualShare();
   currentPage = 0;
   report = null;
   hintDismissed = false;
@@ -1055,6 +1071,8 @@ function ensureTavernData(year: number): void {
       touched = true;
     }
     if (touched) applyPage(rootNow, { animate: false });
+    const shareSrc = currentShareSource();
+    if (shareSrc) syncAnnualShareSource(shareSrc);
   };
   // 酒馆年度数据模块带着内置词表，按需加载，不拖慢面板首屏
   import('../data/tavern-year').then((mod) => mod.loadTavernYear(year)).then((outcome) => {
@@ -1182,6 +1200,7 @@ function bindAnnualKeys(doc: Document): void {
   keyHandler = (event: any) => {
     const view = doc.querySelector('[data-view="annual"]') as HTMLElement | null;
     if (!view || view.style.display === 'none') return;
+    if (isAnnualShareOpen()) return;
     const target = event.target as HTMLElement | null;
     const tag = String(target?.tagName || '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target as any)?.isContentEditable) return;
@@ -1204,6 +1223,11 @@ export function initAnnualReportView(opts: { go: () => void }): void {
     if (!btn) return;
     const action = btn.getAttribute('data-annual-action');
     if (action === 'back') { goOverview?.(); return; }
+    if (action === 'share') {
+      const src = currentShareSource();
+      if (src) openAnnualShare(src);
+      return;
+    }
     if (action === 'prev') { setPage(currentPage - 1); return; }
     if (action === 'next') { setPage(currentPage + 1); return; }
     if (action === 'start') { setPage(1); return; }

@@ -2575,6 +2575,8 @@ export function createPanel() {
     <!-- 年度报告：面板直属全屏层，不走 #aus-main（避免 container-type 的包含块把 fixed/absolute 层困住） -->
     <div data-view="annual" class="aus-ar-view" style="display:none;">
       <div id="aus-annual-root"></div>
+      <!-- 分享卡工作室：与报告同层，跟随年度视图一起显隐 -->
+      <div id="aus-annual-share" class="aus-share-layer" hidden></div>
     </div>
   `;
   // 侧栏抽屉遮罩：仅「移动端兼容 UI」关闭 + 窄屏时出现，点遮罩关闭抽屉

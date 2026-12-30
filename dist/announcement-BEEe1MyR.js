@@ -1,5 +1,5 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
-import { t as icon } from "./icons-CfiATj0Y.js";
+import { t as icon } from "./icons-z9elR6Qj.js";
 import { t as remoteSources } from "./update-6bdeY3a2.js";
 //#region src/constants/version.ts
 var APP_VERSION = String("3.2.8");
