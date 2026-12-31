@@ -6611,6 +6611,7 @@
 #aus-panel .aus-ar-banner-title { font-size: var(--aus-fs-base); font-weight: 700; color: var(--ds-text); }
 #aus-panel .aus-ar-banner-sub { font-size: var(--aus-fs-xs); color: var(--ds-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #aus-panel .aus-ar-banner-arrow { display: inline-flex; align-items: center; color: var(--ds-orange); flex-shrink: 0; }
+#aus-panel #aus-annual-banner { margin-bottom: var(--aus-block-gap, 12px); }
 /* 年度报告顶部栏的分享入口与分享卡工作室（独立覆盖层，跟随 --ar-* 报告变量） */
 #aus-panel .aus-ar-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 #aus-panel .aus-ar-share-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px !important; padding: 0; border: none; border-radius: 999px; background: var(--ar-surface); color: var(--ar-ink); cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; }

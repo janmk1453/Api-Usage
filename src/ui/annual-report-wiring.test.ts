@@ -76,6 +76,7 @@ describe('年度报告视图接入', () => {
     expect(cssCode).toContain('#aus-panel .aus-ar-stat > span');
     expect(cssCode).toContain('#aus-panel .aus-ar-cover-stats > div > span');
     expect(cssCode).toContain('.aus-ar-cover-range');
+    expect(cssCode).toContain('#aus-annual-banner { margin-bottom');
   });
 
   it('概览渲染时刷新横幅，样式覆盖两套窄屏断点', () => {

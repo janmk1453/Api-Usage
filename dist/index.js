@@ -4942,7 +4942,7 @@ function renderEndingPage(r) {
     <div class="aus-ar-ending-actions">
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="share">生成分享卡</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
-      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="back">回到概览</button>
     </div>
     <div class="aus-ar-note">报告只读取本机用量记录与酒馆本地聊天记录，不上传任何内容、不新增采集；旧版本记录可能缺少部分字段，对应项会自动隐藏。</div>
   </div>`;
