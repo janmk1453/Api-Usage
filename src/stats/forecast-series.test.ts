@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildForecastSeries,
   computeCompactionForecast,
+  computeGlobalHitRate,
   computeGrowthFit,
   computeHitEstimate,
+  computeModelHitRate,
   computeOutputEstimate,
   contextRoundsFor,
   detectCompactions,
@@ -64,15 +66,62 @@ describe('预测序列数据准备', () => {
     expect(prepared[1].miss).toBe(300);
   });
 
-  it('中断与估算记录不进序列，避免把半截输出当成真实增长', () => {
+  it('中断记录不进序列；估算记录保留用于预测', () => {
     const prepared = prepareEntries([
       entry(0, 100),
       entry(1, 120, { interrupted: 'user' }),
       entry(2, 140, { usageSource: 'estimated', estimateCacheUnknown: true }),
       entry(3, 160),
     ]);
-    expect(prepared.map((item) => item.prompt)).toEqual([100, 160]);
-    expect(prepared.map((item) => item.round)).toEqual([1, 2]);
+    expect(prepared.map((item) => item.prompt)).toEqual([100, 140, 160]);
+    expect(prepared.map((item) => item.round)).toEqual([1, 2, 3]);
+    expect(prepared.map((item) => item.estimated)).toEqual([false, true, false]);
+  });
+
+  it('全部估算记录仍能构建预测，且不把估算缓存当作 0% 命中率', () => {
+    const estimated = (index: number, prompt: number) => entry(index, prompt, {
+      usageSource: 'estimated',
+      estimateCacheUnknown: true,
+      cache_hit_tokens: 0,
+      cache_miss_tokens: prompt,
+      completion_tokens: 200,
+      finishReason: 'estimated',
+    });
+    const history = [estimated(0, 1_000), estimated(1, 1_200), estimated(2, 1_400)];
+    const prepared = prepareEntries(history);
+    expect(prepared).toHaveLength(3);
+    expect(prepared.every((item) => item.estimated)).toBe(true);
+    expect(prepared.every((item) => item.hitRate == null && item.cacheSamples === 0)).toBe(true);
+    // 估算记录的 finishReason 是 estimated，不是模型侧截断，不能被输出估计排除
+    expect(prepared.every((item) => !item.truncated)).toBe(true);
+    const series = buildForecastSeries(history, options());
+    expect(series).not.toBeNull();
+    expect(series!.hit.hasData).toBe(false);
+    expect(series!.output.value).toBe(200);
+    expect(series!.next.input).toBeCloseTo(1_600, 6);
+    expect(series!.history.map((point) => point.hitRate)).toEqual([null, null, null]);
+  });
+
+  it('估算记录不参与命中率测算，只用真实缓存样本', () => {
+    const prepared = prepareEntries([
+      entry(0, 1_000, { cache_hit_tokens: 900, cache_miss_tokens: 100 }),
+      entry(1, 2_000, { usageSource: 'estimated', estimateCacheUnknown: true, cache_hit_tokens: 0, cache_miss_tokens: 2_000 }),
+    ]);
+    expect(prepared).toHaveLength(2);
+    expect(prepared[1].hitRate).toBeNull();
+    const hit = computeHitEstimate(prepared, [], { mode: 'manual', globalRate: 0.1, modelRate: 0.2, manualRate: 0.3 });
+    expect(hit).toMatchObject({ source: 'data', hasData: true, samples: 1_000 });
+    expect(hit.rate).toBeCloseTo(0.9, 6);
+  });
+
+  it('全站/同模型命中率跳过估算与中断记录', () => {
+    const history = [
+      entry(0, 1_000, { cache_hit_tokens: 800, cache_miss_tokens: 200 }),
+      entry(1, 1_000, { usageSource: 'estimated', estimateCacheUnknown: true, cache_hit_tokens: 0, cache_miss_tokens: 1_000 }),
+      entry(2, 1_000, { interrupted: 'upstream', cache_hit_tokens: 0, cache_miss_tokens: 1_000 }),
+    ];
+    expect(computeGlobalHitRate(history)).toBeCloseTo(0.8, 6);
+    expect(computeModelHitRate(history, 'deepseek-flash')).toBeCloseTo(0.8, 6);
   });
 
   it('扩展与脚本直连的请求不进序列（趋势只看这串对话上下文）', () => {

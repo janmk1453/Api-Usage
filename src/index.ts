@@ -65,6 +65,8 @@ function onAppReady() {
   try { import('./services/agent-usage/collector').then(m => m.initAgentUsage()).catch(() => {}); } catch {}
   // 请求探针（技术验证）：旁路记录后端请求并和既有入账对账，只写独立的 localStorage 键，不进任何统计口径
   try { import('./services/request-tap').then(m => m.installRequestTap()).catch(() => {}); } catch {}
+  // 探针精确用量回填：采集漏记但探针拿到完整 usage 时，补一条历史（独立装配，不渗进采集主链）
+  try { import('./services/tap-backfill').then(m => m.installTapBackfill()).catch(() => {}); } catch {}
   // 消息头元信息（费用/首字/速度/命中）：DOM 就绪后再注入开关行与刷新
   try { installMessageCost(); } catch {}
 }
@@ -75,6 +77,7 @@ function onAppInitialized() {
   try { import('./services/interception').then(m=>m.installInterception()).catch(() => {}); } catch {}
   try { import('./services/agent-usage/collector').then(m => m.initAgentUsage()).catch(() => {}); } catch {}
   try { import('./services/request-tap').then(m => m.installRequestTap()).catch(() => {}); } catch {}
+  try { import('./services/tap-backfill').then(m => m.installTapBackfill()).catch(() => {}); } catch {}
   try { installMessageCost(); } catch {}
 }
 

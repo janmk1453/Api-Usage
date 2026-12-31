@@ -1,6 +1,7 @@
 import { icon } from './icons';
 import { computeOverview, computeChatStats } from '../data/computed';
 import { renderChatSummaryTable } from './chat-summary-table';
+import { renderAnnualBanner } from './annual-report';
 import { renderHeatmap } from './heatmap';
 import { state } from '../store/index';
 import { saveHot } from '../store/persistence';
@@ -365,6 +366,8 @@ export function renderOverview(fullHistory?: any[]) {
   } catch {}
   // 按对话统计列表（热力图下方，类似趋势预测·对比 Top，全量历史聚合，数据走 computed 唯一算入口）
   try { renderChatSummaryOverview(historyForRender); } catch {}
+  // 年度报告入口横幅：没有当年记录时隐藏
+  try { renderAnnualBanner(historyForRender || state.history); } catch {}
   if (!historyForRender) {
     const token = ++overviewAsyncToken;
     repository.getAllHistoryLite().then((all) => {

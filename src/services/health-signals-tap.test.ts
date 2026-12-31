@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scanTapHealth } from './health-signals';
+import { buildHealthReport, scanTapHealth, MISSING_SIGNAL_TTL_MS } from './health-signals';
 
 /** 造一条「看起来就是正常对话」的孤儿探针记录 */
 function tap(over: Record<string, any> = {}): any {
@@ -127,5 +127,15 @@ describe('scanTapHealth 提示文案', () => {
   it('旧版本遗留、已重判为 legacy 的探针不再提示', () => {
     const legacy = { durationMs: 1200, settledBy: 'legacy' };
     expect(scanTapHealth([tap(legacy), tap({ ...legacy, at: 2000 })])).toHaveLength(0);
+  });
+
+  it('旧探针聚簇按发生时间老化，不长期挂面板', () => {
+    const base = 1_790_000_000_000;
+    const taps = [tap({ at: base }), tap({ at: base + 300_000 })];
+    const fresh = buildHealthReport({ taps, stages: [], consoleEntries: [], history: [], now: base + 3_600_000 });
+    expect(fresh.counts['missing-usage']).toBe(1);
+    // 信号锚点是簇里最新一条（base + 300_000）
+    const stale = buildHealthReport({ taps, stages: [], consoleEntries: [], history: [], now: base + 300_000 + MISSING_SIGNAL_TTL_MS + 1 });
+    expect(stale.counts['missing-usage']).toBe(0);
   });
 });

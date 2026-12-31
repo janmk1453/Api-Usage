@@ -172,3 +172,47 @@ describe('fetch 赋值陷阱：被第三方 defineProperty 覆盖后仍能发现
     expect(d.lastForeignTop?.name).toBe('laterWrapper');
   });
 });
+
+describe('fetch 链分叉：退役层不再按角色一刀切直通', () => {
+  function jsonResponse(payload: any): any {
+    const text = JSON.stringify(payload);
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers(),
+      clone() { return { body: null, text: async () => text }; },
+    };
+  }
+  const apiUrl = 'http://127.0.0.1:3512/api/backends/chat-completions/generate';
+  const init = { method: 'POST', body: JSON.stringify({ model: 'deepseek-v4-pro', messages: [{ role: 'user', content: '你好' }] }) };
+  const payload = { model: 'deepseek-v4-pro', usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 } };
+
+  it('宿主包装包住旧代后再重包，一次请求只记一条；被分叉的旧代直接调用时仍能记账', async () => {
+    const { es, win } = setupWorld('正文');
+    const rawFetch = vi.fn(async () => jsonResponse(payload));
+    win.fetch = rawFetch;
+    const addSpy = vi.spyOn(repository, 'addEntry').mockImplementation(() => undefined as any);
+    expect(installInterception()).toBe(true);
+    const gen1 = win.fetch;
+    expect((gen1 as any).__ausCaptureLayer).toBe(true);
+
+    // 宿主像 TauriTavern 那样把自己的 patchedFetch 装到外层，并缓存了当时的采集层（gen1）
+    const hostWrapper: any = function hostWrapper(...args: any[]) { return gen1.apply(win, args); };
+    Object.defineProperty(win, 'fetch', { value: hostWrapper, writable: true, configurable: true, enumerable: true });
+    // 下一次请求前自愈：顶层是宿主包装，采集重新包成 gen2（gen1 退役但仍在宿主包装里）
+    es.emit(ET.MESSAGE_SENT);
+    expect((win.fetch as any).__ausCaptureLayer).toBe(true);
+    expect(win.fetch).not.toBe(gen1);
+
+    await win.fetch(apiUrl, init);
+    await flush();
+    expect(addSpy).toHaveBeenCalledTimes(1);
+
+    // 另一条分叉：别处缓存的 gen1 被直接调用，此时在岗的 gen2 根本不在调用路径上。
+    // 旧实现按「不是在岗代」直接透传 → 这条请求整段漏记；现在由调用栈深度判重，gen1 必须记账。
+    await gen1(apiUrl, init);
+    await flush();
+    expect(addSpy).toHaveBeenCalledTimes(2);
+  });
+});

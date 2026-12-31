@@ -31,6 +31,7 @@ import { initChatManageView, renderChatManageView } from './chat-manage';
 import { initModelManageView, renderModelManageView } from './model-manage';
 import { initTapView, renderTapView } from './tap-view';
 import { initLogView, renderLogView } from './log-view';
+import { initAnnualReportView, renderAnnualReportView, resetAnnualReport } from './annual-report';
 import { renderHistoryHealthBar } from './history-health-bar';
 import { coldReadWarnHTML, COLD_WARN_HOST_ID, COLD_WARN_RETRY_ID } from './cold-read-warn';
 import { historyBadgeOf, shouldShowStateBadge } from './history-badge';
@@ -162,6 +163,7 @@ function renderAppView(doc: Document, view: AppView): void {
   else if (view === 'model-manage') Promise.resolve(renderModelManageView()).catch(() => {});
   else if (view === 'tap') renderTapView();
   else if (view === 'log') renderLogView();
+  else if (view === 'annual') renderAnnualReportView();
   else if (view === 'about') Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
 }
 
@@ -2229,8 +2231,9 @@ export function createPanel() {
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
         <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
-          <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
+           <div data-view="overview">
+             <div id="aus-annual-banner" style="display:none;"></div>
+             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon('chevron-down', 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
@@ -2281,10 +2284,10 @@ export function createPanel() {
            <div data-view="tap" style="display:none;">
              <div id="aus-tap-root"></div>
            </div>
-           <div data-view="log" style="display:none;">
-             <div id="aus-log-body"></div>
-           </div>
-           <div data-view="stats" style="display:none;">
+          <div data-view="log" style="display:none;">
+            <div id="aus-log-body"></div>
+          </div>
+          <div data-view="stats" style="display:none;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon('chevron-down', 14)}</div>
@@ -2425,7 +2428,7 @@ export function createPanel() {
                 <div id="aus-forecast-main-chart" class="aus-forecast-chart" style="height:300px;"></div>
               </div>
               <div class="aus-forecast-chart-grid">
-                <div class="ds-card aus-forecast-chart-card">
+                <div id="aus-forecast-hit-card" class="ds-card aus-forecast-chart-card">
                   <div class="aus-forecast-card-title">缓存命中率趋势</div>
                   <div id="aus-forecast-hit-chart" class="aus-forecast-chart" style="height:220px;"></div>
                 </div>
@@ -2569,6 +2572,12 @@ export function createPanel() {
           ${t.view === 'settings' ? '<span class="aus-bottom-badge" data-update-badge="1" data-on="0" title="检测到新版本，去「设置 → 关于」查看">新版本</span>' : ''}
         </div>`).join('')}
     </div>
+    <!-- 年度报告：面板直属全屏层，不走 #aus-main（避免 container-type 的包含块把 fixed/absolute 层困住） -->
+    <div data-view="annual" class="aus-ar-view" style="display:none;">
+      <div id="aus-annual-root"></div>
+      <!-- 分享卡工作室：与报告同层，跟随年度视图一起显隐 -->
+      <div id="aus-annual-share" class="aus-share-layer" hidden></div>
+    </div>
   `;
   // 侧栏抽屉遮罩：仅「移动端兼容 UI」关闭 + 窄屏时出现，点遮罩关闭抽屉
   const sbOverlay = doc.createElement('div');
@@ -2632,6 +2641,7 @@ export function createPanel() {
     if (target?.closest?.('#aus-settings-chat-manage')) openChatManage('settings');
     if (target?.closest?.('#aus-settings-model-manage')) openModelManage('settings');
     if (target?.closest?.('#aus-settings-request-log')) openRequestLog('settings');
+    if (target?.closest?.('#aus-annual-banner')) { resetAnnualReport(); switchView('annual'); }
   });
   // 页内「返回」按钮：回到进入前的来源页
   initChatManageView({ go: () => switchView(chatManageOrigin) });
@@ -2643,6 +2653,7 @@ export function createPanel() {
   // 「其他请求」的入口在请求日志页工具栏：页内返回 / 顶栏返回箭头 / 底栏 pop-root 统一回日志页
   initTapView({ go: () => switchView(returnFromChild()) });
   initLogView({ go: () => switchView(returnFromChild()), goTap: () => openTap('log') });
+  initAnnualReportView({ go: () => switchView(returnFromChild()) });
   const applyCollapsed = (v: boolean) => {
     collapsed = v;
     const sb = doc.getElementById('aus-sidebar') as HTMLElement | null;

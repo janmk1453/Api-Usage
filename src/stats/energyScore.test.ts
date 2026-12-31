@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { energyScore, gradeFromScore, topPowerChats } from './energyScore';
+import { computeMetricsForChat, energyScore, gradeFromScore, topPowerChats } from './energyScore';
 
 function historyFor(chatId: string, startPrompt: number, delta: number, output: number, finishReason = 'stop') {
   return Array.from({ length: 6 }, (_, index) => ({
@@ -46,5 +46,29 @@ describe('能耗评分', () => {
     ];
     const rows = topPowerChats(history, 2);
     expect(rows.map((row) => row.chatId)).toEqual(['high', 'low']);
+  });
+
+  it('估算记录不参与命中率与截断率', () => {
+    const real = {
+      chatId: 'mix', timestamp: 1, prompt_tokens: 1_000, cache_hit_tokens: 900, cache_miss_tokens: 100,
+      completion_tokens: 100, total_tokens: 1_100, finishReason: 'stop',
+    };
+    const estimated = {
+      chatId: 'mix', timestamp: 2, prompt_tokens: 1_000, cache_hit_tokens: 0, cache_miss_tokens: 1_000,
+      completion_tokens: 100, total_tokens: 1_100, usageSource: 'estimated', finishReason: 'estimated',
+    };
+    const metrics = computeMetricsForChat([real, estimated], 'mix');
+    expect(metrics.hitRate).toBeCloseTo(0.9);
+    expect(metrics.truncRate).toBe(0);
+  });
+
+  it('全部为估算记录时命中率回退中性值、截断率不误判', () => {
+    const estimated = {
+      chatId: 'est', timestamp: 1, prompt_tokens: 1_000, cache_hit_tokens: 0, cache_miss_tokens: 1_000,
+      completion_tokens: 100, total_tokens: 1_100, usageSource: 'estimated', finishReason: 'estimated',
+    };
+    const metrics = computeMetricsForChat([estimated], 'est');
+    expect(metrics.hitRate).toBe(0.5);
+    expect(metrics.truncRate).toBe(0);
   });
 });

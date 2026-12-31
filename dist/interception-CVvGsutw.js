@@ -1,7 +1,7 @@
 import { pn as __exportAll } from "./graphic-BAx7jeh4.js";
 import { t as log } from "./logger-8RGXnvfI.js";
 import { c as putDetailRequest, l as putDetailResponse, n as DETAIL_MAX_CHARS } from "./detail-store-BHnwe589.js";
-import { F as initConnectionIdentity, I as resolveRuntimeConnectionContext, t as repository } from "./repository-CKqciNS0.js";
+import { D as resolveRuntimeConnectionContext, E as initConnectionIdentity, t as repository } from "./repository-pboLdDaW.js";
 import { t as detectRequestOrigin } from "./request-origin-DqpBionH.js";
 //#region src/services/include-usage.ts
 /**
@@ -2160,354 +2160,360 @@ function installFetchCapture(target) {
 		rawFetchRef = rawFetch;
 		const patched = function() {
 			const args = arguments;
-			if (activeCaptureOf(p) !== patched) return rawFetch.apply(p, args);
-			const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
-			if (typeof url === "string" && url.indexOf(TARGET_API) !== -1) {
-				let reqBody = null;
-				try {
-					reqBody = JSON.parse(args[1]?.body || "null");
-				} catch {}
-				const requestConnection = resolveRuntimeConnectionContext(reqBody || {});
-				const fullReq = safeRequestSnapshot(reqBody, requestConnection);
-				const requestId = `req:${Date.now()}:${++requestSequence}`;
-				try {
-					lastFetchConnection = requestConnection;
-					lastFetchConnectionTime = Date.now();
-					lastRequestId = requestId;
-					lastRequestIdTime = Date.now();
-				} catch {}
-				let msgs = [];
-				let promptMessages = [];
-				try {
-					if (reqBody?.messages?.length) {
-						msgs = reqBody.messages.slice(-10);
-						promptMessages = reqBody.messages;
-					}
-				} catch {}
-				const startTime = Date.now();
-				try {
-					if (reqBody?.messages?.length) noteRecentTurns(reqBody.messages, startTime);
-				} catch {}
-				try {
-					lastMessages = msgs;
-					lastStart = startTime;
-				} catch {}
-				const requestModel = (() => {
+			if (!interceptionInstalled) return rawFetch.apply(p, args);
+			if (captureCallDepthOf(p) > 0) return rawFetch.apply(p, args);
+			setCaptureCallDepth(p, 1);
+			try {
+				const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
+				if (typeof url === "string" && url.indexOf(TARGET_API) !== -1) {
+					let reqBody = null;
 					try {
-						return reqBody?.model;
-					} catch {
-						return null;
-					}
-				})();
-				const turn = registerTurn({
-					startTime,
-					requestId,
-					model: typeof requestModel === "string" && requestModel ? requestModel : null,
-					modelFallback: !(typeof requestModel === "string" && requestModel),
-					status: 0,
-					streamError: null,
-					promptChars: countRequestChars(reqBody),
-					outputChars: 0,
-					reasoningChars: 0,
-					fullResponse: null,
-					fullRequest: fullReq,
-					messages: msgs,
-					promptMessages,
-					connection: requestConnection,
-					ttft: 0,
-					thinkTime: 0,
-					streamed: null,
-					endedAt: 0,
-					errorPayload: null,
-					settled: false,
-					settledBy: null,
-					usage: null,
-					finishReason: null,
-					requestOrigin: detectRequestOrigin()
-				});
-				const injected = injectIncludeUsage(reqBody, reqBody?.chat_completion_source ?? null);
-				const performFetch = (init) => rawFetch.apply(p, init);
-				const fetchArgs = injected ? [args[0], {
-					...args[1],
-					body: JSON.stringify(reqBody)
-				}] : args;
-				try {
-					const rawInit = args[1] || {};
-					const rawBody = typeof rawInit.body === "string" ? rawInit.body : "";
-					saveRequestStart({
-						at: startTime,
-						method: rawInit.method || "POST",
-						url,
-						headers: rawInit.headers,
-						body: rawBody
-					});
-					try {
-						putDetailRequest({
-							requestId,
-							timestamp: startTime,
-							model: typeof requestModel === "string" ? requestModel : null,
-							body: rawBody,
-							headers: rawInit.headers
-						}).catch(() => {});
+						reqBody = JSON.parse(args[1]?.body || "null");
 					} catch {}
-				} catch {}
-				try {
-					noteCaptureStage("fetch-start", {
-						model: reqBody?.model,
-						requestId,
-						url,
-						streamed: reqBody?.stream === true
-					});
-				} catch {}
-				return performFetch(fetchArgs).then((firstRes) => {
-					if (injected && !firstRes.ok && (firstRes.status === 400 || firstRes.status === 422)) {
-						log.debug("上游不接受 include_usage，按原请求重试");
-						try {
-							return performFetch(args);
-						} catch {
-							return firstRes;
-						}
-					}
-					return firstRes;
-				}).then((res) => {
+					const requestConnection = resolveRuntimeConnectionContext(reqBody || {});
+					const fullReq = safeRequestSnapshot(reqBody, requestConnection);
+					const requestId = `req:${Date.now()}:${++requestSequence}`;
 					try {
-						patchRequestLog({
-							status: res.status,
-							statusText: res.statusText,
-							headers: res.headers,
-							firstByteMs: Date.now() - startTime
+						lastFetchConnection = requestConnection;
+						lastFetchConnectionTime = Date.now();
+						lastRequestId = requestId;
+						lastRequestIdTime = Date.now();
+					} catch {}
+					let msgs = [];
+					let promptMessages = [];
+					try {
+						if (reqBody?.messages?.length) {
+							msgs = reqBody.messages.slice(-10);
+							promptMessages = reqBody.messages;
+						}
+					} catch {}
+					const startTime = Date.now();
+					try {
+						if (reqBody?.messages?.length) noteRecentTurns(reqBody.messages, startTime);
+					} catch {}
+					try {
+						lastMessages = msgs;
+						lastStart = startTime;
+					} catch {}
+					const requestModel = (() => {
+						try {
+							return reqBody?.model;
+						} catch {
+							return null;
+						}
+					})();
+					const turn = registerTurn({
+						startTime,
+						requestId,
+						model: typeof requestModel === "string" && requestModel ? requestModel : null,
+						modelFallback: !(typeof requestModel === "string" && requestModel),
+						status: 0,
+						streamError: null,
+						promptChars: countRequestChars(reqBody),
+						outputChars: 0,
+						reasoningChars: 0,
+						fullResponse: null,
+						fullRequest: fullReq,
+						messages: msgs,
+						promptMessages,
+						connection: requestConnection,
+						ttft: 0,
+						thinkTime: 0,
+						streamed: null,
+						endedAt: 0,
+						errorPayload: null,
+						settled: false,
+						settledBy: null,
+						usage: null,
+						finishReason: null,
+						requestOrigin: detectRequestOrigin()
+					});
+					const injected = injectIncludeUsage(reqBody, reqBody?.chat_completion_source ?? null);
+					const performFetch = (init) => rawFetch.apply(p, init);
+					const fetchArgs = injected ? [args[0], {
+						...args[1],
+						body: JSON.stringify(reqBody)
+					}] : args;
+					try {
+						const rawInit = args[1] || {};
+						const rawBody = typeof rawInit.body === "string" ? rawInit.body : "";
+						saveRequestStart({
+							at: startTime,
+							method: rawInit.method || "POST",
+							url,
+							headers: rawInit.headers,
+							body: rawBody
+						});
+						try {
+							putDetailRequest({
+								requestId,
+								timestamp: startTime,
+								model: typeof requestModel === "string" ? requestModel : null,
+								body: rawBody,
+								headers: rawInit.headers
+							}).catch(() => {});
+						} catch {}
+					} catch {}
+					try {
+						noteCaptureStage("fetch-start", {
+							model: reqBody?.model,
+							requestId,
+							url,
+							streamed: reqBody?.stream === true
 						});
 					} catch {}
-					try {
-						turn.status = res.status;
-					} catch {}
-					try {
-						const clone = res.clone();
-						const requestedStream = reqBody?.stream === true;
-						const frameNormalizer = createFrameNormalizer();
-						let archiveText = "";
-						let archiveTruncated = false;
-						let responseArchived = false;
-						const pushArchive = (piece) => {
-							if (!piece || archiveTruncated) return;
-							const room = DETAIL_MAX_CHARS - archiveText.length;
-							if (piece.length <= room) {
-								archiveText += piece;
-								return;
+					return performFetch(fetchArgs).then((firstRes) => {
+						if (injected && !firstRes.ok && (firstRes.status === 400 || firstRes.status === 422)) {
+							log.debug("上游不接受 include_usage，按原请求重试");
+							try {
+								return performFetch(args);
+							} catch {
+								return firstRes;
 							}
-							archiveText += piece.slice(0, Math.max(0, room));
-							archiveTruncated = true;
-						};
-						const parseAndProcess = (text, ttftVal, thinkTimeVal, streamed = null, rawText = null, archiveRaw = null) => {
-							let parsed;
-							try {
-								parsed = parseCapturedUsageText(text);
-							} catch (e) {
-								log.debug("用量响应解析失败", e?.message || e);
-								return;
-							}
-							let data = parsed.data;
-							let finishReason = parsed.finishReason;
-							try {
-								patchRequestLog({
-									model: frameNormalizer.rawModel() || data?.model || reqBody?.model || null,
-									finishReason: frameNormalizer.rawFinishReason() ?? finishReason ?? null,
-									usage: frameNormalizer.rawUsage() || data?.usage || null
-								});
-							} catch {}
-							try {
-								const resModel = data?.model;
-								if (typeof resModel === "string" && resModel) {
-									turn.model = resModel;
-									turn.modelFallback = false;
+						}
+						return firstRes;
+					}).then((res) => {
+						try {
+							patchRequestLog({
+								status: res.status,
+								statusText: res.statusText,
+								headers: res.headers,
+								firstByteMs: Date.now() - startTime
+							});
+						} catch {}
+						try {
+							turn.status = res.status;
+						} catch {}
+						try {
+							const clone = res.clone();
+							const requestedStream = reqBody?.stream === true;
+							const frameNormalizer = createFrameNormalizer();
+							let archiveText = "";
+							let archiveTruncated = false;
+							let responseArchived = false;
+							const pushArchive = (piece) => {
+								if (!piece || archiveTruncated) return;
+								const room = DETAIL_MAX_CHARS - archiveText.length;
+								if (piece.length <= room) {
+									archiveText += piece;
+									return;
 								}
-								if (!turn.fullResponse) turn.fullResponse = rawText ?? text;
-								if (!turn.endedAt) turn.endedAt = Date.now();
-								const errorTag = detectTurnErrorPayload(text, rawText);
-								if (errorTag) turn.errorPayload = errorTag;
-							} catch {}
-							try {
-								const parsedUsage = data?.usage || null;
-								noteCaptureStage("fetch-parse", {
-									model: data?.model || reqBody?.model,
-									requestId,
-									streamed,
-									usageFound: !!parsedUsage,
-									usageZero: isZeroUsage(parsedUsage),
-									usage: usageNumbers(parsedUsage),
-									finishReason: finishReason ?? null
-								});
-							} catch {}
-							if (data && data.usage) {
-								const model = data?.model || reqBody?.model || fullReq?.model || lastFetchModel || "deepseek-v4-flash";
-								const usage = data.usage;
+								archiveText += piece.slice(0, Math.max(0, room));
+								archiveTruncated = true;
+							};
+							const parseAndProcess = (text, ttftVal, thinkTimeVal, streamed = null, rawText = null, archiveRaw = null) => {
+								let parsed;
 								try {
-									if (finishReason) usage.__finish_reason = finishReason;
-								} catch {}
-								try {
-									turn.usage = usage;
-									turn.finishReason = finishReason ?? null;
-								} catch {}
-								try {
-									estimateThinkTokens(text, usage);
-								} catch {}
-								lastFetchUsage = {
-									usage,
-									model,
-									msgs,
-									startTime,
-									fullReq,
-									fullResponse: rawText ?? text,
-									ttft: ttftVal,
-									thinkTime: thinkTimeVal,
-									finishReason,
-									streamed,
-									connection: requestConnection,
-									requestId
-								};
-								lastFetchModel = typeof model === "string" ? model : null;
-								lastFetchTime = Date.now();
-								log.debug("fetch 捕获 usage", {
-									model,
-									hasUsage: !!usage,
-									finishReason,
-									streamed
-								});
-								try {
-									processUsage(usage, model, msgs, startTime, fullReq, text, ttftVal, thinkTimeVal, finishReason, requestConnection, requestId, streamed);
+									parsed = parseCapturedUsageText(text);
 								} catch (e) {
-									log.error("fetch 用量记录失败 " + (e?.message || e));
+									log.debug("用量响应解析失败", e?.message || e);
+									return;
 								}
-							}
-							if (!responseArchived) {
-								responseArchived = true;
-								const archiveBody = typeof archiveRaw === "string" && archiveRaw ? archiveRaw : rawText ?? text;
+								let data = parsed.data;
+								let finishReason = parsed.finishReason;
 								try {
-									putDetailResponse({
+									patchRequestLog({
+										model: frameNormalizer.rawModel() || data?.model || reqBody?.model || null,
+										finishReason: frameNormalizer.rawFinishReason() ?? finishReason ?? null,
+										usage: frameNormalizer.rawUsage() || data?.usage || null
+									});
+								} catch {}
+								try {
+									const resModel = data?.model;
+									if (typeof resModel === "string" && resModel) {
+										turn.model = resModel;
+										turn.modelFallback = false;
+									}
+									if (!turn.fullResponse) turn.fullResponse = rawText ?? text;
+									if (!turn.endedAt) turn.endedAt = Date.now();
+									const errorTag = detectTurnErrorPayload(text, rawText);
+									if (errorTag) turn.errorPayload = errorTag;
+								} catch {}
+								try {
+									const parsedUsage = data?.usage || null;
+									noteCaptureStage("fetch-parse", {
+										model: data?.model || reqBody?.model,
 										requestId,
-										timestamp: startTime,
-										model: data?.model || reqBody?.model || fullReq?.model || null,
-										body: archiveBody,
-										usage: data?.usage || null
+										streamed,
+										usageFound: !!parsedUsage,
+										usageZero: isZeroUsage(parsedUsage),
+										usage: usageNumbers(parsedUsage),
+										finishReason: finishReason ?? null
+									});
+								} catch {}
+								if (data && data.usage) {
+									const model = data?.model || reqBody?.model || fullReq?.model || lastFetchModel || "deepseek-v4-flash";
+									const usage = data.usage;
+									try {
+										if (finishReason) usage.__finish_reason = finishReason;
+									} catch {}
+									try {
+										turn.usage = usage;
+										turn.finishReason = finishReason ?? null;
+									} catch {}
+									try {
+										estimateThinkTokens(text, usage);
+									} catch {}
+									lastFetchUsage = {
+										usage,
+										model,
+										msgs,
+										startTime,
+										fullReq,
+										fullResponse: rawText ?? text,
+										ttft: ttftVal,
+										thinkTime: thinkTimeVal,
+										finishReason,
+										streamed,
+										connection: requestConnection,
+										requestId
+									};
+									lastFetchModel = typeof model === "string" ? model : null;
+									lastFetchTime = Date.now();
+									log.debug("fetch 捕获 usage", {
+										model,
+										hasUsage: !!usage,
+										finishReason,
+										streamed
+									});
+									try {
+										processUsage(usage, model, msgs, startTime, fullReq, text, ttftVal, thinkTimeVal, finishReason, requestConnection, requestId, streamed);
+									} catch (e) {
+										log.error("fetch 用量记录失败 " + (e?.message || e));
+									}
+								}
+								if (!responseArchived) {
+									responseArchived = true;
+									const archiveBody = typeof archiveRaw === "string" && archiveRaw ? archiveRaw : rawText ?? text;
+									try {
+										putDetailResponse({
+											requestId,
+											timestamp: startTime,
+											model: data?.model || reqBody?.model || fullReq?.model || null,
+											body: archiveBody,
+											usage: data?.usage || null
+										}).catch(() => {});
+									} catch {}
+								}
+							};
+							try {
+								const t0 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+								const nowMs = () => typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+								let ttft = 0;
+								let fullText = "";
+								const thinkClock = createThinkClock();
+								let normText = "";
+								const judgeStreamed = () => judgeStreamedFromClock(thinkClock, requestedStream);
+								const finish = () => {
+									try {
+										const endedAt = nowMs() - t0;
+										const thinkTime = resolveThinkTime(thinkClock, endedAt);
+										const safeThinkTime = ttft > 0 ? thinkTime || 0 : 0;
+										const streamed = judgeStreamed();
+										try {
+											turn.ttft = ttft || 0;
+											turn.thinkTime = safeThinkTime;
+											turn.streamed = streamed;
+											turn.outputChars = thinkClock.contentChars || 0;
+											turn.reasoningChars = thinkClock.reasoningChars || 0;
+											turn.fullResponse = fullText || null;
+											if (!turn.endedAt) turn.endedAt = Date.now();
+										} catch {}
+										if (safeThinkTime > 0) log.debug("思维链耗时已测量 " + safeThinkTime + "ms");
+										try {
+											lastStreamTiming = {
+												ttft,
+												thinkTime: safeThinkTime,
+												streamed,
+												startTime,
+												at: Date.now()
+											};
+										} catch {}
+										try {
+											patchRequestLog({
+												durationMs: endedAt,
+												streamed
+											});
+										} catch {}
+										parseAndProcess(normText || fullText, ttft, safeThinkTime, streamed, fullText, archiveText);
+									} catch {}
+								};
+								const scanThink = (chunk) => {
+									const projected = frameNormalizer.projectSse(chunk);
+									if (projected) {
+										normText += projected;
+										if (normText.length > STREAM_TEXT_LIMIT) normText = normText.slice(-1e6);
+									}
+									scanThinkChunk(thinkClock, projected || chunk, nowMs() - t0);
+								};
+								const readStream = async (body) => {
+									const reader = body.getReader();
+									const dec = new TextDecoder();
+									let first = true, buf = "";
+									for (;;) {
+										const { done, value } = await reader.read();
+										if (done) break;
+										if (first && value && value.byteLength) {
+											ttft = Date.now() - startTime;
+											first = false;
+										}
+										const piece = dec.decode(value, { stream: true });
+										fullText += piece;
+										buf += piece;
+										pushArchive(piece);
+										if (fullText.length > STREAM_TEXT_LIMIT) fullText = fullText.slice(-1e6);
+										const nl = buf.lastIndexOf("\n");
+										if (nl !== -1) {
+											const lines = buf.slice(0, nl);
+											buf = buf.slice(nl + 1);
+											scanThink(lines);
+										}
+									}
+									if (buf) scanThink(buf);
+									finish();
+								};
+								const streamBody = clone.body;
+								if (streamBody && typeof streamBody.getReader === "function") readStream(streamBody).catch((streamErr) => {
+									try {
+										turn.streamError = String(streamErr && (streamErr.message || streamErr.name) || "stream-error");
+										if (!turn.endedAt) turn.endedAt = Date.now();
+									} catch {}
+									try {
+										finish();
+									} catch {}
+								});
+								else clone.text().then((t) => {
+									ttft = Date.now() - startTime;
+									parseAndProcess(frameNormalizer.projectWhole(t), ttft, 0, false, t);
+								}).catch(() => {});
+							} catch (innerErr) {
+								log.debug("fetch 流式读取异常，不影响原请求", innerErr?.message || innerErr);
+								try {
+									clone.text().then((t) => {
+										parseAndProcess(frameNormalizer.projectWhole(t), 0, 0, requestedStream ? null : false, t);
 									}).catch(() => {});
 								} catch {}
 							}
-						};
-						try {
-							const t0 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
-							const nowMs = () => typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
-							let ttft = 0;
-							let fullText = "";
-							const thinkClock = createThinkClock();
-							let normText = "";
-							const judgeStreamed = () => judgeStreamedFromClock(thinkClock, requestedStream);
-							const finish = () => {
-								try {
-									const endedAt = nowMs() - t0;
-									const thinkTime = resolveThinkTime(thinkClock, endedAt);
-									const safeThinkTime = ttft > 0 ? thinkTime || 0 : 0;
-									const streamed = judgeStreamed();
-									try {
-										turn.ttft = ttft || 0;
-										turn.thinkTime = safeThinkTime;
-										turn.streamed = streamed;
-										turn.outputChars = thinkClock.contentChars || 0;
-										turn.reasoningChars = thinkClock.reasoningChars || 0;
-										turn.fullResponse = fullText || null;
-										if (!turn.endedAt) turn.endedAt = Date.now();
-									} catch {}
-									if (safeThinkTime > 0) log.debug("思维链耗时已测量 " + safeThinkTime + "ms");
-									try {
-										lastStreamTiming = {
-											ttft,
-											thinkTime: safeThinkTime,
-											streamed,
-											startTime,
-											at: Date.now()
-										};
-									} catch {}
-									try {
-										patchRequestLog({
-											durationMs: endedAt,
-											streamed
-										});
-									} catch {}
-									parseAndProcess(normText || fullText, ttft, safeThinkTime, streamed, fullText, archiveText);
-								} catch {}
-							};
-							const scanThink = (chunk) => {
-								const projected = frameNormalizer.projectSse(chunk);
-								if (projected) {
-									normText += projected;
-									if (normText.length > STREAM_TEXT_LIMIT) normText = normText.slice(-1e6);
-								}
-								scanThinkChunk(thinkClock, projected || chunk, nowMs() - t0);
-							};
-							const readStream = async (body) => {
-								const reader = body.getReader();
-								const dec = new TextDecoder();
-								let first = true, buf = "";
-								for (;;) {
-									const { done, value } = await reader.read();
-									if (done) break;
-									if (first && value && value.byteLength) {
-										ttft = Date.now() - startTime;
-										first = false;
-									}
-									const piece = dec.decode(value, { stream: true });
-									fullText += piece;
-									buf += piece;
-									pushArchive(piece);
-									if (fullText.length > STREAM_TEXT_LIMIT) fullText = fullText.slice(-1e6);
-									const nl = buf.lastIndexOf("\n");
-									if (nl !== -1) {
-										const lines = buf.slice(0, nl);
-										buf = buf.slice(nl + 1);
-										scanThink(lines);
-									}
-								}
-								if (buf) scanThink(buf);
-								finish();
-							};
-							const streamBody = clone.body;
-							if (streamBody && typeof streamBody.getReader === "function") readStream(streamBody).catch((streamErr) => {
-								try {
-									turn.streamError = String(streamErr && (streamErr.message || streamErr.name) || "stream-error");
-									if (!turn.endedAt) turn.endedAt = Date.now();
-								} catch {}
-								try {
-									finish();
-								} catch {}
-							});
-							else clone.text().then((t) => {
-								ttft = Date.now() - startTime;
-								parseAndProcess(frameNormalizer.projectWhole(t), ttft, 0, false, t);
-							}).catch(() => {});
-						} catch (innerErr) {
-							log.debug("fetch 流式读取异常，不影响原请求", innerErr?.message || innerErr);
-							try {
-								clone.text().then((t) => {
-									parseAndProcess(frameNormalizer.projectWhole(t), 0, 0, requestedStream ? null : false, t);
-								}).catch(() => {});
-							} catch {}
+						} catch (e) {
+							log.debug("fetch 克隆解析异常，不影响原请求", e?.message || e);
 						}
-					} catch (e) {
-						log.debug("fetch 克隆解析异常，不影响原请求", e?.message || e);
-					}
-					return res;
-				}).catch((e) => {
-					const message = String(e && (e.message || e) || "请求失败");
-					try {
-						patchRequestLog({ error: message });
-					} catch {}
-					try {
-						turn.streamError = message;
-						if (!turn.endedAt) turn.endedAt = Date.now();
-					} catch {}
-					throw e;
-				});
+						return res;
+					}).catch((e) => {
+						const message = String(e && (e.message || e) || "请求失败");
+						try {
+							patchRequestLog({ error: message });
+						} catch {}
+						try {
+							turn.streamError = message;
+							if (!turn.endedAt) turn.endedAt = Date.now();
+						} catch {}
+						throw e;
+					});
+				}
+				return rawFetch.apply(p, args);
+			} finally {
+				setCaptureCallDepth(p, 0);
 			}
-			return rawFetch.apply(p, args);
 		};
 		patched.__aus_patched = true;
 		try {
@@ -2942,6 +2948,24 @@ var activeCapture = null;
 * （activeTapByWin），采集这边必须同样按窗口分槽。
 */
 var activeCaptureByWin = /* @__PURE__ */ new WeakMap();
+/**
+* 每个窗口一份「同步调用栈内正在处理的采集层计数」。
+* 外层采集开始调用 rawFetch 前置 1，整段同步调用结束（拿到 Promise）后还原；
+* 链上任意内层采集看到 >0 就只透传。这样既不重复记账，也不要求调用路径必须经过「在岗代」。
+*/
+var captureCallDepthByWin = /* @__PURE__ */ new WeakMap();
+function captureCallDepthOf(p) {
+	try {
+		return Number(captureCallDepthByWin.get(p)) || 0;
+	} catch {
+		return 0;
+	}
+}
+function setCaptureCallDepth(p, depth) {
+	try {
+		captureCallDepthByWin.set(p, depth);
+	} catch {}
+}
 /** 采集要覆盖的「主窗」：扩展可能跑在 iframe 里，而宿主与酒馆的请求都在它的父窗 */
 function mainCaptureWindow() {
 	try {

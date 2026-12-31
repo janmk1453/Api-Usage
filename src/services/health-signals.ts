@@ -137,6 +137,12 @@ export const META_LOOKBACK_MS = 24 * 60 * 60 * 1000;
  */
 export const ESTIMATED_CLUSTER_MIN = 5;
 
+/**
+ * 「没有取到用量」信号的时效：探针与采集快照会持久化在本地，聚簇结果不能无限期挂在面板上。
+ * 超过这段时间的旧聚簇（用户几天没打开面板 / 旧版本留下的孤儿）不再提示。
+ */
+export const MISSING_SIGNAL_TTL_MS = 24 * 60 * 60 * 1000;
+
 const KIND_TEXT: Record<HealthSignalKind, string> = {
   'zero-usage': '用量为 0',
   'estimated-usage': '本地估算补记',
@@ -275,7 +281,10 @@ function firstCluster(list: any[]): { latest: any } | null {
   const sorted = list.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
   let clusterStart = 0;
   for (let i = 0; i < sorted.length; i += 1) {
-    while (i - clusterStart + 1 > MISSING_CLUSTER_MIN && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > MISSING_CLUSTER_MS) {
+    // 窗口里只留本簇自己的记录：先把过期起点移出去，再看剩余条数是否达标。
+    // 旧写法用「剩余条数 > 阈值」当收缩条件，两条相隔几天的同因记录永远收缩不到 1 条，
+    // 于是被错拼成「连续 2 轮」（3.2.6 真机反馈：8 天前与今天的两条被报成同一簇）。
+    while (i - clusterStart + 1 > 1 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > MISSING_CLUSTER_MS) {
       clusterStart += 1;
     }
     if (i - clusterStart + 1 === MISSING_CLUSTER_MIN) return { latest: sorted[i] };
@@ -527,6 +536,8 @@ export function buildHealthReport(input: {
       .concat(scanCaptureHealth(stages))
       .concat(scanTapHealth(input.taps || []))
       .concat(scanConsoleHealth(input.consoleEntries || listConsoleEntries()));
+    // 缺失用量信号来自持久化的探针 / 采集快照，按发生时刻老化，避免旧聚簇长期挂着
+    items = items.filter((sig) => (sig.kind !== 'missing-usage' || (Number(sig.at) || 0) >= now - MISSING_SIGNAL_TTL_MS));
   } catch {
     items = [];
   }

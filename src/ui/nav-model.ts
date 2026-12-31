@@ -30,7 +30,9 @@ export type AppView =
   /** 其他请求：请求日志页里的「非常规对话请求」技术验证页（数据隔离，不进统计） */
   | 'tap'
   /** 请求日志：设置页进入，只展示最近一轮对话请求的标头、正文与响应元数据 */
-  | 'log';
+  | 'log'
+  /** 年度报告：概览顶部横幅进入的独立阅读层（无导航项，返回回概览） */
+  | 'annual';
 
 export const APP_VIEWS: readonly AppView[] = [
   'overview',
@@ -45,6 +47,7 @@ export const APP_VIEWS: readonly AppView[] = [
   'model-manage',
   'tap',
   'log',
+  'annual',
 ];
 
 export function isAppView(value: unknown): value is AppView {
@@ -92,10 +95,11 @@ export const CHILD_PARENT: Readonly<Partial<Record<AppView, AppView>>> = {
   'model-manage': 'stats',
   tap: 'history',
   log: 'settings',
+  annual: 'overview',
 };
 
 /** 二级视图清单（顺序即声明顺序） */
-export const CHILD_VIEWS: readonly AppView[] = ['wallet', 'help', 'about', 'chat-manage', 'model-manage', 'tap', 'log'];
+export const CHILD_VIEWS: readonly AppView[] = ['wallet', 'help', 'about', 'chat-manage', 'model-manage', 'tap', 'log', 'annual'];
 
 export function isSettingsChild(view: AppView): boolean {
   return SETTINGS_CHILD_VIEWS.includes(view);
@@ -150,6 +154,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   'model-manage': '模型展示管理',
   tap: '其他请求',
   log: '问题反馈 / 请求日志',
+  annual: '年度报告',
 };
 
 export function viewTitle(view: AppView): string {

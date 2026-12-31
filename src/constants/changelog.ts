@@ -49,6 +49,27 @@ export const CHANGELOG_ENTRY_LIMIT = 5;
 /** 更新日志（最新在前） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'r3.2.8',
+    buildNo: 12,
+    date: '2026-12-31',
+    sections: [
+      {
+        kind: 'feature',
+        items: [
+          '2026酒馆年度报告',
+        ],
+      },
+      {
+        kind: 'fix',
+        items: [
+          '趋势预测在全部为估算时无法显示',
+          '提升与其他扩展的兼容性',
+          '其他已知问题',
+        ],
+      },
+    ],
+  },
+  {
     version: 'r3.2.7',
     buildNo: 11,
     date: '2026-12-26',

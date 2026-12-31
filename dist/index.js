@@ -3,17 +3,19 @@ import { a as getDisplayCurrency, c as getHistoryForDisplay, f as mobileDeviceHi
 import { D as MAX_HISTORY, a as clearColdReadFailure, b as historyRecordKey, d as getColdReadFailure, x as DEFAULT_CONTEXT_LIMIT, y as saveHot } from "./persistence-kHMQTzyt.js";
 import { r as toast, t as log } from "./logger-8RGXnvfI.js";
 import { s as getDetail } from "./detail-store-BHnwe589.js";
-import { A as findWalletModel, C as isWalletPeakHour, D as defaultContextLimitForModel, E as cloneWallet, L as DEEPSEEK_WALLET_ID, M as walletBalanceToCny, N as walletPendingModelCount, S as isPeakHour, T as pricingSourceLabel, _ as isTruncatedOf, a as isConversationEntry, b as getPricing, c as isReliableForecastSample, d as getWalletApiKey, f as saveWalletApiKey, g as sanitizeHistoryTiming, h as measureTokenRate, i as interruptKindOf, j as mergeWalletCollections, k as findWalletForHistory, l as isReliablePerformanceSample, o as isEstimatedEntry, r as REQUEST_TYPE_KEYS, s as isReliableCacheSample, t as repository, u as matchesRequestType, w as normalizeModel, y as calcSavings } from "./repository-CKqciNS0.js";
+import { C as walletBalanceToCny, O as DEEPSEEK_WALLET_ID, S as mergeWalletCollections, _ as cloneWallet, b as findWalletForHistory, c as sanitizeHistoryTiming, d as getPricing, g as pricingSourceLabel, h as normalizeModel, i as saveWalletApiKey, m as isWalletPeakHour, p as isPeakHour, r as getWalletApiKey, s as measureTokenRate, t as repository, u as calcSavings, v as defaultContextLimitForModel, w as walletPendingModelCount, x as findWalletModel } from "./repository-pboLdDaW.js";
 import { c as localDay, i as isPeakHour$1, l as localTimeHM, n as isChinaHoliday, r as isExtraOffDay, s as isWeekendDay, t as esc$3, u as CN_HOLIDAY_COVERAGE_LABEL } from "./date-Dsu8hrMO.js";
 import { r as on, t as DataEvents } from "./events-BD2MbRMW.js";
-import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-cwwVtIkC.js";
+import { a as isReliableCacheSample, c as matchesRequestType, d as isTruncatedOf, i as isEstimatedEntry, n as interruptKindOf, o as isReliableForecastSample, r as isConversationEntry, s as isReliablePerformanceSample, t as REQUEST_TYPE_KEYS } from "./sample-quality-CZfgh7ZL.js";
+import { a as listCaptureStages, c as readRecentTurns, i as captureDigest, l as readRequestLog, o as LOG_VALUE_LIMIT, s as clearRequestLog, t as installInterception, u as summarizeRequestLog } from "./interception-CVvGsutw.js";
 import { r as registerRequestOriginSelf } from "./request-origin-DqpBionH.js";
-import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-C0PclM3J.js";
-import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-Cwyenq9d.js";
-import { t as icon } from "./icons-CfiATj0Y.js";
-import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-DbcG1qWI.js";
-import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-DNgAPpOy.js";
-import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CnZAOjw8.js";
+import { a as readSeenAnnouncementIds, c as bindChangelog, d as renderChangelogCard, f as CHANGELOG, h as BUILD_NO, i as readCachedAnnouncements, l as changelogSectionsHTML, m as APP_VERSION, n as isAnnouncementActive, o as sortAnnouncements, p as APP_BUILD_TAG, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cnn5gFoV.js";
+import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o as resolveBalanceAdapter, r as queryWalletBalance, s as resolveVendor } from "./balance-B4KF8BRM.js";
+import { t as icon } from "./icons-z9elR6Qj.js";
+import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CPaF30Bd.js";
+import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CNwNQZfl.js";
+import { i as isAnnualBannerOpen, n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-CnaqpWlw.js";
+import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CSgHdY4V.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
 	return k === "__proto__" || k === "constructor" || k === "prototype";
@@ -58,7 +60,7 @@ async function exportHistory() {
 		path: "",
 		proxy: ""
 	};
-	const _appVer = "3.2.7";
+	const _appVer = "3.2.8";
 	let fullHist = [];
 	try {
 		fullHist = await repository.getAllHistory();
@@ -722,7 +724,7 @@ function compareRequests(before, after) {
 var MAX_BASE_OPTIONS = 30;
 var slotStates = /* @__PURE__ */ new WeakMap();
 var bound$1 = false;
-function getDoc$14() {
+function getDoc$15() {
 	try {
 		return window.parent?.document ?? document;
 	} catch {
@@ -994,7 +996,7 @@ function buildView(doc, state, options, before, after, result) {
 	].join("");
 	return root;
 }
-async function paint$1(doc, slot, state) {
+async function paint$2(doc, slot, state) {
 	const seq = state.seq += 1;
 	slot.textContent = "";
 	slot.appendChild(noteEl(doc, "正在比对请求…", "is-loading"));
@@ -1040,7 +1042,7 @@ function renderCompareTab(doc, slot, entry, blob) {
 		seq: 0
 	};
 	slotStates.set(slot, state);
-	paint$1(doc, slot, state).catch((error) => {
+	paint$2(doc, slot, state).catch((error) => {
 		slot.textContent = "";
 		slot.appendChild(noteEl(doc, "对比失败：" + String(error?.message || error), "is-error"));
 	});
@@ -1078,11 +1080,11 @@ function onDocumentClick(e) {
 		const state = slotEl ? slotStates.get(slotEl) : null;
 		if (slotEl && state && ts && ts !== state.baseTs) {
 			state.baseTs = ts;
-			paint$1(opt.ownerDocument, slotEl, state).catch(() => {});
+			paint$2(opt.ownerDocument, slotEl, state).catch(() => {});
 		}
 		return;
 	}
-	closeAllDrops(getDoc$14());
+	closeAllDrops(getDoc$15());
 }
 /**
 * 文档级委托：对比 Tab 的内容是 innerHTML 反复重建的，逐个元素绑事件会随重建失效。
@@ -1092,7 +1094,7 @@ function bindHistoryCompare() {
 	if (bound$1) return;
 	bound$1 = true;
 	try {
-		getDoc$14().addEventListener("click", onDocumentClick);
+		getDoc$15().addEventListener("click", onDocumentClick);
 	} catch {}
 }
 function clamp01$1(value) {
@@ -1135,8 +1137,9 @@ function medianAbsoluteDeviation(values) {
 }
 /**
 * 数据准备：按时间升序、过滤空 prompt 与不可信样本、计算命中率与截断标记。
-* 中断记录（耗时/输出被截断）与估算记录（token 是本地推的、命中量不可区分）
-* 一律不进入序列：否则压缩识别、增长拟合与成本模拟都会被带偏。
+* 中断记录（耗时/输出被截断）一律不进入序列；估算记录保留参与输入/输出拟合
+* （上游没回 usage 时也要能预测），但其缓存命中未知：不把估算的 hit=0/miss=prompt
+* 当真实缓存样本，命中率保持 null 且不计入命中率测算。
 * 扩展 / 脚本直连的请求同样剔除（见 isConversationEntry）：它们不属于这串上下文。
 * 无缓存字段时 hit=0、miss=prompt，仅用于堆叠图展示，不伪造命中率。
 */
@@ -1146,8 +1149,10 @@ function prepareEntries(history) {
 	for (const entry of sorted) {
 		if (!isReliableForecastSample(entry)) continue;
 		if (!isConversationEntry(entry)) continue;
-		const rawHit = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
-		const rawMiss = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
+		const estimated = isEstimatedEntry(entry);
+		const cacheKnown = isReliableCacheSample(entry);
+		const rawHit = cacheKnown ? Math.max(0, Number(entry?.cache_hit_tokens) || 0) : 0;
+		const rawMiss = cacheKnown ? Math.max(0, Number(entry?.cache_miss_tokens) || 0) : 0;
 		const cacheSamples = rawHit + rawMiss;
 		const prompt = Math.max(0, Number(entry?.prompt_tokens) || cacheSamples);
 		if (prompt <= 0) continue;
@@ -1167,7 +1172,8 @@ function prepareEntries(history) {
 			outputCost: Number(entry?.output_cost) || 0,
 			hitRate,
 			cacheSamples,
-			truncated: isTruncatedOf(entry),
+			truncated: estimated ? false : isTruncatedOf(entry),
+			estimated,
 			round: prepared.length + 1
 		});
 	}
@@ -1368,6 +1374,7 @@ function computeGlobalHitRate$1(history) {
 	let hit = 0;
 	let samples = 0;
 	for (const entry of history || []) {
+		if (!isReliableCacheSample(entry)) continue;
 		const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
 		const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
 		if (h + m <= 0) continue;
@@ -1382,6 +1389,7 @@ function computeModelHitRate$1(history, model) {
 	let samples = 0;
 	for (const entry of history || []) {
 		if ((entry?.model || "") !== model) continue;
+		if (!isReliableCacheSample(entry)) continue;
 		const h = Math.max(0, Number(entry?.cache_hit_tokens) || 0);
 		const m = Math.max(0, Number(entry?.cache_miss_tokens) || 0);
 		if (h + m <= 0) continue;
@@ -2861,6 +2869,2468 @@ function renderChatSummaryTable(doc, rows) {
 	}).join("");
 }
 //#endregion
+//#region src/data/annual-achievements.ts
+/** 成长类 / 趣味类徽章：满足条件才点亮，按固定顺序返回 */
+function buildAnnualBadges(report, tavern) {
+	const badges = [];
+	if (!report.hasData) return badges;
+	const add = (id, icon, name, desc, lit) => {
+		if (lit) badges.push({
+			id,
+			icon,
+			name,
+			desc
+		});
+	};
+	add("requests1k", "💬", "千锤百炼", "一年发出 1000 次请求", report.totalRequests >= 1e3);
+	add("requests10k", "🔁", "万次呼唤", "一年发出 10000 次请求", report.totalRequests >= 1e4);
+	add("days100", "🏠", "常驻居民", "一年活跃 100 天", report.activeDays >= 100);
+	add("days200", "🌤️", "半载常客", "一年活跃 200 天", report.activeDays >= 200);
+	add("days300", "🌳", "年度全勤", "一年活跃 300 天", report.activeDays >= 300);
+	add("night", "🌙", "夜猫子", "23–5 点的请求占比 20% 以上", report.nightRatio >= .2);
+	add("streak", "🗓️", "从不鸽你", "连续活跃 30 天以上", report.longestActiveStreak >= 30);
+	add("models3", "🔮", "模型尝鲜者", "用过 3 个以上模型", report.models.count >= 3);
+	add("models10", "🧪", "模型收藏家", "用过 10 个以上模型", report.models.count >= 10);
+	add("loyal", "💘", "专一之人", "最爱的模型占了全年一半以上的请求", report.models.topShare >= .5);
+	add("cache", "⚡", "古希腊掌管缓存的神", "缓存命中率 30% 以上", report.billing.cacheHitRate >= .3);
+	add("sessions20", "🧵", "多线叙事者", "今年在 20 个以上会话里周旋", report.sessions.count >= 20);
+	add("roles10", "🎭", "角色卡漫游者", "和 10 位以上角色对过戏", report.roles.count >= 10);
+	add("roles30", "🃏", "角色卡收藏家", "和 30 位以上角色对过戏", report.roles.count >= 30);
+	add("tokens1m", "📚", "百万 Token 俱乐部", "全年消耗 100 万 tokens 以上", report.totalTokens >= 1e6);
+	add("truncate", "✂️", "截断克星", "全年 100 次以上请求，没有一次回答被截断", report.totalRequests >= 100 && report.health.truncated === 0);
+	if (tavern) {
+		const written = tavern.userChars + tavern.aiChars;
+		const avgUserChars = tavern.userMessages > 0 ? tavern.userChars / tavern.userMessages : 0;
+		add("swipes100", "🧶", "世界线编织者", "重选了 100 次世界线", tavern.swipes >= 100);
+		add("swipes500", "🎰", "重 roll 狂魔", "重选了 500 次世界线", tavern.swipes >= 500);
+		add("words100k", "📜", "万字解析", "你和角色们今年一共写了 10 万字", written >= 1e5);
+		add("words1m", "📖", "百万字俱乐部", "你和角色们今年一共写了 100 万字", written >= 1e6);
+		add("group", "🎪", "群聊导演", "今年在群聊里留下了消息", tavern.groupMessages > 0);
+		add("thinker", "🤔", "雷霆大思考", "内心戏写了 10 万字以上", tavern.reasoningChars >= 1e5);
+		add("writer", "✍️", "长篇撰写享受者", "平均每条消息 60 字以上", tavern.userMessages >= 20 && avgUserChars >= 60);
+		add("quick", "⏩", "继续！", "平均每条消息不到 15 字——「继续」永不过时", tavern.userMessages >= 50 && avgUserChars <= 15);
+	}
+	return badges;
+}
+//#endregion
+//#region src/data/annual-share.ts
+/**
+* 年度分享卡数据层：内容块开关、年度数据勾选、文案归一与卡片文案模型。
+*
+* - 参考本地 2026LOG 发布版的「自定义分享卡」：勾选要上卡的内容块（称号 / 署名 / 关键词 / 最活跃角色卡 /
+*   最常用模型 / 成就 / 结尾寄语）与年度数据数字，再写署名与结尾寄语；
+* - 只从已有年度报告与酒馆年度数据里取值，不新增采集、不伪造 0；
+* - 配置是纯数据（不落盘、不联网），绘制与配色在 ui/annual-share.ts（canvas 需要固定色值）。
+*/
+var SHARE_TEMPLATE_IDS = [
+	"neon",
+	"paper",
+	"ticket",
+	"grid"
+];
+var SHARE_TEMPLATE_NAMES = {
+	neon: "霓虹夜行",
+	paper: "日光纸感",
+	ticket: "热感小票",
+	grid: "赛博网格"
+};
+/** 卡片上可勾选的年度数据（顺序即面板顺序） */
+var SHARE_STAT_IDS = [
+	"roles",
+	"sessions",
+	"requests",
+	"days",
+	"tokens",
+	"cost"
+];
+var SHARE_STAT_CHIP = {
+	roles: "角色数",
+	sessions: "会话数",
+	requests: "请求数",
+	days: "活跃天数",
+	tokens: "总 token 数",
+	cost: "总花费"
+};
+var SHARE_CLOSING_DEFAULT = "2027，下一页见。";
+var SHARE_WHY_FALLBACK = "一页纸，装下这一年活过的世界。";
+var SHARE_CLOSING_LINE_FALLBACK = "这一年，你一直在这里。";
+/** 页脚品牌行（年份在绘制时拼在最前） */
+var SHARE_FOOTER = "SillyTavern / TauriTavern · 年度报告 · Api-Usage";
+function intText(n) {
+	const v = Number(n);
+	return Number.isFinite(v) ? Math.round(v).toLocaleString("zh-CN") : "0";
+}
+function moneyText$1(cny) {
+	try {
+		return formatMoney(Number.isFinite(cny) ? cny : 0, 2);
+	} catch {
+		return "—";
+	}
+}
+/** 单行文案清洗：去控制字符、压空白、按字符数截断 */
+function cleanShareText(raw, max) {
+	const flat = (typeof raw === "string" ? raw : "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+	const limit = Math.max(1, Math.floor(max));
+	const chars = Array.from(flat);
+	return chars.length > limit ? chars.slice(0, limit).join("") : flat;
+}
+function defaultShareConfig() {
+	return {
+		template: "neon",
+		identity: true,
+		author: false,
+		authorName: "",
+		keywords: false,
+		keywordWords: [],
+		topRole: false,
+		topModel: false,
+		achievements: false,
+		badgeIds: [],
+		closing: true,
+		closingText: SHARE_CLOSING_DEFAULT,
+		stats: {
+			roles: true,
+			sessions: true,
+			requests: true,
+			days: true,
+			tokens: false,
+			cost: false
+		}
+	};
+}
+function shareStatText(report, id) {
+	const r = report || {};
+	switch (id) {
+		case "roles": return {
+			value: intText(r.roles?.count ?? 0),
+			label: "位角色"
+		};
+		case "sessions": return {
+			value: intText(r.sessions?.count ?? 0),
+			label: "条会话"
+		};
+		case "requests": return {
+			value: intText(r.totalRequests ?? 0),
+			label: "次请求"
+		};
+		case "days": return {
+			value: intText(r.activeDays ?? 0),
+			label: "天活跃"
+		};
+		case "tokens": return {
+			value: formatTokenCompact(r.totalTokens ?? 0),
+			label: "tokens"
+		};
+		case "cost": return {
+			value: moneyText$1(r.totalCost ?? 0),
+			label: ""
+		};
+		default: return {
+			value: "0",
+			label: ""
+		};
+	}
+}
+function shareContextOf(report, tavern) {
+	const r = report || {};
+	const year = Number(r.year) || 2026;
+	const keyword = cleanShareText(r.persona?.keyword, 24);
+	const why = cleanShareText(r.persona?.summary, 80);
+	const topRoleStat = Array.isArray(r.roles?.top) ? r.roles.top[0] : void 0;
+	const topModelStat = r.models?.topModel || null;
+	const words = (Array.isArray(tavern?.words) ? tavern.words : []).slice(0, 6).map((w) => ({
+		word: cleanShareText(w?.word, 20),
+		count: Number(w?.count) || 0
+	})).filter((w) => w.word && w.count > 0);
+	const stats = {};
+	for (const id of SHARE_STAT_IDS) stats[id] = shareStatText(r, id);
+	const roles = Number(r.roles?.count) || 0;
+	return {
+		identityTitle: keyword || "我的 " + year,
+		identityWhy: why || "一页纸，装下这一年活过的世界。",
+		topRole: topRoleStat ? {
+			label: "最活跃角色卡",
+			value: cleanShareText(topRoleStat.name, 24) + " · " + intText(topRoleStat.requests) + " 次请求"
+		} : null,
+		topModel: topModelStat ? {
+			label: "最常用的模型",
+			value: cleanShareText(topModelStat.model, 32) + " · " + intText(topModelStat.requests) + " 次请求"
+		} : null,
+		keywords: words,
+		badges: buildAnnualBadges(r, tavern),
+		stats,
+		closingLine: roles > 0 ? "这一年，你在 " + intText(roles) + " 个角色的世界里活过。" : SHARE_CLOSING_LINE_FALLBACK
+	};
+}
+function normalizeShareConfig(raw, ctx) {
+	const base = defaultShareConfig();
+	const src = raw && typeof raw === "object" ? raw : {};
+	const template = SHARE_TEMPLATE_IDS.indexOf(src.template) >= 0 ? src.template : base.template;
+	const bool = (value, fallback) => typeof value === "boolean" ? value : fallback;
+	const wordPool = (ctx?.keywords || []).map((k) => k.word);
+	const words = [];
+	if (Array.isArray(src.keywordWords)) for (const item of src.keywordWords) {
+		if (typeof item !== "string" || wordPool.indexOf(item) < 0 || words.indexOf(item) >= 0) continue;
+		words.push(item);
+		if (words.length >= 6) break;
+	}
+	const badgePool = (ctx?.badges || []).map((b) => b.id);
+	const badgeIds = [];
+	if (Array.isArray(src.badgeIds)) for (const item of src.badgeIds) {
+		if (typeof item !== "string" || badgePool.indexOf(item) < 0 || badgeIds.indexOf(item) >= 0) continue;
+		badgeIds.push(item);
+	}
+	const stats = {};
+	for (const id of SHARE_STAT_IDS) stats[id] = bool(src.stats && src.stats[id], base.stats[id]);
+	return {
+		template,
+		identity: bool(src.identity, base.identity),
+		author: bool(src.author, base.author),
+		authorName: cleanShareText(src.authorName, 20),
+		keywords: bool(src.keywords, base.keywords),
+		keywordWords: words,
+		topRole: bool(src.topRole, base.topRole),
+		topModel: bool(src.topModel, base.topModel),
+		achievements: bool(src.achievements, base.achievements),
+		badgeIds,
+		closing: bool(src.closing, base.closing),
+		closingText: src.closingText == null ? base.closingText : cleanShareText(src.closingText, 32),
+		stats
+	};
+}
+function cloneConfig(config) {
+	return {
+		...config,
+		keywordWords: config.keywordWords.slice(),
+		badgeIds: config.badgeIds.slice(),
+		stats: { ...config.stats }
+	};
+}
+/** 勾选 / 取消一个内容块；成就与关键词首次打开时自动补全默认子项 */
+function applyShareBlock(config, key, checked, ctx) {
+	const next = cloneConfig(config);
+	next[key] = checked;
+	if (key === "achievements" && checked && next.badgeIds.length === 0) next.badgeIds = (ctx?.badges || []).map((b) => b.id);
+	if (key === "keywords" && checked && next.keywordWords.length === 0) next.keywordWords = (ctx?.keywords || []).slice(0, 6).map((k) => k.word);
+	return next;
+}
+/** 输入署名：名字非空就自动打开署名开关（与发布版一致，清空后不自动关闭） */
+function applyShareAuthor(config, raw) {
+	const name = cleanShareText(raw, 20);
+	const next = cloneConfig(config);
+	next.authorName = name;
+	if (name.trim()) next.author = true;
+	return next;
+}
+function applyShareClosing(config, raw) {
+	const next = cloneConfig(config);
+	next.closingText = cleanShareText(raw, 32);
+	return next;
+}
+function toggleShareStat(config, id, checked) {
+	const next = cloneConfig(config);
+	next.stats[id] = checked;
+	return next;
+}
+function toggleShareWord(config, word, checked) {
+	const next = cloneConfig(config);
+	const list = next.keywordWords.filter((w) => w !== word);
+	if (checked && list.length < 6) list.push(word);
+	next.keywordWords = list;
+	return next;
+}
+function toggleShareBadge(config, id, checked) {
+	const next = cloneConfig(config);
+	const list = next.badgeIds.filter((b) => b !== id);
+	if (checked) list.push(id);
+	next.badgeIds = list;
+	return next;
+}
+function shareKeywordChips(ctx, config) {
+	const picked = config.keywordWords || [];
+	return (ctx?.keywords || []).filter((k) => picked.indexOf(k.word) >= 0);
+}
+function shareBadgeChips(ctx, config) {
+	const picked = config.badgeIds || [];
+	return (ctx?.badges || []).filter((b) => picked.indexOf(b.id) >= 0);
+}
+function shareStatChips(ctx, config) {
+	return SHARE_STAT_IDS.filter((id) => config.stats && config.stats[id]).map((id) => ctx.stats[id]);
+}
+/** 卡片上最终要画什么（纯函数，绘制层只读这个模型） */
+function shareCardModel(report, ctx, config) {
+	const year = Number(report?.year) || 2026;
+	const info = [];
+	if (config.topRole && ctx.topRole) info.push(ctx.topRole);
+	if (config.topModel && ctx.topModel) info.push(ctx.topModel);
+	const authorName = config.author ? cleanShareText(config.authorName, 20) : "";
+	return {
+		year,
+		title: config.identity ? ctx.identityTitle : "我的 " + year,
+		subtitle: config.identity ? ctx.identityWhy : SHARE_WHY_FALLBACK,
+		authorLine: authorName ? "—— " + authorName : "",
+		stats: shareStatChips(ctx, config),
+		info,
+		words: config.keywords ? shareKeywordChips(ctx, config) : [],
+		badges: config.achievements ? shareBadgeChips(ctx, config).map((b) => ({
+			icon: b.icon || "🏅",
+			name: b.name
+		})) : [],
+		closing: config.closing ? {
+			line: ctx.closingLine,
+			text: (config.closingText || "").trim() || "2027，下一页见。"
+		} : null
+	};
+}
+//#endregion
+//#region src/ui/annual-share.ts
+/**
+* 年度报告分享卡：参照 2026LOG 发布版「自定义分享卡」——勾选要上卡的内容块与年度数据、选子项、
+* 写署名与结尾寄语，四套样式切换，canvas 实时预览并导出 1080px 宽 PNG。
+*
+* - 只读传入的年度报告与酒馆年度数据，不新增采集、不联网、不落盘（配置每次打开回到默认）；
+* - 画布是独立视觉系统，配色写在 TEMPLATES 里（canvas 用不了 CSS 变量）；
+* - 预览用同一张 canvas，重绘即时可见；保存走 <a download>，失败回退 data URL。
+*/
+var FONT_STACKS = {
+	sans: "'PingFang SC','Microsoft YaHei','Noto Sans SC','Hiragino Sans GB',system-ui,-apple-system,sans-serif",
+	serif: "'Songti SC','Noto Serif SC',SimSun,serif",
+	mono: "'SFMono-Regular',Menlo,Consolas,'Courier New',monospace"
+};
+var TEMPLATES = {
+	neon: {
+		bg: [
+			"#0b0818",
+			"#241242",
+			"#3a1250"
+		],
+		ink: "#f7f3ff",
+		muted: "#b6abd9",
+		accent: [
+			"#ff9a66",
+			"#ff4f9a",
+			"#a78bfa"
+		],
+		closing: "#8be9fd",
+		decoration: "halo",
+		stars: true,
+		font: "sans",
+		swatch: "linear-gradient(135deg,#0b0818,#2d1552 55%,#6a1e6f)"
+	},
+	paper: {
+		bg: [
+			"#fffdf8",
+			"#f6ecdd",
+			"#efd9bd"
+		],
+		ink: "#201b15",
+		muted: "#7b6a55",
+		accent: [
+			"#f26b3a",
+			"#ef4f8b",
+			"#7b5cff"
+		],
+		closing: "#2f6f4f",
+		decoration: "paper",
+		stars: false,
+		font: "serif",
+		swatch: "linear-gradient(135deg,#fffdf8,#f3e4cf 60%,#efd7bd)"
+	},
+	ticket: {
+		bg: [
+			"#f5efe4",
+			"#e9dfcd",
+			"#e1d5be"
+		],
+		ink: "#2b241b",
+		muted: "#7a6a55",
+		accent: [
+			"#c2410c",
+			"#b45309",
+			"#8a5a2b"
+		],
+		closing: "#8a2c0a",
+		decoration: "ticket",
+		stars: false,
+		font: "mono",
+		swatch: "repeating-linear-gradient(135deg,#f5efe4 0 10px,#e6ddcc 10px 20px)"
+	},
+	grid: {
+		bg: [
+			"#03141c",
+			"#05212a",
+			"#03202a"
+		],
+		ink: "#e9fbff",
+		muted: "#8fb6c4",
+		accent: [
+			"#3de0c1",
+			"#3aa0ff",
+			"#a78bfa"
+		],
+		closing: "#7ef9d8",
+		decoration: "grid",
+		stars: true,
+		font: "sans",
+		swatch: "linear-gradient(135deg,#03141c,#0a3340 50%,#0f3f52)"
+	}
+};
+function hexToRgba(hex, alpha) {
+	let h = String(hex || "").replace("#", "").trim();
+	if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+	if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+	const n = parseInt(h, 16);
+	return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + alpha + ")";
+}
+function resolveTheme(id) {
+	const tpl = TEMPLATES[id] || TEMPLATES.neon;
+	return {
+		bg: tpl.bg,
+		ink: tpl.ink,
+		muted: tpl.muted,
+		accent: tpl.accent,
+		closing: tpl.closing,
+		surface: hexToRgba(tpl.ink, .07),
+		line: hexToRgba(tpl.ink, .16),
+		decoration: tpl.decoration,
+		stars: tpl.stars,
+		font: FONT_STACKS[tpl.font] || FONT_STACKS.sans
+	};
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+	const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+	ctx.beginPath();
+	ctx.moveTo(x + rr, y);
+	ctx.lineTo(x + w - rr, y);
+	ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+	ctx.lineTo(x + w, y + h - rr);
+	ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+	ctx.lineTo(x + rr, y + h);
+	ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+	ctx.lineTo(x, y + rr);
+	ctx.quadraticCurveTo(x, y, x + rr, y);
+	ctx.closePath();
+}
+function setFont(ctx, weight, size, family) {
+	ctx.font = weight + " " + size + "px " + family;
+}
+/** 把一行文字缩到放得下：先缩字号，缩到下限还放不下再截断加省略号 */
+function fitText(ctx, text, weight, size, family, maxW, minSize) {
+	const limit = Math.max(24, maxW);
+	let s = size;
+	let t = String(text == null ? "" : text);
+	setFont(ctx, weight, s, family);
+	while (s > minSize && ctx.measureText(t).width > limit) {
+		s = Math.max(minSize, s - Math.max(2, s * .08));
+		setFont(ctx, weight, s, family);
+	}
+	if (ctx.measureText(t).width > limit) {
+		const chars = Array.from(t);
+		let cut = chars.length;
+		let done = false;
+		while (cut > 1) {
+			const next = chars.slice(0, cut - 1).join("") + "…";
+			if (ctx.measureText(next).width <= limit) {
+				t = next;
+				done = true;
+				break;
+			}
+			cut -= 1;
+		}
+		if (!done) t = chars.slice(0, 1).join("") + "…";
+	}
+	return {
+		size: s,
+		text: t
+	};
+}
+var CARD_W = 1080;
+var CARD_M = 80;
+var CARD_TOP = 96;
+var STAT_COL = 500;
+var STAT_ROW = 240;
+var CARD_MIN_H = 1350;
+function layoutCard(ctx, model, theme) {
+	const W = CARD_W;
+	const M = CARD_M;
+	const CW = 920;
+	const fam = theme.font;
+	const ops = [];
+	const text = (t, x, y, weight, size, color, extra) => {
+		ops.push({
+			type: "text",
+			text: t,
+			x,
+			y,
+			weight,
+			size,
+			color,
+			...extra || {}
+		});
+	};
+	let y = CARD_TOP;
+	text(model.year + " · 年度使用报告", M, y, "700", 36, theme.accent[0]);
+	y += 72;
+	const titleFit = fitText(ctx, model.title, "900", 112, fam, 740, 56);
+	text(titleFit.text, M, y, "900", titleFit.size, theme.ink, { grad: theme.accent });
+	y += titleFit.size + 24;
+	if (model.subtitle) {
+		const sf = fitText(ctx, model.subtitle, "400", 40, fam, 880, 26);
+		text(sf.text, M, y, "400", sf.size, theme.accent[1]);
+		y += sf.size + 22;
+	}
+	if (model.authorLine) {
+		const af = fitText(ctx, model.authorLine, "500", 32, fam, 740, 20);
+		text(af.text, M, y, "500", af.size, theme.accent[0]);
+		y += af.size + 26;
+	}
+	if (model.stats.length) {
+		y += 48;
+		const rows = Math.ceil(model.stats.length / 2);
+		for (let i = 0; i < model.stats.length; i++) {
+			const stat = model.stats[i];
+			const col = i % 2;
+			const row = Math.floor(i / 2);
+			const x = M + col * STAT_COL;
+			const top = y + row * STAT_ROW;
+			const vf = fitText(ctx, stat.value, "900", 96, fam, 440, 44);
+			text(vf.text, x, top, "900", vf.size, theme.ink);
+			if (stat.label) text(stat.label, x, top + 96 + 16, "500", 36, theme.accent[1]);
+		}
+		y += rows * STAT_ROW + 36;
+	}
+	for (const row of model.info) {
+		y += 4;
+		ops.push({
+			type: "info",
+			x: M,
+			y,
+			w: CW,
+			h: 96,
+			label: row.label,
+			value: row.value
+		});
+		y += 112;
+	}
+	if (model.words.length) {
+		y += 52;
+		text("年度关键词", M, y, "600", 30, theme.accent[0]);
+		y += 60;
+		const chipH = 64;
+		const padX = 22;
+		let x = M;
+		for (const word of model.words) {
+			const wt = fitText(ctx, word.word, "700", 38, fam, 320, 26);
+			setFont(ctx, "700", wt.size, fam);
+			const ww = ctx.measureText(wt.text).width;
+			const count = "×" + word.count + " 次";
+			setFont(ctx, "500", 28, fam);
+			const cw = ctx.measureText(count).width;
+			const chipW = 44 + ww + 10 + cw;
+			if (x > M && x + chipW > 1e3) {
+				x = M;
+				y += 78;
+			}
+			ops.push({
+				type: "chip",
+				kind: "word",
+				x,
+				y,
+				w: chipW,
+				h: chipH,
+				text: wt.text,
+				count,
+				size: wt.size,
+				countSize: 28,
+				padX
+			});
+			x += chipW + 12;
+		}
+		y += 108;
+	}
+	if (model.badges.length) {
+		y += 52;
+		text("年度成就", M, y, "600", 30, theme.accent[0]);
+		y += 60;
+		const chipH = 62;
+		const padX = 20;
+		let x = M;
+		for (const badge of model.badges) {
+			const bf = fitText(ctx, badge.icon + " " + badge.name, "600", 30, fam, 420, 22);
+			setFont(ctx, "600", bf.size, fam);
+			const chipW = 40 + ctx.measureText(bf.text).width;
+			if (x > M && x + chipW > 1e3) {
+				x = M;
+				y += 74;
+			}
+			ops.push({
+				type: "chip",
+				kind: "badge",
+				x,
+				y,
+				w: chipW,
+				h: chipH,
+				text: bf.text,
+				count: "",
+				size: bf.size,
+				countSize: 0,
+				padX
+			});
+			x += chipW + 12;
+		}
+		y += 106;
+	}
+	if (model.closing) {
+		y += 52;
+		const l1 = fitText(ctx, model.closing.line, "400", 44, fam, CW, 28);
+		text(l1.text, M, y, "400", l1.size, theme.ink);
+		y += l1.size + 36;
+		const l2 = fitText(ctx, model.closing.text, "400", 34, fam, CW, 20);
+		text(l2.text, M, y, "400", l2.size, theme.closing);
+		y += l2.size;
+	}
+	y += 72;
+	const foot = fitText(ctx, model.year + " · " + SHARE_FOOTER, "400", 24, fam, CW, 16);
+	text(foot.text, 1e3, y, "400", foot.size, theme.muted, { align: "right" });
+	y += foot.size;
+	return {
+		W,
+		H: Math.max(CARD_MIN_H, Math.round(y + 68)),
+		M,
+		ops
+	};
+}
+/** Q 版小星球：带光环、眼睛、腮红和笑嘴 */
+function drawPlanet(ctx, px, py, pr, accent) {
+	ctx.save();
+	ctx.translate(px, py + 6 * (pr / 70));
+	ctx.rotate(-.28);
+	ctx.strokeStyle = hexToRgba(accent, .72);
+	ctx.lineWidth = pr * .11;
+	ctx.beginPath();
+	ctx.ellipse(0, 0, pr * 1.62, pr * .44, 0, Math.PI, Math.PI * 2, false);
+	ctx.stroke();
+	ctx.restore();
+	const pg = ctx.createRadialGradient(px - pr * .4, py - pr * .42, pr * .1, px, py, pr);
+	pg.addColorStop(0, "#fff6d5");
+	pg.addColorStop(.3, "#ffd166");
+	pg.addColorStop(.62, "#ff9f43");
+	pg.addColorStop(.86, "#ff6b6b");
+	pg.addColorStop(1, "#c9365a");
+	ctx.beginPath();
+	ctx.arc(px, py, pr, 0, Math.PI * 2);
+	ctx.fillStyle = pg;
+	ctx.fill();
+	ctx.fillStyle = "#3b1226";
+	for (const dx of [-.32, .32]) {
+		ctx.beginPath();
+		ctx.ellipse(px + dx * pr, py - pr * .05, pr * .11, pr * .15, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.fillStyle = "rgba(255,255,255,0.9)";
+	for (const dx of [-.36, .28]) {
+		ctx.beginPath();
+		ctx.arc(px + dx * pr, py - pr * .12, pr * .04, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.fillStyle = "rgba(255,110,140,0.45)";
+	for (const dx of [-.56, .56]) {
+		ctx.beginPath();
+		ctx.ellipse(px + dx * pr, py + pr * .22, pr * .16, pr * .09, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.strokeStyle = "#3b1226";
+	ctx.lineWidth = pr * .075;
+	ctx.lineCap = "round";
+	ctx.beginPath();
+	ctx.moveTo(px - pr * .2, py + pr * .3);
+	ctx.quadraticCurveTo(px, py + pr * .48, px + pr * .2, py + pr * .3);
+	ctx.stroke();
+	ctx.save();
+	ctx.translate(px, py + 6 * (pr / 70));
+	ctx.rotate(-.28);
+	ctx.strokeStyle = hexToRgba(accent, .94);
+	ctx.lineWidth = pr * .11;
+	ctx.beginPath();
+	ctx.ellipse(0, 0, pr * 1.62, pr * .44, 0, 0, Math.PI, false);
+	ctx.stroke();
+	ctx.restore();
+}
+function paintBackground(c, theme, L) {
+	const W = L.W;
+	const H = L.H;
+	const M = L.M;
+	const grad = c.createLinearGradient(0, 0, W, H);
+	grad.addColorStop(0, theme.bg[0]);
+	grad.addColorStop(.5, theme.bg[1]);
+	grad.addColorStop(1, theme.bg[2]);
+	c.fillStyle = grad;
+	c.fillRect(0, 0, W, H);
+	if (theme.decoration === "halo") {
+		c.save();
+		c.globalAlpha = .3;
+		const h1 = c.createRadialGradient(W * .88, 140, 0, W * .88, 140, 620);
+		h1.addColorStop(0, theme.accent[1]);
+		h1.addColorStop(1, "rgba(0,0,0,0)");
+		c.fillStyle = h1;
+		c.beginPath();
+		c.arc(W * .88, 140, 620, 0, Math.PI * 2);
+		c.fill();
+		const h2 = c.createRadialGradient(90, H - 130, 0, 90, H - 130, 540);
+		h2.addColorStop(0, theme.accent[2]);
+		h2.addColorStop(1, "rgba(0,0,0,0)");
+		c.fillStyle = h2;
+		c.beginPath();
+		c.arc(90, H - 130, 540, 0, Math.PI * 2);
+		c.fill();
+		c.restore();
+	} else if (theme.decoration === "paper") {
+		c.strokeStyle = theme.line;
+		c.lineWidth = 2;
+		c.beginPath();
+		c.moveTo(M, 172);
+		c.lineTo(W - M, 172);
+		c.stroke();
+		c.beginPath();
+		c.moveTo(M, H - 140);
+		c.lineTo(W - M, H - 140);
+		c.stroke();
+		c.fillStyle = theme.accent[0];
+		c.beginPath();
+		c.arc(W - M - 12, 106, 9, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = theme.accent[1];
+		c.beginPath();
+		c.arc(W - M - 40, 106, 5, 0, Math.PI * 2);
+		c.fill();
+	} else if (theme.decoration === "grid") {
+		c.strokeStyle = theme.line;
+		c.lineWidth = 1.2;
+		for (let gx = 0; gx <= W; gx += 72) {
+			c.beginPath();
+			c.moveTo(gx, 0);
+			c.lineTo(gx, H);
+			c.stroke();
+		}
+		for (let gy = 0; gy <= H; gy += 72) {
+			c.beginPath();
+			c.moveTo(0, gy);
+			c.lineTo(W, gy);
+			c.stroke();
+		}
+		c.strokeStyle = theme.accent[0];
+		c.lineWidth = 5;
+		c.beginPath();
+		c.moveTo(96, 34);
+		c.lineTo(34, 34);
+		c.lineTo(34, 96);
+		c.stroke();
+		c.beginPath();
+		c.moveTo(W - 34 - 62, H - 34);
+		c.lineTo(W - 34, H - 34);
+		c.lineTo(W - 34, H - 34 - 62);
+		c.stroke();
+	} else if (theme.decoration === "ticket") {
+		c.strokeStyle = theme.line;
+		c.lineWidth = 3;
+		c.setLineDash([12, 14]);
+		c.beginPath();
+		c.moveTo(M, 172);
+		c.lineTo(W - M, 172);
+		c.stroke();
+		c.beginPath();
+		c.moveTo(M, H - 140);
+		c.lineTo(W - M, H - 140);
+		c.stroke();
+		c.setLineDash([]);
+		c.fillStyle = theme.bg[0];
+		for (const cx of [0, W]) {
+			c.beginPath();
+			c.arc(cx, H - 140, 30, 0, Math.PI * 2);
+			c.fill();
+			c.beginPath();
+			c.arc(cx, 172, 30, 0, Math.PI * 2);
+			c.fill();
+		}
+	}
+	if (theme.stars) {
+		let seed = 20260101;
+		const rnd = () => {
+			seed = (seed * 1103515245 + 12345) % 2147483648;
+			return seed / 2147483648;
+		};
+		const count = Math.max(50, Math.min(620, Math.round(260 * (W * H) / (CARD_W * 1600))));
+		c.save();
+		for (let i = 0; i < count; i++) {
+			c.globalAlpha = .15 + rnd() * .7;
+			c.fillStyle = rnd() > .75 ? theme.accent[0] : "#ffffff";
+			const sx = rnd() * W;
+			const sy = rnd() * H;
+			const sr = rnd() * 2.4 + .6;
+			c.beginPath();
+			c.arc(sx, sy, sr, 0, Math.PI * 2);
+			c.fill();
+		}
+		c.restore();
+	}
+	drawPlanet(c, W - 150, 150, 70, theme.accent[0]);
+}
+function paintOps(c, L, theme) {
+	const fam = theme.font;
+	c.textBaseline = "top";
+	for (const op of L.ops) {
+		if (op.type === "text") {
+			setFont(c, op.weight, op.size, fam);
+			c.textAlign = op.align || "left";
+			if (op.grad) {
+				const w = Math.max(60, c.measureText(op.text).width);
+				const g = c.createLinearGradient(op.x, 0, op.x + w, 0);
+				g.addColorStop(0, op.grad[0]);
+				g.addColorStop(.55, op.grad[1]);
+				g.addColorStop(1, op.grad[2]);
+				c.fillStyle = g;
+			} else c.fillStyle = op.color;
+			c.fillText(op.text, op.x, op.y);
+			continue;
+		}
+		c.textAlign = "left";
+		if (op.type === "info") {
+			roundRectPath(c, op.x, op.y, op.w, op.h, 26);
+			c.fillStyle = theme.surface;
+			c.fill();
+			c.strokeStyle = theme.line;
+			c.lineWidth = 2;
+			c.stroke();
+			setFont(c, "500", 26, fam);
+			c.fillStyle = theme.accent[1];
+			c.fillText(op.label, op.x + 34, op.y + 16);
+			const vf = fitText(c, op.value, "700", 36, fam, op.w - 68, 24);
+			setFont(c, "700", vf.size, fam);
+			c.fillStyle = theme.ink;
+			c.fillText(vf.text, op.x + 34, op.y + 52);
+			continue;
+		}
+		roundRectPath(c, op.x, op.y, op.w, op.h, op.h / 2);
+		if (op.kind === "word") {
+			c.fillStyle = theme.surface;
+			c.fill();
+			c.strokeStyle = theme.line;
+		} else {
+			c.fillStyle = hexToRgba(theme.accent[0], .1);
+			c.fill();
+			c.strokeStyle = hexToRgba(theme.accent[0], .34);
+		}
+		c.lineWidth = 2;
+		c.stroke();
+		setFont(c, op.kind === "word" ? "700" : "600", op.size, fam);
+		c.fillStyle = theme.ink;
+		c.fillText(op.text, op.x + op.padX, op.y + (op.h - op.size) / 2);
+		if (op.count) {
+			const tw = c.measureText(op.text).width;
+			setFont(c, "500", op.countSize, fam);
+			c.fillStyle = theme.accent[0];
+			c.fillText(op.count, op.x + op.padX + tw + 10, op.y + (op.h - op.countSize) / 2);
+		}
+	}
+}
+var host = null;
+var docRef = null;
+var report$1 = null;
+var tavern = null;
+var pendingTavern = false;
+var context = null;
+var config = defaultShareConfig();
+var open = false;
+var escDoc = null;
+var paintRaf = 0;
+function switchRow(key, title, sub) {
+	const on = !!config[key];
+	return "<label class=\"aus-sh-switch\"><input type=\"checkbox\" data-share-block=\"" + key + "\"" + (on ? " checked" : "") + "><span class=\"aus-sh-switch-ui\" aria-hidden=\"true\"></span><span class=\"aus-sh-switch-text\"><b>" + esc$3(title) + "</b><small>" + esc$3(sub) + "</small></span></label>";
+}
+function fieldBox(key, on, inner) {
+	return "<div class=\"aus-sh-field\" data-share-field=\"" + key + "\"" + (on ? "" : " hidden") + ">" + inner + "</div>";
+}
+function studioHTML() {
+	const ctx = context;
+	const c = config;
+	const year = Number(report$1?.year) || 2026;
+	const rows = [];
+	rows.push(switchRow("identity", "年度称号", "称号与上榜理由"));
+	rows.push(switchRow("author", "自定义用户名", "印在卡片上的署名"));
+	rows.push(fieldBox("author", c.author, "<input class=\"aus-sh-input\" type=\"text\" data-share-text=\"authorName\" maxlength=\"20\" placeholder=\"输入想展示的名字，比如：旅人\" value=\"" + esc$3(c.authorName) + "\">"));
+	if (ctx.keywords.length > 0) {
+		rows.push(switchRow("keywords", "年度关键词", "你最高频的 6 个词与次数"));
+		const chips = ctx.keywords.map((k) => "<label class=\"aus-sh-tagcheck\"><input type=\"checkbox\" data-share-word=\"" + esc$3(k.word) + "\"" + (c.keywordWords.indexOf(k.word) >= 0 ? " checked" : "") + "><span>" + esc$3(k.word) + " <i>×" + k.count + "</i></span></label>").join("");
+		rows.push(fieldBox("keywords", c.keywords, "<div class=\"aus-sh-chips\">" + chips + "</div>"));
+	}
+	if (ctx.topRole) rows.push(switchRow("topRole", "最活跃角色卡", "今年请求最多的角色卡"));
+	if (ctx.topModel) rows.push(switchRow("topModel", "最常用的模型", "今年调用最多的模型"));
+	if (ctx.badges.length > 0) {
+		rows.push(switchRow("achievements", "年度成就", "选择要展示的成就"));
+		const chips = ctx.badges.map((b) => "<label class=\"aus-sh-tagcheck\"><input type=\"checkbox\" data-share-badge=\"" + esc$3(b.id) + "\"" + (c.badgeIds.indexOf(b.id) >= 0 ? " checked" : "") + "><span>" + esc$3(b.icon || "🏅") + " " + esc$3(b.name) + "</span></label>").join("");
+		rows.push(fieldBox("achievements", c.achievements, "<div class=\"aus-sh-chips\">" + chips + "</div>"));
+	}
+	rows.push(switchRow("closing", "结尾寄语", "卡片底部的收尾句"));
+	rows.push(fieldBox("closing", c.closing, "<input class=\"aus-sh-input\" type=\"text\" data-share-text=\"closingText\" maxlength=\"32\" placeholder=\"" + esc$3(SHARE_CLOSING_DEFAULT) + "\" value=\"" + esc$3(c.closingText) + "\">"));
+	const statChips = SHARE_STAT_IDS.map((id) => "<label class=\"aus-sh-tagcheck\"><input type=\"checkbox\" data-share-stat=\"" + id + "\"" + (c.stats[id] ? " checked" : "") + "><span>" + esc$3(SHARE_STAT_CHIP[id]) + "</span></label>").join("");
+	const tiles = SHARE_TEMPLATE_IDS.map((id) => {
+		const tpl = TEMPLATES[id];
+		const on = id === c.template;
+		return "<button type=\"button\" class=\"aus-sh-tile" + (on ? " is-active" : "") + "\" data-share-template=\"" + id + "\" aria-pressed=\"" + (on ? "true" : "false") + "\"><span class=\"aus-sh-tile-swatch\" style=\"background:" + tpl.swatch + "\"></span><span class=\"aus-sh-tile-name\">" + esc$3(SHARE_TEMPLATE_NAMES[id]) + "</span></button>";
+	}).join("");
+	const pendingNote = pendingTavern ? "<div class=\"aus-sh-note\">酒馆聊天还在读取，读完会自动补上关键词与成就</div>" : "";
+	return "<div class=\"aus-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"自定义分享卡\"><div class=\"aus-sh-head\"><button type=\"button\" class=\"aus-sh-back\" data-share-action=\"close\">" + icon("chevron-left", 15) + "返回报告</button><div class=\"aus-sh-title\">自定义分享卡</div><button type=\"button\" class=\"aus-sh-save\" data-share-action=\"save\">保存长图</button></div><div class=\"aus-sh-scroll\"><div class=\"aus-sh-cols\"><div class=\"aus-sh-preview\"><canvas class=\"aus-sh-canvas\" data-share-canvas aria-label=\"分享卡预览\"></canvas><div class=\"aus-sh-hint\">实时预览 · 导出为 1080px 宽 PNG</div></div><div class=\"aus-sh-panel\"><div class=\"aus-sh-group\"><div class=\"aus-sh-label\">展示哪些内容</div>" + rows.join("") + "</div><div class=\"aus-sh-group\"><div class=\"aus-sh-label\">年度数据 <span>勾选要上的数字</span></div><div class=\"aus-sh-chips\">" + statChips + "</div></div><div class=\"aus-sh-group\"><div class=\"aus-sh-label\">卡片样式 <span>换一套底子，内容不动</span></div><div class=\"aus-sh-tiles\">" + tiles + "</div></div><div class=\"aus-sh-foot\"><button type=\"button\" class=\"aus-sh-reset\" data-share-action=\"reset\">恢复默认</button><span class=\"aus-sh-note\">仅在本机生成，不会上传 · " + esc$3(year) + "</span></div>" + pendingNote + "</div></div></div></div>";
+}
+function syncFields() {
+	if (!host) return;
+	for (const key of [
+		"author",
+		"keywords",
+		"achievements",
+		"closing"
+	]) {
+		const el = host.querySelector("[data-share-field=\"" + key + "\"]");
+		if (el) el.hidden = !config[key];
+	}
+}
+function syncTiles() {
+	if (!host) return;
+	const nodes = host.querySelectorAll("[data-share-template]");
+	for (let i = 0; i < nodes.length; i++) {
+		const el = nodes[i];
+		const on = el.getAttribute("data-share-template") === config.template;
+		el.classList.toggle("is-active", on);
+		el.setAttribute("aria-pressed", on ? "true" : "false");
+	}
+}
+function syncControls(syncText) {
+	if (!host) return;
+	const each = (attr, apply) => {
+		const nodes = host.querySelectorAll("[data-share-" + attr + "]");
+		for (let i = 0; i < nodes.length; i++) {
+			const el = nodes[i];
+			if (el.type !== "checkbox") continue;
+			apply(el, el.getAttribute("data-share-" + attr) || "");
+		}
+	};
+	each("block", (el, key) => {
+		el.checked = !!config[key];
+	});
+	each("stat", (el, id) => {
+		el.checked = !!config.stats[id];
+	});
+	each("word", (el, word) => {
+		el.checked = config.keywordWords.indexOf(word) >= 0;
+	});
+	each("badge", (el, id) => {
+		el.checked = config.badgeIds.indexOf(id) >= 0;
+	});
+	if (syncText) {
+		const author = host.querySelector("[data-share-text=\"authorName\"]");
+		if (author) author.value = config.authorName;
+		const closing = host.querySelector("[data-share-text=\"closingText\"]");
+		if (closing) closing.value = config.closingText;
+	}
+	syncFields();
+	syncTiles();
+}
+function paintPreview() {
+	if (!host || !report$1 || !context) return;
+	const canvas = host.querySelector("[data-share-canvas]");
+	if (!canvas) return;
+	const probe = canvas.getContext("2d");
+	if (!probe) return;
+	const theme = resolveTheme(config.template);
+	const L = layoutCard(probe, shareCardModel(report$1, context, config), theme);
+	canvas.width = L.W;
+	canvas.height = L.H;
+	const c = canvas.getContext("2d");
+	if (!c) return;
+	try {
+		paintBackground(c, theme, L);
+		paintOps(c, L, theme);
+	} catch {}
+	const dims = host.querySelector("[data-share-dims]");
+	if (dims) dims.textContent = L.W + " × " + L.H;
+}
+function schedulePreview() {
+	if (paintRaf) return;
+	const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : null;
+	const run = () => {
+		paintRaf = 0;
+		paintPreview();
+	};
+	if (!raf) {
+		run();
+		return;
+	}
+	paintRaf = raf(run);
+}
+function rebuildStudio() {
+	if (!host || !context) return;
+	host.innerHTML = studioHTML();
+	syncFields();
+	paintPreview();
+}
+function applyTemplate(id) {
+	if (!id) return;
+	if (SHARE_TEMPLATE_IDS.indexOf(id) < 0) return;
+	config = {
+		...config,
+		template: id
+	};
+	syncTiles();
+	schedulePreview();
+}
+function resetToDefaults() {
+	if (!context) return;
+	config = normalizeShareConfig(defaultShareConfig(), context);
+	rebuildStudio();
+}
+function applyTextInput(target) {
+	const key = target.getAttribute("data-share-text");
+	if (key === "authorName") {
+		config = applyShareAuthor(config, target.value);
+		syncControls(false);
+		return;
+	}
+	if (key === "closingText") {
+		config = applyShareClosing(config, target.value);
+		return;
+	}
+}
+function onHostChange(event) {
+	if (!host || !context) return;
+	const target = event.target;
+	if (!target || !target.getAttribute) return;
+	const block = target.getAttribute("data-share-block");
+	if (block) {
+		config = applyShareBlock(config, block, !!target.checked, context);
+		syncControls(true);
+		schedulePreview();
+		return;
+	}
+	const stat = target.getAttribute("data-share-stat");
+	if (stat) {
+		config = toggleShareStat(config, stat, !!target.checked);
+		schedulePreview();
+		return;
+	}
+	const word = target.getAttribute("data-share-word");
+	if (word) {
+		config = toggleShareWord(config, word, !!target.checked);
+		schedulePreview();
+		return;
+	}
+	const badge = target.getAttribute("data-share-badge");
+	if (badge) {
+		config = toggleShareBadge(config, badge, !!target.checked);
+		schedulePreview();
+		return;
+	}
+	if (target.getAttribute("data-share-text")) {
+		applyTextInput(target);
+		schedulePreview();
+	}
+}
+function onHostInput(event) {
+	if (!host || !context) return;
+	const target = event.target;
+	if (!target || !target.getAttribute) return;
+	if (!target.getAttribute("data-share-text")) return;
+	applyTextInput(target);
+	syncControls(false);
+	schedulePreview();
+}
+function onHostClick(event) {
+	if (!host) return;
+	const target = event.target;
+	if (!target || !target.closest) return;
+	const actionEl = target.closest("[data-share-action]");
+	if (actionEl) {
+		const action = actionEl.getAttribute("data-share-action");
+		if (action === "close") {
+			closeAnnualShare();
+			return;
+		}
+		if (action === "save") {
+			saveShareImage();
+			return;
+		}
+		if (action === "reset") {
+			resetToDefaults();
+			return;
+		}
+	}
+	const tile = target.closest("[data-share-template]");
+	if (tile) {
+		applyTemplate(tile.getAttribute("data-share-template"));
+		return;
+	}
+	if (target === host || target.classList.contains("aus-sh")) closeAnnualShare();
+}
+function bindHost() {
+	if (!host) return;
+	const el = host;
+	if (el.dataset && el.dataset.shareBound) return;
+	if (el.dataset) el.dataset.shareBound = "1";
+	el.addEventListener("click", onHostClick);
+	el.addEventListener("change", onHostChange);
+	el.addEventListener("input", onHostInput);
+}
+function saveShareImage() {
+	if (!host || !report$1) return;
+	const canvas = host.querySelector("[data-share-canvas]");
+	if (!canvas) return;
+	const doc = docRef || (typeof document !== "undefined" ? document : null);
+	if (!doc) return;
+	const name = (Number(report$1.year) || 2026) + "-年度报告-分享卡.png";
+	const trigger = (href) => {
+		const a = doc.createElement("a");
+		a.href = href;
+		a.download = name;
+		a.rel = "noopener";
+		const body = doc.body;
+		if (body) body.appendChild(a);
+		a.click();
+		if (a.parentNode) a.parentNode.removeChild(a);
+	};
+	const toBlob = canvas.toBlob;
+	if (typeof toBlob === "function") try {
+		toBlob.call(canvas, (blob) => {
+			if (!blob) return;
+			try {
+				const url = URL.createObjectURL(blob);
+				trigger(url);
+				setTimeout(() => {
+					try {
+						URL.revokeObjectURL(url);
+					} catch {}
+				}, 4e3);
+			} catch {}
+		}, "image/png");
+		return;
+	} catch {}
+	try {
+		trigger(canvas.toDataURL("image/png"));
+	} catch {}
+}
+function onKeyDown$1(event) {
+	if (!open) return;
+	if (event && (event.key === "Escape" || event.key === "Esc")) {
+		event.preventDefault && event.preventDefault();
+		closeAnnualShare();
+	}
+}
+function openAnnualShare(src) {
+	const doc = (typeof window !== "undefined" ? window.parent : null)?.document || (typeof document !== "undefined" ? document : null);
+	if (!doc) return;
+	const layer = doc.getElementById("aus-annual-share");
+	if (!layer) return;
+	docRef = doc;
+	host = layer;
+	report$1 = src.report;
+	tavern = src.tavern || null;
+	pendingTavern = !!src.pendingTavern;
+	context = shareContextOf(src.report, tavern);
+	config = normalizeShareConfig(null, context);
+	open = true;
+	layer.hidden = false;
+	bindHost();
+	rebuildStudio();
+	if (escDoc) escDoc.removeEventListener("keydown", onKeyDown$1);
+	escDoc = doc;
+	doc.addEventListener("keydown", onKeyDown$1);
+}
+function closeAnnualShare() {
+	if (escDoc) try {
+		escDoc.removeEventListener("keydown", onKeyDown$1);
+	} catch {}
+	escDoc = null;
+	if (host) {
+		host.innerHTML = "";
+		host.hidden = true;
+	}
+	host = null;
+	context = null;
+	report$1 = null;
+	tavern = null;
+	pendingTavern = false;
+	config = defaultShareConfig();
+	open = false;
+	if (paintRaf) {
+		try {
+			typeof cancelAnimationFrame === "function" && cancelAnimationFrame(paintRaf);
+		} catch {}
+		paintRaf = 0;
+	}
+}
+function isAnnualShareOpen() {
+	return open;
+}
+function syncAnnualShareSource(src) {
+	report$1 = src.report;
+	tavern = src.tavern || null;
+	pendingTavern = !!src.pendingTavern;
+	if (!open || !host || !src.report) return;
+	context = shareContextOf(src.report, tavern);
+	config = normalizeShareConfig(config, context);
+	rebuildStudio();
+}
+//#endregion
+//#region src/ui/annual-report.ts
+/**
+* 2026 年度报告（独立阅读层，无导航项二级视图）。
+*
+* - 只读 repository 提供的全量轻量历史，聚合全部在 data/annual-report.ts；
+* - 热词 / 世界线重选 / 角色与内心戏 / 年度成就几张页额外读取本机酒馆聊天记录
+*   （data/tavern-year.ts，一次读取同时聚合全部聊天维度），只统计目标年份的消息，仅内存统计；
+* - 16 页一屏一重点，入口在概览顶部横幅（无当年记录时隐藏）；
+* - 不新增任何采集 / 字段 / 存储，页面本身不写入任何状态。
+*/
+var TOTAL_PAGES = 16;
+var PAGE_GLYPHS = [
+	"🎭",
+	"📊",
+	"🕰️",
+	"🎭",
+	"💬",
+	"🧠",
+	"🧾",
+	"🩺",
+	"📸",
+	"🧩",
+	"💭",
+	"🎰",
+	"🎬",
+	"🔮",
+	"🏅",
+	"✨"
+];
+var TAVERN_SLIDE_INDEXES = [
+	10,
+	11,
+	12,
+	14
+];
+var tavernState = {
+	status: "idle",
+	year: 0,
+	data: null
+};
+var tavernSeq = 0;
+/** 分享卡数据源：酒馆聊天还在读时不带聊天维度，读完后 syncAnnualShareSource 会补上 */
+function currentShareSource() {
+	if (!report || !report.hasData) return null;
+	return {
+		report,
+		tavern: tavernState.status === "done" ? tavernState.data : null,
+		pendingTavern: tavernState.status === "loading" || tavernState.status === "idle"
+	};
+}
+var currentPage = 0;
+var report = null;
+var loadSeq = 0;
+var goOverview = null;
+var hintDismissed = false;
+var suppressClick = false;
+var dragBound = false;
+var keyHandler = null;
+var keyDoc = null;
+var dragState = null;
+function getDoc$14() {
+	return window.parent?.document ?? document;
+}
+function fmtInt(n) {
+	const v = Number(n);
+	return Number.isFinite(v) ? Math.round(v).toLocaleString("zh-CN") : "0";
+}
+function fmtPct(ratio, digits = 1) {
+	const v = Number(ratio);
+	return Number.isFinite(v) ? `${(v * 100).toFixed(digits)}%` : "0%";
+}
+function fmtMoney(cny, digits = 4) {
+	try {
+		return formatMoney(cny || 0, digits);
+	} catch {
+		return `¥${(cny || 0).toFixed(digits)} CNY`;
+	}
+}
+function fmtTokens(value) {
+	const unit = tokenUnitOf(state$2.settings);
+	const title = tokenTitle(value, unit);
+	const text = esc$3(formatToken(value, unit));
+	return title ? `<span title="${esc$3(title)} tokens">${text}</span>` : text;
+}
+/** 纯文本 token 格式：只能放进 HTML 属性（title / aria-label）时使用，不能把 fmtTokens 的 HTML 塞进属性。 */
+function fmtTokensText(value) {
+	try {
+		return formatToken(value, tokenUnitOf(state$2.settings));
+	} catch {
+		return String(value);
+	}
+}
+function fmtDate(dateStr) {
+	const parts = String(dateStr || "").split("-");
+	if (parts.length !== 3) return esc$3(dateStr);
+	return `${Number(parts[1])} 月 ${Number(parts[2])} 日`;
+}
+function fmtDuration(ms) {
+	const v = Number(ms) || 0;
+	if (v < 1e3) return `${Math.round(v)} 毫秒`;
+	if (v < 6e4) return `${(v / 1e3).toFixed(1)} 秒`;
+	if (v < 36e5) return `${Math.floor(v / 6e4)} 分 ${Math.round(v % 6e4 / 1e3)} 秒`;
+	return `${(v / 36e5).toFixed(1)} 小时`;
+}
+function sessionName(s) {
+	return s.roleName || s.chatName || s.chatId || "未记录会话";
+}
+function sessionFullTitle(s) {
+	return s.roleName && s.chatName && s.chatName !== s.roleName ? `${s.roleName} · ${s.chatName}` : sessionName(s);
+}
+function pageShellHTML(r, page) {
+	const slides = PAGE_RENDERERS.map((renderer, i) => `<section class="aus-ar-slide${i === page ? " is-active" : ""}" data-ar-slide="${i}" aria-hidden="${i === page ? "false" : "true"}"><span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[i] || "✦"}</span>${renderer(r)}</section>`).join("");
+	const dots = Array.from({ length: TOTAL_PAGES }, (_, i) => `<button type="button" class="aus-ar-dot${i === page ? " is-active" : ""}" data-annual-action="goto" data-annual-page="${i}" aria-label="第 ${i + 1} 页"${i === page ? " aria-current=\"page\"" : ""}></button>`).join("");
+	const percent = Math.round((page + 1) / TOTAL_PAGES * 100);
+	return `<div class="aus-ar" data-ar-ready="1">
+    <div class="aus-ar-glow aus-ar-glow-a" aria-hidden="true"></div>
+    <div class="aus-ar-glow aus-ar-glow-b" aria-hidden="true"></div>
+    <div class="aus-ar-stage">
+      <div class="aus-ar-top">
+        <button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 16)}<span>返回概览</span></button>
+        <span class="aus-ar-brand">${r.year} · 年度报告</span>
+        <div class="aus-ar-top-right">
+          <span class="aus-ar-counter" aria-live="polite"><b>${String(page + 1).padStart(2, "0")}</b> / ${TOTAL_PAGES}</span>
+          <button type="button" class="aus-ar-share-btn" data-annual-action="share" aria-label="生成年度分享卡" title="生成分享卡">${icon("share", 15)}</button>
+        </div>
+      </div>
+      <div class="aus-ar-progress" aria-hidden="true"><i class="aus-ar-progress-fill" style="width:${percent}%"></i></div>
+      <div class="aus-ar-viewport">
+        <div class="aus-ar-track" style="transform:translate3d(-${page * 100}%,0,0)">${slides}</div>
+      </div>
+      <div class="aus-ar-bottom">
+        <button type="button" class="aus-ar-arrow aus-ar-arrow-prev" data-annual-action="prev" aria-label="上一页"${page === 0 ? " disabled" : ""}>${icon("chevron-left", 20)}</button>
+        <div class="aus-ar-dots" role="tablist" aria-label="报告页数">${dots}</div>
+        <button type="button" class="aus-ar-arrow aus-ar-arrow-next" data-annual-action="next" aria-label="下一页"${page === 15 ? " disabled" : ""}>${icon("chevron-right", 20)}</button>
+      </div>
+      <div class="aus-ar-hint${hintDismissed ? " is-hidden" : ""}" aria-hidden="true">
+        <span class="aus-ar-hint-arrows">${icon("chevron-left", 13)}${icon("chevron-right", 13)}</span>
+        <span class="aus-ar-hint-text-mobile">左右滑动翻页</span>
+        <span class="aus-ar-hint-text-desktop">拖动或 ← → 键翻页</span>
+      </div>
+    </div>
+  </div>`;
+}
+function renderCover(r) {
+	const firstDay = r.firstUseAt ? localDay(r.firstUseAt) : `${r.year}-01-01`;
+	const rangeEnd = `${r.year}-12-31`;
+	return `<div class="aus-ar-cover">
+    <div class="aus-ar-cover-badge">SillyTavern · API 用量统计</div>
+    <div class="aus-ar-cover-year">${r.year}</div>
+    <div class="aus-ar-cover-title">年度报告</div>
+    <div class="aus-ar-cover-keyword">你的年度关键词 · <strong>${esc$3(r.persona.keyword)}</strong></div>
+    <div class="aus-ar-cover-stats">
+      <div><b>${fmtInt(r.totalRequests)}</b><span>次请求</span></div>
+      <div><b>${fmtTokens(r.totalTokens)}</b><span>tokens</span></div>
+      <div><b>${fmtMoney(r.totalCost, 2)}</b><span>花费</span></div>
+    </div>
+    <div class="aus-ar-cover-sub">${fmtInt(r.activeDays)} 天的聊天记录，被我们翻成了一本小册子。</div>
+    <div class="aus-ar-cover-range"><span>统计范围</span><b>${esc$3(firstDay)} → ${esc$3(rangeEnd)}</b></div>
+    <button type="button" class="aus-ar-btn aus-ar-btn-primary aus-ar-start-btn" data-annual-action="start">开始回顾 →</button>
+    <div class="aus-ar-note">数据来自你本机的用量记录，仅在本机生成，不新增任何采集。</div>
+  </div>`;
+}
+function renderOverviewPage(r) {
+	const firstUse = r.firstUseAt ? fmtDate(localDay(r.firstUseAt)) : "—";
+	const milestone = r.milestone1M ? `${fmtDate(r.milestone1M.date)}` : "还在路上";
+	const peakDay = r.peakTokenDay ? `${fmtDate(r.peakTokenDay.date)} · ${fmtTokens(r.peakTokenDay.tokens)}` : "—";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">01 · 年度总览</div>
+      <h2 class="aus-ar-title">这一年，你和 AI 聊了多少</h2>
+    </div>
+    <div class="aus-ar-grid aus-ar-grid-4">
+      <div class="aus-ar-stat"><span>请求次数</span><b>${fmtInt(r.totalRequests)}</b></div>
+      <div class="aus-ar-stat"><span>消耗 Tokens</span><b>${fmtTokens(r.totalTokens)}</b></div>
+      <div class="aus-ar-stat"><span>累计花费</span><b>${fmtMoney(r.totalCost, 2)}</b></div>
+      <div class="aus-ar-stat"><span>活跃天数</span><b>${fmtInt(r.activeDays)} 天</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">平均每个活跃日</div>
+      <div class="aus-ar-inline-stats">
+        <span><b>${r.avgRequestsPerActiveDay.toFixed(1)}</b> 次请求</span>
+        <span><b>${fmtTokens(r.avgTokensPerActiveDay)}</b> tokens</span>
+        <span><b>${fmtMoney(r.avgCostPerActiveDay, 2)}</b></span>
+      </div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">年度里程碑</div>
+      <div class="aus-ar-milestones">
+        <div><span>第一次使用</span><b>${firstUse}</b></div>
+        <div><span>年内累计 100 万 Tokens</span><b>${milestone}</b></div>
+        <div><span>最高产的一天</span><b>${peakDay}</b></div>
+      </div>
+    </div>
+    <div class="aus-ar-card aus-ar-fun">
+      <div class="aus-ar-fun-item">
+        <span>${fmtTokens(r.totalTokens)} tokens ≈</span>
+        <b>${r.conversions.threeBodyTimes.toFixed(2)} 遍《三体》</b>
+        <small>按三部曲约 90 万字、1 token ≈ 1 字粗算</small>
+      </div>
+      <div class="aus-ar-fun-item">
+        <span>${fmtMoney(r.totalCost, 2)} ≈</span>
+        <b>${r.conversions.milkTeaCups.toFixed(1)} 杯奶茶</b>
+        <small>按 ¥15/杯粗算</small>
+      </div>
+    </div>
+    <div class="aus-ar-foot-note">口径：按本地时间统计当年记录；花费随钱包显示币种换算；折算仅为趣味估算。</div>`;
+}
+/** 年度每日请求热力图（周一为首列，颜色按当年单日最高值分四档） */
+function heatmapHTML(r) {
+	const year = r.year;
+	const start = new Date(year, 0, 1);
+	const end = new Date(year + 1, 0, 1);
+	const days = Math.round((end.getTime() - start.getTime()) / 864e5);
+	const offset = (start.getDay() + 6) % 7;
+	const weeks = Math.ceil((offset + days) / 7);
+	const cells = [];
+	for (let i = 0; i < offset; i++) cells.push("<i class=\"aus-ar-hm-cell aus-ar-hm-void\" aria-hidden=\"true\"></i>");
+	let max = 0;
+	for (let i = 0; i < days; i++) {
+		const date = new Date(year, 0, 1 + i);
+		const key = localDay(date.getTime());
+		const count = r.dailyRequests[key] || 0;
+		if (count > max) max = count;
+		let lv = 0;
+		if (count > 0 && max > 0) {
+			const ratio = count / max;
+			lv = ratio <= .15 ? 1 : ratio <= .35 ? 2 : ratio <= .65 ? 3 : 4;
+		}
+		const label = `${date.getMonth() + 1} 月 ${date.getDate()} 日 · ${count} 次请求`;
+		cells.push(`<i class="aus-ar-hm-cell${lv > 0 ? ` aus-ar-hm-lv${lv}` : ""}" title="${label}" aria-label="${label}"></i>`);
+	}
+	return `<div class="aus-ar-heatmap" style="--ar-weeks:${weeks}" role="img" aria-label="${year} 年每日请求热力图">${cells.join("")}</div>`;
+}
+function renderRhythmPage(r) {
+	const maxHour = Math.max(1, ...r.hourly);
+	const hourBars = r.hourly.map((count, h) => `<div class="aus-ar-hour${h === r.peakHour ? " is-peak" : ""}" title="${h}:00 · ${count} 次">
+      <div class="aus-ar-hour-track"><div class="aus-ar-hour-bar" style="height:${count > 0 ? Math.max(4, Math.round(count / maxHour * 100)) : 0}%"></div></div>
+      <span>${h % 6 === 0 ? h : ""}</span>
+    </div>`).join("");
+	const maxMonth = Math.max(1, ...r.monthly.map((m) => m.requests));
+	const monthBars = r.monthly.map((m) => `<div class="aus-ar-month" title="${m.month} 月 · ${m.requests} 次请求 · ${esc$3(fmtTokensText(m.tokens))} tokens">
+      <div class="aus-ar-month-track"><div class="aus-ar-month-bar" style="height:${m.requests > 0 ? Math.max(4, Math.round(m.requests / maxMonth * 100)) : 0}%"></div></div>
+      <span>${m.month}</span>
+    </div>`).join("");
+	const peakRequestDay = r.peakRequestDay ? `${fmtDate(r.peakRequestDay.date)} · ${fmtInt(r.peakRequestDay.requests)} 次请求` : "—";
+	const streak = r.longestActiveStreak > 0 ? `${r.longestActiveStreak} 天${r.longestStreakRange ? `（${fmtDate(r.longestStreakRange.start)} – ${fmtDate(r.longestStreakRange.end)}）` : ""}` : "—";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">02 · 时间节律</div>
+      <h2 class="aus-ar-title">你的 AI 作息表</h2>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">${r.year} 年 · 每一天</div>
+      ${heatmapHTML(r)}
+      <div class="aus-ar-heatmap-legend"><span>少</span><i class="aus-ar-hm-cell aus-ar-hm-lv1"></i><i class="aus-ar-hm-cell aus-ar-hm-lv2"></i><i class="aus-ar-hm-cell aus-ar-hm-lv3"></i><i class="aus-ar-hm-cell aus-ar-hm-lv4"></i><span>多</span></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">24 小时分布</div>
+      <div class="aus-ar-hour-chart" role="img" aria-label="24 小时请求分布柱状图">${hourBars}</div>
+      <div class="aus-ar-chart-axis"><span>0 点</span><span>6 点</span><span>12 点</span><span>18 点</span><span>23 点</span></div>
+    </div>
+    <div class="aus-ar-grid aus-ar-grid-4">
+      <div class="aus-ar-stat"><span>最活跃小时</span><b>${r.peakHour === null ? "—" : `${r.peakHour}:00`}</b></div>
+      <div class="aus-ar-stat"><span>夜间占比（23–5 点）</span><b>${fmtPct(r.nightRatio)}</b></div>
+      <div class="aus-ar-stat"><span>周末占比</span><b>${fmtPct(r.weekendRatio)}</b></div>
+      <div class="aus-ar-stat"><span>最晚一次</span><b>${r.latestTime ? r.latestTime.time : "—"}</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">12 个月请求分布</div>
+      <div class="aus-ar-month-chart" role="img" aria-label="12 个月请求分布柱状图">${monthBars}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">时间之最</div>
+      <div class="aus-ar-milestones">
+        <div><span>最活跃的一天</span><b>${peakRequestDay}</b></div>
+        <div><span>最长连续活跃</span><b>${streak}</b></div>
+        <div><span>最晚的一次</span><b>${r.latestTime ? `${fmtDate(r.latestTime.date)} ${r.latestTime.time}` : "—"}</b></div>
+      </div>
+    </div>
+    <div class="aus-ar-foot-note">口径：按本地时间的小时 / 星期 / 日期聚合；夜间指 23:00–04:59；连续活跃按自然日计算；每日热力图按当年单日最高请求数分四档着色。</div>`;
+}
+function renderRolesPage(r) {
+	if (r.roles.count === 0) return `<div class="aus-ar-head">
+        <div class="aus-ar-kicker">03 · 角色卡榜</div>
+        <h2 class="aus-ar-title">年度角色卡榜</h2>
+      </div>
+      <div class="aus-ar-card aus-ar-empty-card">这一年的会话名都是自定义命名，没能解析出角色。其他统计不受影响。</div>
+      <div class="aus-ar-foot-note">口径：角色名由默认会话名「角色 - YYYY-MM-DD@HHhMMmSSs」解析；自定义命名会话不计入角色榜。</div>`;
+	const topRows = r.roles.top.map((role, i) => {
+		const share = r.totalRequests ? role.requests / r.totalRequests : 0;
+		return `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(role.name)}<em>${role.sessions} 个会话</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(share * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(role.requests)} 次<small>${fmtPct(share)}</small></div>
+    </div>`;
+	}).join("");
+	const awardCards = [];
+	const awards = r.roles.awards;
+	if (awards.bestPartner) awardCards.push({
+		title: "最佳搭档",
+		award: awards.bestPartner,
+		text: `${fmtInt(awards.bestPartner.value)} 次请求`
+	});
+	if (awards.mostFlipped) awardCards.push({
+		title: "最常翻牌",
+		award: awards.mostFlipped,
+		text: `${awards.mostFlipped.value} 天都有来`
+	});
+	if (awards.longest) awardCards.push({
+		title: "最长情",
+		award: awards.longest,
+		text: `跨度 ${awards.longest.value} 天`
+	});
+	if (awards.newcomer) awardCards.push({
+		title: "年度新朋友",
+		award: awards.newcomer,
+		text: `${fmtInt(awards.newcomer.value)} 次请求`
+	});
+	if (awards.newChatter) awardCards.push({
+		title: "最会开新档",
+		award: awards.newChatter,
+		text: `新开 ${awards.newChatter.value} 个会话`
+	});
+	const awardHTML = awardCards.map((card) => `<div class="aus-ar-award">
+      <div class="aus-ar-award-title">${card.title}</div>
+      <div class="aus-ar-award-name">${esc$3(card.award.role.name)}</div>
+      <div class="aus-ar-award-val">${card.text}</div>
+    </div>`).join("");
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">03 · 角色卡榜</div>
+      <h2 class="aus-ar-title">年度角色卡榜</h2>
+      <div class="aus-ar-subtitle">这一年你一共认识了 <b>${r.roles.count}</b> 位角色</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">最常出现的角色 Top ${r.roles.top.length}</div>
+      <div class="aus-ar-rank-list">${topRows}</div>
+    </div>
+    ${awardHTML ? `<div class="aus-ar-card"><div class="aus-ar-card-title">年度角色奖</div><div class="aus-ar-award-grid">${awardHTML}</div></div>` : ""}
+    <div class="aus-ar-foot-note">口径：角色名由默认会话名「角色 - YYYY-MM-DD@HHhMMmSSs」解析，同名角色合并其名下所有会话；自定义命名会话不计入角色榜；「新朋友」指往年没有记录的角色。</div>`;
+}
+function sessionCard(title, s, valueHTML, sub) {
+	if (!s) return "";
+	return `<div class="aus-ar-session-card">
+    <div class="aus-ar-session-title">${title}</div>
+    <div class="aus-ar-session-name" title="${esc$3(sessionFullTitle(s))}">${esc$3(sessionName(s))}</div>
+    <div class="aus-ar-session-val">${valueHTML}</div>
+    <div class="aus-ar-session-sub">${sub}</div>
+  </div>`;
+}
+function renderSessionsPage(r) {
+	const cards = [];
+	const topReq = r.sessions.topByRequests;
+	if (topReq) cards.push(sessionCard("单会话最多请求", topReq, `${fmtInt(topReq.requests)} 次`, `${fmtDate(localDay(topReq.firstAt))} – ${fmtDate(localDay(topReq.lastAt))} · 活跃 ${topReq.activeDays} 天`));
+	if (r.sessions.topByCost) cards.push(sessionCard("最贵会话", r.sessions.topByCost, fmtMoney(r.sessions.topByCost.cost, 2), `${fmtInt(r.sessions.topByCost.requests)} 次请求 · ${fmtTokens(r.sessions.topByCost.tokens)} tokens`));
+	if (r.sessions.topBySpan) cards.push(sessionCard("最长跨度会话", r.sessions.topBySpan, `${r.sessions.topBySpan.spanDays} 天`, `${fmtDate(localDay(r.sessions.topBySpan.firstAt))} – ${fmtDate(localDay(r.sessions.topBySpan.lastAt))}`));
+	if (r.sessions.topShare) cards.push(sessionCard("单会话占比最高", r.sessions.topShare.session, fmtPct(r.sessions.topShare.ratio), `${fmtInt(r.sessions.topShare.session.requests)} 次请求，占了全年的 ${fmtPct(r.sessions.topShare.ratio)}`));
+	const tokenDay = r.sessions.topTokenDay ? `<div class="aus-ar-session-card">
+        <div class="aus-ar-session-title">单日最高 Tokens</div>
+        <div class="aus-ar-session-name">${fmtDate(r.sessions.topTokenDay.date)}</div>
+        <div class="aus-ar-session-val">${fmtTokens(r.sessions.topTokenDay.tokens)}</div>
+        <div class="aus-ar-session-sub">这一天烧掉的 tokens 最多</div>
+      </div>` : "";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">04 · 会话之最</div>
+      <h2 class="aus-ar-title">年度会话之最</h2>
+      <div class="aus-ar-subtitle">这一年你在 <b>${fmtInt(r.sessions.count)}</b> 个会话里留下了足迹</div>
+    </div>
+    <div class="aus-ar-session-grid">${cards.join("")}${tokenDay}</div>
+    <div class="aus-ar-foot-note">口径：会话按 chatId 聚合（含自定义命名会话；旧记录缺 chatId 时按会话名归组），无法归属会话的请求（如扩展直连）不计入会话榜；「跨度」为首次到末次记录的天数（含首尾）。</div>`;
+}
+function renderModelsPage(r) {
+	const topRows = r.models.top.map((m, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(m.model)}<em>tokens 占比 ${fmtPct(m.tokenShare)}</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(m.requestShare * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(m.requests)} 次<small>${fmtPct(m.requestShare)}</small></div>
+    </div>`).join("");
+	const facts = [];
+	if (r.models.newFavorite) facts.push(`<div class="aus-ar-fact"><span>年度新欢</span><b>${esc$3(r.models.newFavorite.model)}</b><small>${fmtInt(r.models.newFavorite.requests)} 次请求，往年没用过</small></div>`);
+	if (r.models.oldLove) facts.push(`<div class="aus-ar-fact"><span>旧爱</span><b>${esc$3(r.models.oldLove.model)}</b><small>往年用过 ${fmtInt(r.models.oldLove.requests)} 次，今年没再翻牌</small></div>`);
+	facts.push(`<div class="aus-ar-fact"><span>换模型次数</span><b>${fmtInt(r.models.switches)} 次</b><small>按时间顺序相邻记录切换计一次</small></div>`);
+	if (r.models.efficient) facts.push(`<div class="aus-ar-fact"><span>效率之王</span><b>${esc$3(r.models.efficient.model)}</b><small>平均每请求 ${fmtTokens(r.models.efficient.avgTokensPerRequest)} tokens（≥3 次请求）</small></div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">05 · 本命模型</div>
+      <h2 class="aus-ar-title">年度本命模型</h2>
+      <div class="aus-ar-subtitle">一共用过 <b>${r.models.count}</b> 个模型，Top1 份额 <b>${fmtPct(r.models.topShare)}</b></div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">最常翻牌的模型</div>
+      <div class="aus-ar-rank-list">${topRows}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">模型轶事</div>
+      <div class="aus-ar-facts">${facts.join("")}</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：模型按记录里的模型名聚合；「新欢」指往年没有记录、今年用得最多的模型；「旧爱」需要往年历史。</div>`;
+}
+function renderBillingPage(r) {
+	const b = r.billing;
+	const maxMonth = Math.max(0, ...b.monthlyCost);
+	const monthBars = b.monthlyCost.map((cost, i) => `<div class="aus-ar-receipt-month" title="${i + 1} 月 · ${fmtMoney(cost, 2)}">
+      <div class="aus-ar-receipt-month-track"><div class="aus-ar-receipt-month-bar" style="height:${cost > 0 && maxMonth > 0 ? Math.max(4, Math.round(cost / maxMonth * 100)) : 0}%"></div></div>
+      <span>${i + 1}</span>
+    </div>`).join("");
+	const mostDay = b.mostExpensiveDay ? `${fmtDate(b.mostExpensiveDay.date)} · ${fmtMoney(b.mostExpensiveDay.cost, 2)}` : "—";
+	const mostReq = b.mostExpensiveRequest ? `${fmtMoney(b.mostExpensiveRequest.value, 2)} · ${esc$3(b.mostExpensiveRequest.model)}` : "—";
+	const hasBreakdown = b.inputCost > 0 || b.outputCost > 0;
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">06 · 年度账单</div>
+      <h2 class="aus-ar-title">年度账单</h2>
+    </div>
+    <div class="aus-ar-receipt">
+      <div class="aus-ar-receipt-head">
+        <div class="aus-ar-receipt-title">${r.year} 年度账单</div>
+        <div class="aus-ar-receipt-sub">API 用量统计 · 小票</div>
+      </div>
+      <div class="aus-ar-receipt-line aus-ar-receipt-total"><span>总花费</span><b>${fmtMoney(b.totalCost, 4)}</b></div>
+      ${hasBreakdown ? `
+        <div class="aus-ar-receipt-line"><span>输入费用</span><b>${fmtMoney(b.inputCost, 4)}</b></div>
+        <div class="aus-ar-receipt-line"><span>输出费用</span><b>${fmtMoney(b.outputCost, 4)}</b></div>
+      ` : ""}
+      <div class="aus-ar-receipt-sep"></div>
+      <div class="aus-ar-receipt-line"><span>缓存命中率</span><b>${fmtPct(b.cacheHitRate)}</b></div>
+      <div class="aus-ar-receipt-line"><span>命中 Tokens</span><b>${fmtTokens(b.cacheHitTokens)}</b></div>
+      <div class="aus-ar-receipt-line"><span>日均花费（活跃日）</span><b>${fmtMoney(b.avgCostPerActiveDay, 4)}</b></div>
+      <div class="aus-ar-receipt-line"><span>平均每请求</span><b>${fmtMoney(b.avgCostPerRequest, 4)}</b></div>
+      <div class="aus-ar-receipt-line"><span>最贵一天</span><b>${mostDay}</b></div>
+      <div class="aus-ar-receipt-line"><span>最贵一笔</span><b>${mostReq}</b></div>
+      ${b.unpricedCount > 0 ? `<div class="aus-ar-receipt-line"><span>未定价记录</span><b>${fmtInt(b.unpricedCount)} 条（按 0 计）</b></div>` : ""}
+      <div class="aus-ar-receipt-sep"></div>
+      <div class="aus-ar-receipt-monthly">${monthBars}</div>
+      <div class="aus-ar-receipt-foot">谢谢惠顾 · 明年再来</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：金额按当前显示币种换算；缓存命中率 = 命中 Tokens ÷（命中 + 未命中）；未定价记录按 0 计。</div>`;
+}
+function renderHealthPage(r) {
+	const h = r.health;
+	const items = [];
+	if (h.streamedRatio !== null) items.push(`<div class="aus-ar-fact"><span>流式响应占比</span><b>${fmtPct(h.streamedRatio)}</b><small>有流式标记的 ${fmtInt(h.streamedKnown)} 条记录</small></div>`);
+	if (h.ttft) items.push(`<div class="aus-ar-fact"><span>首字延迟（TTFT）</span><b>平均 ${(h.ttft.avg / 1e3).toFixed(2)} 秒</b><small>最快 ${(h.ttft.min / 1e3).toFixed(2)} 秒 · 最慢 ${(h.ttft.max / 1e3).toFixed(2)} 秒 · 样本 ${fmtInt(h.ttft.count)} 条</small></div>`);
+	if (h.rate) items.push(`<div class="aus-ar-fact"><span>生成速度</span><b>平均 ${h.rate.avg.toFixed(1)} tokens/秒</b><small>最快 ${h.rate.max.toFixed(1)} tokens/秒 · 样本 ${fmtInt(h.rate.count)} 条</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>思维链总时长</span><b>${fmtDuration(h.thinkTimeMs)}</b><small>思考了 ${fmtTokens(h.thinkTokens)} tokens，占全部输出的 ${fmtPct(h.thinkTokenRatio)}</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>自己终止</span><b>${fmtInt(h.userStopped)} 次</b><small>手动点了停止</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>AI 掉线</span><b>${fmtInt(h.upstreamInterrupted)} 次</b><small>上游中断 / 网络断开</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>截断</span><b>${fmtInt(h.truncated)} 次</b><small>非正常结束（不含用户手动停止）</small></div>`);
+	items.push(`<div class="aus-ar-fact"><span>本地估算</span><b>${fmtInt(h.estimatedCount)} 次 · ${fmtPct(h.estimatedRatio)}</b><small>上游没回用量时本地推算的 token</small></div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">07 · API 体检</div>
+      <h2 class="aus-ar-title">年度 API 体检报告</h2>
+      <div class="aus-ar-subtitle">可靠性能样本 <b>${fmtInt(h.reliablePerfCount)}</b> 条</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-facts">${items.join("")}</div>
+    </div>
+    <div class="aus-ar-foot-note">口径：首字延迟 / 速度只取非中断、非估算且耗时大于 0 的可靠样本；均值忽略 0 与空值；截断不含用户手动停止；估算记录不进性能均值。</div>`;
+}
+function momentCard(title, m, valueHTML) {
+	if (!m) return "";
+	return `<div class="aus-ar-moment">
+    <div class="aus-ar-moment-title">${title}</div>
+    <div class="aus-ar-moment-val">${valueHTML}</div>
+    <div class="aus-ar-moment-meta">${fmtDate(m.date)} ${m.time} · ${esc$3(m.model)}</div>
+    <div class="aus-ar-moment-session" title="${esc$3(m.session)}">${esc$3(m.session)}</div>
+  </div>`;
+}
+function renderMomentsPage(r) {
+	const mo = r.moments;
+	const cards = [];
+	cards.push(momentCard("最贵一笔", mo.mostExpensive, mo.mostExpensive ? fmtMoney(mo.mostExpensive.value, 4) : ""));
+	cards.push(momentCard("最大上下文", mo.biggestContext, mo.biggestContext ? `${fmtTokens(mo.biggestContext.value)} tokens` : ""));
+	cards.push(momentCard("最长回答", mo.longestAnswer, mo.longestAnswer ? `${fmtTokens(mo.longestAnswer.value)} tokens` : ""));
+	cards.push(momentCard("最快生成", mo.fastest, mo.fastest ? `${mo.fastest.value.toFixed(1)} tokens/秒` : ""));
+	cards.push(momentCard("最慢等待", mo.slowestFirstToken, mo.slowestFirstToken ? `${(mo.slowestFirstToken.value / 1e3).toFixed(2)} 秒` : ""));
+	cards.push(momentCard("最久思考", mo.longestThink, mo.longestThink ? fmtDuration(mo.longestThink.value) : ""));
+	cards.push(momentCard("最晚时刻", mo.latestHour, mo.latestHour ? mo.latestHour.time : ""));
+	if (mo.mostIntenseDay) cards.push(`<div class="aus-ar-moment">
+      <div class="aus-ar-moment-title">最上头一天</div>
+      <div class="aus-ar-moment-val">${fmtInt(mo.mostIntenseDay.requests)} 次请求</div>
+      <div class="aus-ar-moment-meta">${fmtDate(mo.mostIntenseDay.date)}</div>
+    </div>`);
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">08 · 年度瞬间</div>
+      <h2 class="aus-ar-title">年度瞬间明信片</h2>
+    </div>
+    <div class="aus-ar-moment-grid">${cards.join("")}</div>
+    <div class="aus-ar-foot-note">口径：「最快生成」按可靠样本的生成速率最大值；「最慢等待」按可靠样本的首字延迟最大值；缺项自动隐藏。</div>`;
+}
+function renderOriginPage(r) {
+	const o = r.origin;
+	const sourceRows = [
+		{
+			label: "对话",
+			count: o.counts.tavern
+		},
+		{
+			label: "扩展",
+			count: o.counts.extension
+		},
+		{
+			label: "脚本",
+			count: o.counts.script
+		},
+		{
+			label: "未识别",
+			count: o.counts.unknown
+		}
+	];
+	const maxCount = Math.max(1, ...sourceRows.map((row) => row.count));
+	const sourceHTML = sourceRows.map((row) => `<div class="aus-ar-source-row">
+      <span class="aus-ar-source-label">${row.label}</span>
+      <div class="aus-ar-source-bar"><i style="width:${row.count > 0 ? Math.max(2, Math.round(row.count / maxCount * 100)) : 0}%"></i></div>
+      <span class="aus-ar-source-val">${fmtInt(row.count)} 次<small>${o.total ? fmtPct(row.count / o.total) : "0%"}</small></span>
+    </div>`).join("");
+	const listHTML = (title, rows) => rows.length ? `<div class="aus-ar-origin-block"><div class="aus-ar-card-title">${title}</div>${rows.map((row) => `<div class="aus-ar-origin-line"><span title="${esc$3(row.label)}">${esc$3(row.label)}</span><b>${fmtInt(row.count)} 次</b></div>`).join("")}</div>` : "";
+	const agentBlock = o.agent ? `<div class="aus-ar-card aus-ar-agent-egg">
+        <div class="aus-ar-card-title">Agent 模式彩蛋</div>
+        <div class="aus-ar-inline-stats">
+          <span><b>${fmtInt(o.agent.count)}</b> 条记录</span>
+          <span><b>${fmtInt(o.agent.runs)}</b> 个 Run</span>
+          <span><b>${fmtInt(o.agent.turns)}</b> 个模型回合</span>
+        </div>
+        <div class="aus-ar-foot-note">TauriTavern Agent 模式由宿主记账；这些记录不经过酒馆的常规生成事件。</div>
+      </div>` : "";
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">09 · 幕后功臣</div>
+      <h2 class="aus-ar-title">幕后功臣们</h2>
+      <div class="aus-ar-subtitle">这一年你接入了 <b>${fmtInt(o.endpointCount)}</b> 个接入端点</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-card-title">请求来源分布</div>
+      <div class="aus-ar-source-list">${sourceHTML}</div>
+    </div>
+    <div class="aus-ar-card">
+      <div class="aus-ar-origin-grid">
+        ${listHTML("最常出现的扩展", o.topExtensions)}
+        ${listHTML("最常出现的脚本", o.topScripts)}
+        ${listHTML("最常用的接入端点", o.topEndpoints)}
+      </div>
+    </div>
+    ${agentBlock}
+    <div class="aus-ar-foot-note">口径：请求来源由酒馆扩展的调用栈判定（对话 / 扩展 / 脚本），旧记录没有来源字段时归入「未识别」；扩展与脚本只在被识别到时统计。</div>`;
+}
+function renderWordsPage(r) {
+	const st = tavernState;
+	const head = `<div class="aus-ar-head aus-ar-words-head">
+      <div class="aus-ar-kicker">10 · 年度热词</div>
+      <h2 class="aus-ar-title">你的年度嘴替</h2>
+    </div>`;
+	if (st.status === "loading" || st.status === "idle") return `${head}<div class="aus-ar-words-loading">
+      <div class="aus-ar-words-loading-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-loading-title">正在翻你在酒馆里说过的话…</div>
+      <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
+    </div>`;
+	if (st.status === "empty" || st.status === "error" || !st.data) {
+		const reason = st.status === "error" ? st.reason || "failed" : st.reason || "no-messages";
+		let title = "今年还没在酒馆里找到你说过的话";
+		let sub = "等你在酒馆里多聊几句，再来看看年度热词。";
+		if (reason === "no-tavern") {
+			title = "没找到本机酒馆的聊天记录";
+			sub = "当前页面似乎不在酒馆里运行，或酒馆版本不支持读取本地聊天接口。";
+		} else if (reason === "no-chats") {
+			title = "今年还没有在酒馆里开过对话";
+			sub = "等你在酒馆里聊几句，再来看看年度热词。";
+		} else if (reason === "failed") {
+			title = "没能读取酒馆聊天记录";
+			sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
+		}
+		const diag = st.diag;
+		const diagText = diag ? `找到 ${fmtInt(diag.characters)} 个角色 / ${fmtInt(diag.chats)} 个会话 / ${fmtInt(diag.messages)} 条你发的消息` : "";
+		return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">${title}</div>
+      <div class="aus-ar-words-empty-sub">${sub}</div>
+      ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ""}
+      <div class="aus-ar-foot-note">口径：读取本机 SillyTavern / TauriTavern 聊天记录中你发送的消息，只统计 ${r.year} 年；只保留两个及以上字符的词，不过滤停用词；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+    </div>`;
+	}
+	const d = st.data;
+	if (!d.words.length) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">你说的话里还没有可以统计的字词</div>
+      <div class="aus-ar-words-empty-sub">只统计两个及以上字符的词，单字、纯数字与符号不计入。</div>
+      <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.userMessages)} 条消息，只统计 ${r.year} 年；仅在本机内存中分词统计，不上传、不落盘、不新增采集。</div>
+    </div>`;
+	const top = d.words;
+	const max = top[0]?.count || 1;
+	const min = top[top.length - 1]?.count || 1;
+	const cloud = top.map((w, i) => {
+		const ratio = max === min ? 1 : (w.count - min) / (max - min);
+		const size = Math.round(15 + Math.pow(ratio, .62) * 30);
+		return `<span class="aus-ar-word aus-ar-word-t${i % 6}" style="--wf-size:${size}px" title="${esc$3(w.word)} · ${fmtInt(w.count)} 次">${esc$3(w.word)}</span>`;
+	}).join("");
+	const rows = top.slice(0, 8).map((w, i) => `<div class="aus-ar-word-row">
+      <span class="aus-ar-word-rank">${String(i + 1).padStart(2, "0")}</span>
+      <span class="aus-ar-word-name">${esc$3(w.word)}</span>
+      <div class="aus-ar-word-bar"><i style="width:${Math.max(4, Math.round(w.count / max * 100))}%"></i></div>
+      <b class="aus-ar-word-count">${fmtInt(w.count)}</b>
+    </div>`).join("");
+	const avgUserChars = d.userMessages ? Math.round(d.userChars / d.userMessages) : 0;
+	const emojiRow = d.emojis.length ? `<div class="aus-ar-emoji-row" aria-label="年度表情">${d.emojis.map((e) => `<span class="aus-ar-emoji" title="${fmtInt(e.count)} 次">${esc$3(e.emoji)}<i>${fmtInt(e.count)}</i></span>`).join("")}</div>` : "";
+	return `${head}
+    <div class="aus-ar-words-hero">
+      <div class="aus-ar-words-top">${esc$3(top[0].word)}</div>
+      <div class="aus-ar-words-sub">你说得最多的一个词 · <b>${fmtInt(top[0].count)}</b> 次</div>
+    </div>
+    <div class="aus-ar-inline-stats aus-ar-words-stats">
+      <span>你一共说了 <b>${fmtInt(d.userChars)}</b> 字</span>
+      <span><b>${fmtInt(d.userMessages)}</b> 条消息</span>
+      <span>平均每条 <b>${fmtInt(avgUserChars)}</b> 字</span>
+    </div>
+    <div class="aus-ar-word-cloud" aria-label="${r.year} 年度热词词云">${cloud}</div>
+    <div class="aus-ar-words-list" aria-label="年度热词 Top 8">${rows}</div>
+    ${emojiRow}
+    <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录中你发送的 ${fmtInt(d.userMessages)} 条消息（${fmtInt(d.chats)} 个会话，约 ${fmtInt(d.userChars)} 字），在内存中分词后共 ${fmtInt(d.totalWords)} 个词（只保留两个及以上字符的词，不过滤停用词）；仅本机统计，不上传、不落盘、不新增采集。</div>`;
+}
+/** 酒馆聊天记录还在读时的加载块（重选 / 角色与内心戏页） */
+function tavernLoadingHTML(text) {
+	return `<div class="aus-ar-words-loading">
+      <div class="aus-ar-words-loading-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-loading-title">${text}</div>
+      <div class="aus-ar-foot-note">只读取本机酒馆聊天记录，在内存中统计，不上传、不落盘。</div>
+    </div>`;
+}
+/** 酒馆聊天记录读不到时的空状态（重选 / 角色与内心戏页共用） */
+function tavernUnavailableHTML(r, something) {
+	const st = tavernState;
+	const reason = st.status === "error" ? st.reason || "failed" : st.reason || "no-messages";
+	let title = "今年还没有在酒馆里找到" + something;
+	let sub = "等你在酒馆里多聊几句，再来这里看看。";
+	if (reason === "no-tavern") {
+		title = "没找到本机酒馆的聊天记录";
+		sub = "当前页面似乎不在酒馆里运行，或酒馆版本不支持读取本地聊天接口。";
+	} else if (reason === "no-chats") {
+		title = "今年还没有在酒馆里开过对话";
+		sub = "等你在酒馆里聊几句，再来这里看看。";
+	} else if (reason === "failed") {
+		title = "没能读取酒馆聊天记录";
+		sub = "可能是当前酒馆版本不支持本地聊天接口，或页面不在酒馆里运行。";
+	}
+	const diag = st.diag;
+	const diagText = diag ? `找到 ${fmtInt(diag.characters)} 个角色 / ${fmtInt(diag.chats)} 个会话 / ${fmtInt(diag.messages)} 条你发的消息` : "";
+	return `<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">💭</div>
+      <div class="aus-ar-words-empty-title">${title}</div>
+      <div class="aus-ar-words-empty-sub">${sub}</div>
+      ${diagText ? `<div class="aus-ar-words-empty-diag">${diagText}</div>` : ""}
+    </div>`;
+}
+function renderSwipesPage(r) {
+	const head = `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">11 · 世界线重选</div>
+      <h2 class="aus-ar-title">你推倒重来过多少次</h2>
+    </div>`;
+	const st = tavernState;
+	if (st.status === "idle" || st.status === "loading") return `${head}${tavernLoadingHTML("正在数你重选过多少次世界线…")}`;
+	if (!st.data) return `${head}${tavernUnavailableHTML(r, "重选记录")}`;
+	const d = st.data;
+	if (d.swipes === 0) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">🎯</div>
+      <div class="aus-ar-words-empty-title">这一年你一次都没有重选过世界线</div>
+      <div class="aus-ar-words-empty-sub">从一而终，四个字就是为你写的。</div>
+      <div class="aus-ar-foot-note">口径：读取本机酒馆聊天记录里每条角色回复的 swipes 列表；重选次数 = 可切换的版本数 − 1，只统计 ${r.year} 年的消息。</div>
+    </div>`;
+	const swipeRate = d.aiMessages > 0 ? d.swipedMessages / d.aiMessages : 0;
+	const bySwipes = d.swipeCharacters;
+	const max = bySwipes[0]?.swipes || 1;
+	const rows = bySwipes.map((c, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(c.name)}<em>重选率 ${fmtPct(c.messages ? c.swipes / c.messages : 0)}</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(c.swipes / max * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(c.swipes)} 次</div>
+    </div>`).join("");
+	const top = d.topSwipe;
+	return `${head}
+    <div class="aus-ar-bignum-wrap">
+      <div class="aus-ar-bignum">${fmtInt(d.swipes)}</div>
+      <div class="aus-ar-bignum-sub">次重选 · ${fmtPct(swipeRate)} 的角色回复被你推倒重来过</div>
+    </div>
+    ${rows ? `<div class="aus-ar-card"><div class="aus-ar-card-title">最常被翻案的角色</div><div class="aus-ar-rank-list">${rows}</div></div>` : ""}
+    ${top ? `<blockquote class="aus-ar-quote">同一条回复，你重选了 <b>${fmtInt(top.swipes)}</b> 遍：「${esc$3(top.text)}」<cite>— ${esc$3(top.name || "角色")}${top.ts !== null ? " · " + fmtDate(localDay(top.ts)) : ""}</cite></blockquote>` : ""}
+    <div class="aus-ar-foot-note">口径：来自本机酒馆聊天记录里每条角色回复的 swipes 列表，重选次数 = 可切换的版本数 − 1；只统计 ${r.year} 年的消息；不包含手动编辑替换的内容；仅本机统计，不上传、不落盘。</div>`;
+}
+function renderCharsPage(r) {
+	const head = `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">12 · 角色与内心戏</div>
+      <h2 class="aus-ar-title">角色们的年度演出</h2>
+    </div>`;
+	const st = tavernState;
+	if (st.status === "idle" || st.status === "loading") return `${head}${tavernLoadingHTML("正在数角色们说了多少字…")}`;
+	if (!st.data) return `${head}${tavernUnavailableHTML(r, "角色回复")}`;
+	const d = st.data;
+	if (d.aiMessages === 0) return `${head}<div class="aus-ar-words-empty">
+      <div class="aus-ar-words-empty-emoji" aria-hidden="true">🎭</div>
+      <div class="aus-ar-words-empty-title">这一年还没等到角色开口</div>
+      <div class="aus-ar-words-empty-sub">今年的聊天记录里只有你说的话。</div>
+    </div>`;
+	const avgChars = d.aiMessages > 0 ? Math.round(d.aiChars / d.aiMessages) : 0;
+	const charsPerBook = r.conversions.threeBodyChars || 9e5;
+	const books = d.aiChars / charsPerBook;
+	const booksText = books >= 1 ? `${books.toFixed(1)} 遍《三体》` : `《三体》的 ${fmtPct(books, 1)}`;
+	const max = d.topCharacters[0]?.chars || 1;
+	const rows = d.topCharacters.map((c, i) => `<div class="aus-ar-rank-row">
+      <span class="aus-ar-rank-no">${i + 1}</span>
+      <div class="aus-ar-rank-main">
+        <div class="aus-ar-rank-name">${esc$3(c.name)}<em>${fmtInt(c.messages)} 条回复</em></div>
+        <div class="aus-ar-rank-bar"><i style="width:${Math.max(2, Math.round(c.chars / max * 100))}%"></i></div>
+      </div>
+      <div class="aus-ar-rank-val">${fmtInt(c.chars)} 字</div>
+    </div>`).join("");
+	const longest = d.longestAi;
+	const groups = d.groupCount > 0 ? `<div class="aus-ar-card">
+        <div class="aus-ar-card-title">联合宇宙 · 群聊</div>
+        <div class="aus-ar-inline-stats">
+          <span><b>${fmtInt(d.groupCount)}</b> 个群聊</span>
+          <span><b>${fmtInt(d.groupMessages)}</b> 条消息</span>
+        </div>
+        <div class="aus-ar-rank-list">${d.groups.map((g, i) => `<div class="aus-ar-rank-row">
+          <span class="aus-ar-rank-no">${i + 1}</span>
+          <div class="aus-ar-rank-main">
+            <div class="aus-ar-rank-name">${esc$3(g.name)}${g.members > 0 ? `<em>${fmtInt(g.members)} 位成员</em>` : ""}</div>
+          </div>
+          <div class="aus-ar-rank-val">${fmtInt(g.messages)} 条</div>
+        </div>`).join("")}</div>
+      </div>` : "";
+	return `${head}
+    <div class="aus-ar-bignum-wrap">
+      <div class="aus-ar-bignum">${fmtInt(d.aiChars)}</div>
+      <div class="aus-ar-bignum-sub">字 · 角色们今年的全部台词（不含内心戏）</div>
+    </div>
+    <div class="aus-ar-inline-stats aus-ar-words-stats">
+      <span><b>${fmtInt(d.aiMessages)}</b> 条回复</span>
+      <span>平均每条 <b>${fmtInt(avgChars)}</b> 字</span>
+      ${d.reasoningChars > 0 ? `<span>内心戏 <b>${fmtInt(d.reasoningChars)}</b> 字</span>` : ""}
+      <span><b>${fmtInt(d.characterCount)}</b> 位角色</span>
+    </div>
+    <div class="aus-ar-card aus-ar-fun">
+      <div class="aus-ar-fun-item">
+        <span>角色们的台词 ≈</span>
+        <b>${booksText}</b>
+        <small>按《三体》三部曲约 ${fmtInt(charsPerBook)} 字、只算回复正文粗算</small>
+      </div>
+    </div>
+    ${rows ? `<div class="aus-ar-card"><div class="aus-ar-card-title">台词最多的角色</div><div class="aus-ar-rank-list">${rows}</div></div>` : ""}
+    ${longest ? `<blockquote class="aus-ar-quote">「${esc$3(longest.text)}」<cite>— ${esc$3(longest.name || "角色")} · ${fmtInt(longest.chars)} 字${longest.ts !== null ? " · " + fmtDate(localDay(longest.ts)) : ""}</cite></blockquote>` : ""}
+    ${groups}
+    <div class="aus-ar-foot-note">口径：按本机酒馆聊天记录里角色回复的正文（去掉 HTML 标签与空白）统计，内心戏取每条消息的 extra.reasoning；只统计 ${r.year} 年的消息；群聊消息单独统计、不计入角色榜；仅本机统计，不上传、不落盘。</div>`;
+}
+function radarSVG(scores) {
+	const cx = 150;
+	const cy = 118;
+	const radius = 80;
+	const angle = (i) => (-90 + i * 72) * Math.PI / 180;
+	const point = (i, r) => {
+		const a = angle(i);
+		return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+	};
+	let svg = `<svg class="aus-ar-radar" viewBox="0 0 300 244" role="img" aria-label="年度人格五维雷达图">`;
+	svg += `<defs><linearGradient id="aus-ar-radar-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ar-orange)"/><stop offset="0.55" stop-color="var(--ar-pink)"/><stop offset="1" stop-color="var(--ar-violet)"/></linearGradient></defs>`;
+	for (const level of [
+		.25,
+		.5,
+		.75,
+		1
+	]) {
+		const pts = scores.map((_, i) => point(i, radius * level).map((n) => n.toFixed(1)).join(",")).join(" ");
+		svg += `<polygon points="${pts}" fill="none" stroke="var(--ar-line)" stroke-width="1"/>`;
+	}
+	for (let i = 0; i < scores.length; i++) {
+		const [x, y] = point(i, radius);
+		svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ar-line)" stroke-width="1"/>`;
+	}
+	const dataPoints = scores.map((s, i) => point(i, radius * Math.max(0, Math.min(100, s.value)) / 100).map((n) => n.toFixed(1)).join(",")).join(" ");
+	svg += `<polygon points="${dataPoints}" fill="url(#aus-ar-radar-grad)" fill-opacity="0.35" stroke="var(--ar-orange)" stroke-width="2" stroke-linejoin="round"/>`;
+	for (let i = 0; i < scores.length; i++) {
+		const [x, y] = point(i, 104);
+		const anchor = i === 1 ? "start" : i === 4 ? "end" : "middle";
+		svg += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" fill="var(--ar-muted)" font-size="11" font-weight="600">${esc$3(scores[i].label)} ${scores[i].value}</text>`;
+	}
+	svg += "</svg>";
+	return svg;
+}
+function renderPersonaPage(r) {
+	const p = r.persona;
+	const tags = p.tags.map((tag) => `<span class="aus-ar-tag">${esc$3(tag)}</span>`).join("");
+	return `<div class="aus-ar-persona-hero">
+      <div class="aus-ar-kicker">13 · 年度人格</div>
+      <div class="aus-ar-persona-label">AI 眼中的你</div>
+      <div class="aus-ar-persona-keyword">${esc$3(p.keyword)}</div>
+    </div>
+    <div class="aus-ar-radar-wrap">${radarSVG(p.scores)}</div>
+    <div class="aus-ar-persona-tags">${tags}</div>
+    <div class="aus-ar-persona-summary">${esc$3(p.summary)}</div>
+    <div class="aus-ar-foot-note">评分规则（0–100）：熬夜 = 23–5 点请求占比；专一 = Top1 模型请求占比；长情 = 最长连续活跃天数（30 天满分）；缓存 = 缓存命中率；广度 = 模型数 + 角色数（10 个满分）。标签与年度关键词由以上分数按规则自动生成。</div>`;
+}
+function renderBadgesPage(r) {
+	const tavern = tavernState.status === "done" ? tavernState.data : null;
+	const badges = buildAnnualBadges(r, tavern);
+	const waiting = tavernState.status === "idle" || tavernState.status === "loading";
+	const grid = badges.length > 0 ? `<div class="aus-ar-badge-grid">${badges.map((b) => `<div class="aus-ar-badge" data-badge="${esc$3(b.id)}"><i aria-hidden="true">${b.icon}</i><b>${esc$3(b.name)}</b><span>${esc$3(b.desc)}</span></div>`).join("")}</div>` : `<div class="aus-ar-card aus-ar-empty-card">今年的用量还没攒够徽章，继续聊下去，明年会亮起来。</div>`;
+	let said = "";
+	if (tavern && tavern.firstUser) {
+		const first = tavern.firstUser;
+		const last = tavern.lastUser || first;
+		const same = first.ts !== null && last.ts !== null && first.ts === last.ts && first.text === last.text;
+		const dateOf = (q) => q.ts !== null ? " · " + fmtDate(localDay(q.ts)) : "";
+		said = `<div class="aus-ar-card">
+        <div class="aus-ar-card-title">你说过的话</div>
+        <div class="aus-ar-said">
+          <div class="aus-ar-said-item"><span>${same ? "今年唯一的一条" : "今年第一条" + dateOf(first)}</span><p>${esc$3(first.text)}</p></div>
+          ${same ? "" : `<div class="aus-ar-said-item"><span>今年最后一条${dateOf(last)}</span><p>${esc$3(last.text)}</p></div>`}
+        </div>
+      </div>`;
+	}
+	return `<div class="aus-ar-head">
+      <div class="aus-ar-kicker">14 · 年度成就</div>
+      <h2 class="aus-ar-title">今年的成就</h2>
+      <div class="aus-ar-subtitle">点亮了 ${fmtInt(badges.length)} 枚徽章${waiting ? " · 酒馆聊天记录还在统计，稍后回来会多几枚" : ""}</div>
+    </div>
+    ${grid}
+    ${said}
+    <div class="aus-ar-foot-note">徽章按本机用量记录与酒馆聊天记录自动点亮，够到门槛才会出现，只统计 ${r.year} 年；读不到酒馆聊天记录时不评聊天类徽章。</div>`;
+}
+function renderEndingPage(r) {
+	const stats = [];
+	if (r.roles.count > 0) stats.push({
+		key: "roles",
+		value: fmtInt(r.roles.count),
+		label: "位角色"
+	});
+	if (r.sessions.count > 0) stats.push({
+		key: "sessions",
+		value: fmtInt(r.sessions.count),
+		label: "个会话"
+	});
+	stats.push({
+		key: "requests",
+		value: fmtInt(r.totalRequests),
+		label: "次请求"
+	});
+	if (r.activeDays > 0) stats.push({
+		key: "days",
+		value: fmtInt(r.activeDays),
+		label: "天陪伴"
+	});
+	const statHTML = stats.map((s) => `<div class="aus-ar-ending-stat" data-ending-stat="${s.key}"><b>${s.value}</b><span>${esc$3(s.label)}</span></div>`).join("");
+	return `<div class="aus-ar-ending">
+    <div class="aus-ar-ending-hero">
+      <div class="aus-ar-ending-kicker">${r.year} · 写在最后</div>
+      <div class="aus-ar-ending-year">${r.year}</div>
+      <div class="aus-ar-ending-keyword">你的年度关键词<strong>${esc$3(r.persona.keyword)}</strong></div>
+    </div>
+    <div class="aus-ar-ending-stats">
+      <div class="aus-ar-ending-stat aus-ar-ending-tokens" data-ending-stat="tokens"><b>${fmtTokens(r.totalTokens)}</b><span>tokens 全年累计</span></div>
+      ${statHTML}
+    </div>
+    <div class="aus-ar-ending-bless">${esc$3(r.closing.blessing)}</div>
+    <div class="aus-ar-ending-actions">
+      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="share">生成分享卡</button>
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
+      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="back">回到概览</button>
+    </div>
+    <div class="aus-ar-note">报告只读取本机用量记录与酒馆本地聊天记录，不上传任何内容、不新增采集；旧版本记录可能缺少部分字段，对应项会自动隐藏。</div>
+  </div>`;
+}
+var PAGE_RENDERERS = [
+	renderCover,
+	renderOverviewPage,
+	renderRhythmPage,
+	renderRolesPage,
+	renderSessionsPage,
+	renderModelsPage,
+	renderBillingPage,
+	renderHealthPage,
+	renderMomentsPage,
+	renderOriginPage,
+	renderWordsPage,
+	renderSwipesPage,
+	renderCharsPage,
+	renderPersonaPage,
+	renderBadgesPage,
+	renderEndingPage
+];
+function plainStageHTML(year, bodyHTML) {
+	return `<div class="aus-ar aus-ar-plain">
+    <div class="aus-ar-glow aus-ar-glow-a" aria-hidden="true"></div>
+    <div class="aus-ar-glow aus-ar-glow-b" aria-hidden="true"></div>
+    <div class="aus-ar-stage">
+      <div class="aus-ar-top">
+        <button type="button" class="aus-ar-back" data-annual-action="back">${icon("chevron-left", 16)}<span>返回概览</span></button>
+        <span class="aus-ar-brand">${year} · 年度报告</span>
+      </div>
+      ${bodyHTML}
+    </div>
+  </div>`;
+}
+function emptyHTML(year) {
+	return plainStageHTML(year, `<div class="aus-ar-empty">
+      <div class="aus-ar-empty-year">${year}</div>
+      <div class="aus-ar-empty-title">这一年还没有使用记录</div>
+      <div class="aus-ar-empty-sub">等有了聊天记录，再来翻开你的年度报告。</div>
+      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
+    </div>`);
+}
+function dismissHint(root) {
+	hintDismissed = true;
+	const hint = root.querySelector(".aus-ar-hint");
+	if (hint) hint.classList.add("is-hidden");
+}
+function trackOf(root) {
+	return root.querySelector(".aus-ar-track");
+}
+function viewportOf(root) {
+	return root.querySelector(".aus-ar-viewport");
+}
+/** 把当前页同步到轨道位置、圆点、页码、进度条、箭头与引导（不重建 DOM） */
+function applyPage(root, opts) {
+	const ar = root.querySelector(".aus-ar");
+	if (!ar) return;
+	const track = ar.querySelector(".aus-ar-track");
+	if (!track) return;
+	const page = currentPage;
+	const animate = opts?.animate !== false;
+	if (animate) track.classList.remove("is-dragging");
+	else track.classList.add("is-dragging");
+	track.style.transform = `translate3d(-${page * 100}%, 0, 0)`;
+	ar.querySelectorAll(".aus-ar-slide").forEach((el, i) => {
+		const active = i === page;
+		el.classList.toggle("is-active", active);
+		el.setAttribute("aria-hidden", active ? "false" : "true");
+		if (active && opts?.resetScroll) el.scrollTop = 0;
+	});
+	ar.querySelectorAll(".aus-ar-dot").forEach((el, i) => {
+		const active = i === page;
+		el.classList.toggle("is-active", active);
+		if (active) el.setAttribute("aria-current", "page");
+		else el.removeAttribute("aria-current");
+	});
+	const counter = ar.querySelector(".aus-ar-counter");
+	if (counter) counter.innerHTML = `<b>${String(page + 1).padStart(2, "0")}</b> / ${TOTAL_PAGES}`;
+	const fill = ar.querySelector(".aus-ar-progress-fill");
+	if (fill) fill.style.width = `${Math.round((page + 1) / TOTAL_PAGES * 100)}%`;
+	const prev = ar.querySelector("[data-annual-action=\"prev\"]");
+	const next = ar.querySelector("[data-annual-action=\"next\"]");
+	if (prev) prev.disabled = page === 0;
+	if (next) next.disabled = page === 15;
+	const hint = ar.querySelector(".aus-ar-hint");
+	if (hint) hint.classList.toggle("is-hidden", hintDismissed || page > 0);
+	if (!animate) {
+		const release = () => track.classList.remove("is-dragging");
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(release);
+		else setTimeout(release, 0);
+	}
+}
+function paint$1(root) {
+	const r = report;
+	if (!r || !r.hasData) {
+		root.innerHTML = emptyHTML(annualReportYear());
+		return;
+	}
+	if (currentPage < 0 || currentPage >= TOTAL_PAGES) currentPage = 0;
+	root.innerHTML = pageShellHTML(r, currentPage);
+	applyPage(root, {
+		animate: false,
+		resetScroll: true
+	});
+}
+function setPage(page, opts) {
+	const next = Math.max(0, Math.min(15, Math.floor(page)));
+	const doc = getDoc$14();
+	const root = doc.getElementById("aus-annual-root");
+	if (!root) return;
+	const changed = next !== currentPage;
+	currentPage = next;
+	if (changed && next > 0) hintDismissed = true;
+	applyPage(root, {
+		animate: opts?.animate !== false,
+		resetScroll: changed || opts?.resetScroll === true
+	});
+	if (changed) try {
+		const main = doc.getElementById("aus-main");
+		if (main) main.scrollTop = 0;
+	} catch {}
+}
+/** 进入报告页前重置到封面（每次从入口进来都从头开始） */
+function resetAnnualReport() {
+	closeAnnualShare();
+	currentPage = 0;
+	report = null;
+	hintDismissed = false;
+	tavernSeq++;
+	tavernState = {
+		status: "idle",
+		year: 0,
+		data: null
+	};
+}
+/** 异步读取本机酒馆聊天记录并聚合年度聊天数据：完成后只替换依赖它的那几页，不重建整条轨道 */
+function ensureTavernData(year) {
+	if (tavernState.status === "done" && tavernState.year === year && tavernState.data) return;
+	if (tavernState.status === "loading" && tavernState.year === year) return;
+	const my = ++tavernSeq;
+	tavernState = {
+		status: "loading",
+		year,
+		data: null
+	};
+	const refresh = () => {
+		if (my !== tavernSeq) return;
+		const rootNow = getDoc$14().getElementById("aus-annual-root");
+		if (!rootNow || !report) return;
+		const current = report;
+		let touched = false;
+		for (const index of TAVERN_SLIDE_INDEXES) {
+			const slide = rootNow.querySelector(".aus-ar-slide[data-ar-slide=\"" + index + "\"]");
+			const renderer = PAGE_RENDERERS[index];
+			if (!slide || !renderer) continue;
+			slide.innerHTML = `<span class="aus-ar-glyph" aria-hidden="true">${PAGE_GLYPHS[index] || "✦"}</span>${renderer(current)}`;
+			touched = true;
+		}
+		if (touched) applyPage(rootNow, { animate: false });
+		const shareSrc = currentShareSource();
+		if (shareSrc) syncAnnualShareSource(shareSrc);
+	};
+	import("./tavern-year-BBLF52W7.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
+		if (my !== tavernSeq) return;
+		if (outcome.ok) tavernState = {
+			status: "done",
+			year,
+			data: outcome.data
+		};
+		else tavernState = {
+			status: outcome.reason === "no-chats" || outcome.reason === "no-messages" ? "empty" : "error",
+			year,
+			data: null,
+			reason: outcome.reason,
+			diag: outcome.diag
+		};
+		refresh();
+	}).catch(() => {
+		if (my !== tavernSeq) return;
+		tavernState = {
+			status: "error",
+			year,
+			data: null
+		};
+		refresh();
+	});
+}
+/** 渲染当前年度报告（切到 annual 视图或数据刷新时调用） */
+function renderAnnualReportView() {
+	const root = getDoc$14().getElementById("aus-annual-root");
+	if (!root) return;
+	const year = annualReportYear();
+	const token = ++loadSeq;
+	const peek = repository.peekAllHistoryLite();
+	if (peek) {
+		report = buildAnnualReport(peek, year);
+		paint$1(root);
+		if (report?.hasData) ensureTavernData(year);
+		return;
+	}
+	root.innerHTML = plainStageHTML(year, "<div class=\"aus-ar-loading\">正在整理你的年度记录…</div>");
+	repository.getAllHistoryLite().then((all) => {
+		if (token !== loadSeq) return;
+		report = buildAnnualReport(all, year);
+		paint$1(root);
+		if (report?.hasData) ensureTavernData(year);
+	}).catch(() => {
+		if (token !== loadSeq) return;
+		root.innerHTML = plainStageHTML(year, "<div class=\"aus-ar-empty\"><div class=\"aus-ar-empty-title\">年度记录读取失败</div><div class=\"aus-ar-empty-sub\">请稍后再试。</div><button type=\"button\" class=\"aus-ar-btn aus-ar-btn-primary\" data-annual-action=\"back\">回到概览</button></div>");
+	});
+}
+/** 拖动 / 滑动翻页的收尾：超过阈值翻页，否则回弹 */
+function finishDrag(root, event, cancelled) {
+	const state = dragState;
+	if (!state || event && event.pointerId !== state.pointerId) return;
+	dragState = null;
+	const track = trackOf(root);
+	const viewport = viewportOf(root);
+	if (!track || !viewport) return;
+	track.classList.remove("is-dragging");
+	if (!state.active) return;
+	suppressClick = true;
+	setTimeout(() => {
+		suppressClick = false;
+	}, 80);
+	const dx = state.lastX - state.startX;
+	const width = viewport.clientWidth || 1;
+	const threshold = Math.max(48, Math.min(110, width * .2));
+	let target = currentPage;
+	if (!cancelled && Math.abs(dx) >= threshold) target = dx < 0 ? currentPage + 1 : currentPage - 1;
+	target = Math.max(0, Math.min(15, target));
+	if (target !== currentPage) {
+		currentPage = target;
+		if (currentPage > 0) hintDismissed = true;
+		applyPage(root, {
+			animate: true,
+			resetScroll: true
+		});
+	} else applyPage(root, { animate: true });
+}
+/** 绑定左右滑动 / 鼠标拖动（根节点只绑一次） */
+function bindAnnualPointer(root) {
+	if (dragBound) return;
+	dragBound = true;
+	root.addEventListener("pointerdown", (event) => {
+		suppressClick = false;
+		if (event.pointerType === "mouse" && event.button !== 0) return;
+		if (event.target?.closest?.("button, a, input, textarea, select, [data-no-drag]")) return;
+		if (!trackOf(root)) return;
+		dragState = {
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startY: event.clientY,
+			lastX: event.clientX,
+			lastY: event.clientY,
+			axis: null,
+			active: false
+		};
+	});
+	root.addEventListener("pointermove", (event) => {
+		const state = dragState;
+		if (!state || event.pointerId !== state.pointerId) return;
+		const dx = event.clientX - state.startX;
+		const dy = event.clientY - state.startY;
+		if (!state.active) {
+			if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+			if (Math.abs(dy) > Math.abs(dx)) {
+				state.axis = "y";
+				return;
+			}
+			if (state.axis === "y") return;
+			state.active = true;
+			const track = trackOf(root);
+			const viewport = viewportOf(root);
+			if (!track || !viewport) return;
+			try {
+				viewport.setPointerCapture?.(event.pointerId);
+			} catch {}
+			track.classList.add("is-dragging");
+			dismissHint(root);
+		}
+		state.lastX = event.clientX;
+		state.lastY = event.clientY;
+		let delta = event.clientX - state.startX;
+		if (currentPage === 0 && delta > 0 || currentPage === 15 && delta < 0) delta *= .32;
+		const track = trackOf(root);
+		if (track) track.style.transform = `translate3d(calc(${-currentPage * 100}% + ${delta}px), 0, 0)`;
+		if (event.cancelable) event.preventDefault();
+	}, { passive: false });
+	const end = (event) => finishDrag(root, event, event.type === "pointercancel");
+	root.addEventListener("pointerup", end);
+	root.addEventListener("pointercancel", end);
+	root.addEventListener("click", (event) => {
+		if (!suppressClick) return;
+		suppressClick = false;
+		event.stopPropagation();
+		event.preventDefault();
+	}, true);
+}
+/** 键盘左右键翻页（只在年度报告层可见时生效） */
+function bindAnnualKeys(doc) {
+	if (keyHandler && keyDoc) try {
+		keyDoc.removeEventListener("keydown", keyHandler);
+	} catch {}
+	keyHandler = (event) => {
+		const view = doc.querySelector("[data-view=\"annual\"]");
+		if (!view || view.style.display === "none") return;
+		if (isAnnualShareOpen()) return;
+		const target = event.target;
+		const tag = String(target?.tagName || "").toUpperCase();
+		if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+		if (event.key === "ArrowLeft") {
+			event.preventDefault();
+			setPage(currentPage - 1);
+		} else if (event.key === "ArrowRight") {
+			event.preventDefault();
+			setPage(currentPage + 1);
+		}
+	};
+	keyDoc = doc;
+	doc.addEventListener("keydown", keyHandler);
+}
+/** 绑定报告页内的翻页 / 返回按钮（面板创建时调用一次） */
+function initAnnualReportView(opts) {
+	goOverview = opts.go;
+	const doc = getDoc$14();
+	const root = doc.getElementById("aus-annual-root");
+	if (!root) return;
+	root.onclick = (event) => {
+		const btn = event.target?.closest?.("[data-annual-action]");
+		if (!btn) return;
+		const action = btn.getAttribute("data-annual-action");
+		if (action === "back") {
+			goOverview?.();
+			return;
+		}
+		if (action === "share") {
+			const src = currentShareSource();
+			if (src) openAnnualShare(src);
+			return;
+		}
+		if (action === "prev") {
+			setPage(currentPage - 1);
+			return;
+		}
+		if (action === "next") {
+			setPage(currentPage + 1);
+			return;
+		}
+		if (action === "start") {
+			setPage(1);
+			return;
+		}
+		if (action === "restart") {
+			hintDismissed = false;
+			setPage(0);
+			return;
+		}
+		if (action === "goto") {
+			const page = Number(btn.getAttribute("data-annual-page"));
+			if (Number.isFinite(page)) setPage(page);
+		}
+	};
+	bindAnnualPointer(root);
+	bindAnnualKeys(doc);
+}
+/** 概览顶部入口横幅：没有当年记录时隐藏 */
+function renderAnnualBanner(history) {
+	const host = getDoc$14().getElementById("aus-annual-banner");
+	if (!host) return;
+	const year = annualReportYear();
+	if (!hasAnnualHistory(history || [], year) || !isAnnualBannerOpen(year)) {
+		host.style.display = "none";
+		host.innerHTML = "";
+		return;
+	}
+	host.style.display = "block";
+	host.innerHTML = `<button type="button" id="aus-annual-banner-btn" class="aus-ar-banner" title="查看 ${year} 年度报告">
+    <span class="aus-ar-banner-badge">${year}</span>
+    <span class="aus-ar-banner-text">
+      <span class="aus-ar-banner-title">年度报告已生成</span>
+      <span class="aus-ar-banner-sub">看看这一年，你和 AI 角色们的故事</span>
+    </span>
+    <span class="aus-ar-banner-arrow">${icon("chevron-right", 16)}</span>
+  </button>`;
+}
+//#endregion
 //#region src/ui/heatmap.ts
 function getDoc$13() {
 	return window.parent?.document ?? document;
@@ -3625,6 +6095,9 @@ function renderOverview(fullHistory) {
 	try {
 		renderChatSummaryOverview(historyForRender);
 	} catch {}
+	try {
+		renderAnnualBanner(historyForRender || state$2.history);
+	} catch {}
 	if (!historyForRender) {
 		const token = ++overviewAsyncToken;
 		repository.getAllHistoryLite().then((all) => {
@@ -3717,7 +6190,8 @@ var CHILD_PARENT = {
 	"chat-manage": "overview",
 	"model-manage": "stats",
 	tap: "history",
-	log: "settings"
+	log: "settings",
+	annual: "overview"
 };
 /** 二级视图清单（顺序即声明顺序） */
 var CHILD_VIEWS = [
@@ -3727,7 +6201,8 @@ var CHILD_VIEWS = [
 	"chat-manage",
 	"model-manage",
 	"tap",
-	"log"
+	"log",
+	"annual"
 ];
 function isSettingsChild(view) {
 	return SETTINGS_CHILD_VIEWS.includes(view);
@@ -3776,7 +6251,8 @@ var VIEW_TITLES = {
 	"chat-manage": "对话展示管理",
 	"model-manage": "模型展示管理",
 	tap: "其他请求",
-	log: "问题反馈 / 请求日志"
+	log: "问题反馈 / 请求日志",
+	annual: "年度报告"
 };
 function viewTitle(view) {
 	return VIEW_TITLES[view] || VIEW_TITLES.overview;
@@ -8654,16 +11130,18 @@ function computeMetricsForChat(history, chatId) {
 	const totalTok = filtered.reduce((a, b) => a + (b.total_tokens || 0), 0);
 	const sumOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
 	const efficiency = totalTok ? sumOut / totalTok : 0;
-	const hitRates = filtered.map((h) => {
+	const hitRates = filtered.filter((h) => isReliableCacheSample(h)).map((h) => {
 		const ch = h.cache_hit_tokens || 0, tot = ch + (h.cache_miss_tokens || 0);
 		return tot ? ch / tot : .5;
 	});
+	const hitRate = hitRates.length ? hitRates.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, hitRates.length) : .5;
+	const truncSamples = filtered.filter((h) => !isEstimatedEntry(h));
 	return {
 		delta,
 		out,
 		efficiency,
-		hitRate: hitRates.length ? hitRates.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, hitRates.length) : .5,
-		truncRate: filtered.filter((h) => isTruncatedOf(h)).length / filtered.length,
+		hitRate,
+		truncRate: truncSamples.length ? truncSamples.filter((h) => isTruncatedOf(h)).length / truncSamples.length : 0,
 		thinkRatio: (() => {
 			const sOut = filtered.reduce((a, b) => a + (b.completion_tokens || 0), 0);
 			const sThink = filtered.reduce((a, b) => a + (b.thinkTokens || 0), 0);
@@ -8953,8 +11431,11 @@ async function renderMainChart(echarts, options) {
 	const text3 = themeColor("--ds-text-3", "#9CA3AF");
 	const text = themeColor("--ds-text", "#111827");
 	const cardInner = themeColor("--ds-card-inner", "#FFFFFF");
-	const historyHit = series.history.map((point) => point.hit);
-	const historyMiss = series.history.map((point) => point.miss);
+	const hasCacheData = series.hit.hasData;
+	const hasUnknownInput = series.history.some((point) => point.hitRate == null);
+	const historyUnknown = series.history.map((point) => point.hitRate == null ? point.input : 0);
+	const historyHit = series.history.map((point) => point.hitRate == null ? 0 : point.hit);
+	const historyMiss = series.history.map((point) => point.hitRate == null ? 0 : point.miss);
 	const historyInput = series.history.map((point) => point.input);
 	const historyOutput = series.history.map((point) => point.output);
 	const historyCost = series.history.map((point) => point.cost);
@@ -9024,8 +11505,8 @@ async function renderMainChart(echarts, options) {
 		data: [[{ xAxis: labels[historyLength - 1] }, { xAxis: labels[labels.length - 1] }]]
 	} : void 0;
 	const legendData = [
-		"历史输入(命中)",
-		"历史输入(未命中)",
+		...hasCacheData ? ["历史输入(命中)", "历史输入(未命中)"] : [],
+		...hasUnknownInput ? ["历史输入(命中未知)"] : [],
 		"历史输出",
 		...series.future.length ? ["预测输入", "预测输出"] : [],
 		...predCost ? ["历史成本", "预测成本"] : [],
@@ -9065,57 +11546,83 @@ async function renderMainChart(echarts, options) {
 			formatter: (value) => axisMoney(currency, value)
 		}
 	});
-	const seriesOption = [
-		{
-			name: "历史输入(未命中)",
-			type: "line",
-			stack: "input",
-			data: historyMiss,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1,
-				color: TOKEN_SERIES_COLORS.miss
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.miss },
-			areaStyle: { color: "rgba(96, 179, 254, 0.32)" },
-			sampling: "lttb"
+	const markLineOption = markLineData.length ? {
+		silent: true,
+		symbol: "none",
+		data: markLineData
+	} : void 0;
+	const missSeries = {
+		name: "历史输入(未命中)",
+		type: "line",
+		stack: "input",
+		data: historyMiss,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: TOKEN_SERIES_COLORS.miss
 		},
-		{
-			name: "历史输入(命中)",
-			type: "line",
-			stack: "input",
-			data: historyHit,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1,
-				color: TOKEN_SERIES_COLORS.hit
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.hit },
-			areaStyle: { color: "rgba(160, 220, 253, 0.38)" },
-			sampling: "lttb",
-			markLine: markLineData.length ? {
-				silent: true,
-				symbol: "none",
-				data: markLineData
-			} : void 0,
+		itemStyle: { color: TOKEN_SERIES_COLORS.miss },
+		areaStyle: { color: "rgba(96, 179, 254, 0.32)" },
+		sampling: "lttb"
+	};
+	const unknownSeries = {
+		name: "历史输入(命中未知)",
+		type: "line",
+		stack: "input",
+		data: historyUnknown,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: "#9CA3AF"
+		},
+		itemStyle: { color: "#9CA3AF" },
+		areaStyle: { color: "rgba(156, 163, 175, 0.28)" },
+		sampling: "lttb"
+	};
+	const hitSeries = {
+		name: "历史输入(命中)",
+		type: "line",
+		stack: "input",
+		data: historyHit,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1,
+			color: TOKEN_SERIES_COLORS.hit
+		},
+		itemStyle: { color: TOKEN_SERIES_COLORS.hit },
+		areaStyle: { color: "rgba(160, 220, 253, 0.38)" },
+		sampling: "lttb"
+	};
+	const seriesOption = [];
+	if (hasCacheData) {
+		seriesOption.push(missSeries);
+		if (hasUnknownInput) seriesOption.push(unknownSeries);
+		seriesOption.push({
+			...hitSeries,
+			markLine: markLineOption,
 			markArea
+		});
+	} else seriesOption.push({
+		...unknownSeries,
+		markLine: markLineOption,
+		markArea
+	});
+	seriesOption.push({
+		name: "历史输出",
+		type: "line",
+		data: historyOutput,
+		smooth: false,
+		showSymbol: false,
+		lineStyle: {
+			width: 1.6,
+			color: TOKEN_SERIES_COLORS.output
 		},
-		{
-			name: "历史输出",
-			type: "line",
-			data: historyOutput,
-			smooth: false,
-			showSymbol: false,
-			lineStyle: {
-				width: 1.6,
-				color: TOKEN_SERIES_COLORS.output
-			},
-			itemStyle: { color: TOKEN_SERIES_COLORS.output },
-			sampling: "lttb"
-		}
-	];
+		itemStyle: { color: TOKEN_SERIES_COLORS.output },
+		sampling: "lttb"
+	});
 	if (series.future.length) seriesOption.push({
 		name: "预测输入",
 		type: "line",
@@ -9291,6 +11798,10 @@ async function renderMainChart(echarts, options) {
 	}, true);
 }
 async function renderHitChart(echarts, options) {
+	if (!options.series.hit.hasData) {
+		disposeChart("aus-forecast-hit-chart");
+		return;
+	}
 	const chart = await initChart("aus-forecast-hit-chart", echarts);
 	if (!chart) return;
 	const { series } = options;
@@ -9417,6 +11928,17 @@ async function renderHitChart(echarts, options) {
 			itemStyle: { color: "#0BA25E" }
 		}] : []]
 	}, true);
+}
+function disposeChart(id) {
+	const chart = instances[id];
+	if (chart) {
+		try {
+			chart.dispose();
+		} catch {}
+		delete instances[id];
+	}
+	const el = getDoc$7().getElementById(id);
+	if (el) el.innerHTML = "";
 }
 async function renderCostChart(echarts, options) {
 	const chart = await initChart("aus-forecast-cost-chart", echarts);
@@ -9909,7 +12431,7 @@ function renderHitControl(fullHist, model, series, globalRate, modelRate) {
 	const doc = getDoc$6();
 	const host = doc.getElementById("aus-forecast-hit-control");
 	if (!host) return;
-	if (selectedForecastKey === "__all__" || !model) {
+	if (selectedForecastKey === "__all__" || !model || !series || !series.hit.hasData) {
 		host.innerHTML = "";
 		return;
 	}
@@ -10018,6 +12540,8 @@ function renderToolbar(fullHist, effective, modelOptions, model, priceContext, s
 		else {
 			parts.push(`样本 ${effective.length} 轮`);
 			if (series) {
+				const estimatedRounds = series.prepared.filter((item) => item.estimated).length;
+				if (estimatedRounds) parts.push(`含估算 ${estimatedRounds} 轮`);
 				parts.push(`当前段 ${series.fit.n} 轮`);
 				if (series.compactionForecast.detected) parts.push(`最近压缩第 ${series.compactionForecast.lastRound} 轮`);
 			}
@@ -10050,16 +12574,14 @@ function renderKpis(series, priceContext, ctxLimit, options, balance) {
 	const ctxSub = ctxCompaction ? `预计第 ${series.compactionForecast.nextRound ?? "—"} 轮 · 本次压缩前 ${series.compactionForecast.period ?? "—"} 轮` : ctxLimit != null ? promptOverLimit ? `当前输入 ${compactTok(series.currentPrompt)} 已超过参考上限 ${compactTok(ctxLimit)} tok` : series.fit.delta <= 0 ? "Δ≈0，上下文不再增长" : `上下文上限 ${compactTok(ctxLimit)} tok` : "上下文上限未知";
 	const remainingValue = remaining == null ? "—" : `${remaining.R} 轮`;
 	const remainingSub = balance == null ? "未设置余额，可在钱包页填写" : !pricingKnown ? "未配置价格，无法估算" : `区间 ${remaining?.low ?? 0} – ${remaining?.high ?? 0} 轮${remaining?.ctxLimited ? " · 受上下文上限限制" : ""}`;
-	host.innerHTML = [
+	const cards = [
 		kpiCard("下一轮输入", `${compactTok(series.next.input)} tok`, `区间 ${compactTok(series.next.inputLow)} – ${compactTok(series.next.inputHigh)}`, "default", "基于当前段增长拟合，95% 预测区间"),
 		kpiCard("下一轮输出", `${compactTok(series.next.output)} tok`, `非截断样本 ${series.output.samples} 条`, "default", "已剔除截断/异常输出样本"),
-		kpiCard("下一轮成本", costValue, costSub, "orange", "按当前计价模型、钱包与下一轮预计时段价格"),
-		kpiCard("命中率", pct(series.hit.rate), hitSourceText(series), series.hit.hasData ? "green" : "orange", "有缓存数据时自动测算；无数据时才使用平均命中率"),
-		kpiCard("每轮增量 Δ", `${compactTok(series.fit.delta)} tok/轮`, `当前段 ${series.fit.n} 轮 · ${series.fit.model === "linear" ? "线性拟合" : "近期均值"}`, "default", "当前压缩后段的平均每轮新增"),
-		kpiCard("余额可撑", remainingValue, remainingSub, remaining != null && remaining.R <= 0 ? "red" : "default", "按预测成本逐轮累加，直到余额不足"),
-		kpiCard("上下文可撑", ctxValue, ctxSub, ctxCompaction ? "green" : "default", "未启用压缩预测时按当前 Δ 线性外推"),
-		kpiCard("未来 N 轮总成本", pricingKnown ? formatCost(futureCost, 4) : "—", pricingKnown ? `未来 ${series.future.length} 轮 · 输入 ${compactTok(futureInput)} tok` : "未配置价格，成本类不可用", "orange", "按当前视界累加预测成本")
-	].join("");
+		kpiCard("下一轮成本", costValue, costSub, "orange", "按当前计价模型、钱包与下一轮预计时段价格")
+	];
+	if (series.hit.hasData) cards.push(kpiCard("命中率", pct(series.hit.rate), hitSourceText(series), "green", "有缓存数据时自动测算"));
+	cards.push(kpiCard("每轮增量 Δ", `${compactTok(series.fit.delta)} tok/轮`, `当前段 ${series.fit.n} 轮 · ${series.fit.model === "linear" ? "线性拟合" : "近期均值"}`, "default", "当前压缩后段的平均每轮新增"), kpiCard("余额可撑", remainingValue, remainingSub, remaining != null && remaining.R <= 0 ? "red" : "default", "按预测成本逐轮累加，直到余额不足"), kpiCard("上下文可撑", ctxValue, ctxSub, ctxCompaction ? "green" : "default", "未启用压缩预测时按当前 Δ 线性外推"), kpiCard("未来 N 轮总成本", pricingKnown ? formatCost(futureCost, 4) : "—", pricingKnown ? `未来 ${series.future.length} 轮 · 输入 ${compactTok(futureInput)} tok` : "未配置价格，成本类不可用", "orange", "按当前视界累加预测成本"));
+	host.innerHTML = cards.join("");
 }
 function renderHealth(history, model) {
 	const host = getDoc$6().getElementById("aus-forecast-health");
@@ -10088,6 +12610,8 @@ function renderHealth(history, model) {
 		"G"
 	];
 	const metrics = result.metrics;
+	const hasCacheSample = history.some((h) => isReliableCacheSample(h));
+	const hasTruncSample = history.some((h) => !isEstimatedEntry(h));
 	host.innerHTML = `
     <div class="aus-forecast-health-grades">
       ${grades.map((grade) => `<span class="aus-forecast-grade${grade === result.grade ? " is-current" : ""}" style="background:${colors[grade]};">${grade}</span>`).join("")}
@@ -10100,8 +12624,8 @@ function renderHealth(history, model) {
       <div><span>增速 Δ</span><b>${compactTok(metrics.delta)} tok/轮</b></div>
       <div><span>输出</span><b>${compactTok(metrics.out)} tok/轮</b></div>
       <div><span>效率</span><b>${pct(metrics.efficiency)}</b></div>
-      <div><span>命中</span><b>${pct(metrics.hitRate)}</b></div>
-      <div><span>截断</span><b>${pct(metrics.truncRate)}</b></div>
+      <div><span>命中</span><b>${hasCacheSample ? pct(metrics.hitRate) : "—"}</b></div>
+      <div><span>截断</span><b>${hasTruncSample ? pct(metrics.truncRate) : "—"}</b></div>
       <div><span>思维链</span><b>${pct(metrics.thinkRatio)}</b></div>
     </div>
     <div class="aus-forecast-health-foot">样本 ${history.length} 轮 · ${esc$3(model || "—")} · ${esc$3(getForecastLabel(lastFullHistory))}</div>
@@ -10334,16 +12858,25 @@ function renderNoticeCards(message) {
 	if (compaction) compaction.innerHTML = "<div class=\"aus-forecast-empty\">需要单个对话的逐轮数据</div>";
 }
 function renderAllNotice() {
+	setHitCardVisible(false);
 	renderNoticeCards("当前选择“全部”历史。逐轮预测、压缩与健康度需要单个对话的时间序列；请从上方对话胶囊选择具体对话。下方模型效率对比仍可查看。");
 	clearCharts("请选择单个对话以查看逐轮预测");
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
 	if (mainSub) mainSub.textContent = "逐轮预测需要指定单个对话";
 }
 function renderNoSeries(message) {
+	setHitCardVisible(false);
 	renderNoticeCards(message);
 	clearCharts(message);
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
 	if (mainSub) mainSub.textContent = message;
+}
+/** 没有真实缓存样本时隐藏「缓存命中率趋势」卡片，并让成本图占满整行 */
+function setHitCardVisible(visible) {
+	const card = getDoc$6().getElementById("aus-forecast-hit-card");
+	if (card) card.style.display = visible ? "" : "none";
+	const grid = card?.parentElement;
+	if (grid) grid.classList.toggle("is-single", !visible);
 }
 function renderMainSub(series, ctxLimit) {
 	const mainSub = getDoc$6().getElementById("aus-forecast-main-sub");
@@ -10413,6 +12946,7 @@ async function renderForecastView() {
 		return;
 	}
 	renderMainSub(series, ctxLimit);
+	setHitCardVisible(series.hit.hasData);
 	renderKpis(series, priceContext, ctxLimit, options, balanceNum());
 	renderHealth(effective, model);
 	renderCompaction(series, options);
@@ -11512,7 +14046,7 @@ function bindWalletView(doc) {
 				wallet.balance.mode = input.checked ? "auto" : "manual";
 			});
 			try {
-				import("./balance-Cwyenq9d.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
+				import("./balance-B4KF8BRM.js").then((n) => n.t).then((mod) => mod.restartBalanceTimer?.());
 			} catch {}
 			renderWalletView();
 		};
@@ -14559,7 +17093,7 @@ function firstCluster(list) {
 	const sorted = list.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
 	let clusterStart = 0;
 	for (let i = 0; i < sorted.length; i += 1) {
-		while (i - clusterStart + 1 > 2 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
+		while (i - clusterStart + 1 > 1 && (Number(sorted[i].at) || 0) - (Number(sorted[clusterStart].at) || 0) > 18e5) clusterStart += 1;
 		if (i - clusterStart + 1 === 2) return { latest: sorted[i] };
 	}
 	return null;
@@ -14765,6 +17299,7 @@ function buildHealthReport(input = {}) {
 	try {
 		const stages = input.stages || listCaptureStages();
 		items = items.concat(scanHistoryHealth(input.history || [], 30, now)).concat(scanCaptureHealth(stages)).concat(scanTapHealth(input.taps || [])).concat(scanConsoleHealth(input.consoleEntries || listConsoleEntries()));
+		items = items.filter((sig) => sig.kind !== "missing-usage" || (Number(sig.at) || 0) >= now - 864e5);
 	} catch {
 		items = [];
 	}
@@ -16800,6 +19335,7 @@ function renderAppView(doc, view) {
 	else if (view === "model-manage") Promise.resolve(renderModelManageView()).catch(() => {});
 	else if (view === "tap") renderTapView();
 	else if (view === "log") renderLogView();
+	else if (view === "annual") renderAnnualReportView();
 	else if (view === "about") Promise.resolve(refreshAnnouncementCard(doc)).catch(() => {});
 }
 function refreshUI() {
@@ -18858,8 +21394,9 @@ function createPanel() {
       <div id="aus-content-body" style="flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative;">
       <div id="aus-main" style="flex:1;min-width:0;overflow:auto;padding:20px;background:var(--ds-panel-bg);">
         <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;">
-          <div data-view="overview">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
+           <div data-view="overview">
+             <div id="aus-annual-banner" style="display:none;"></div>
+             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--aus-block-gap, 12px);">
               <div class="ds-card aus-overview-balance-card" style="position:relative;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div class="ds-card-title">充值余额</div><div id="aus-overview-wallet-btn" class="aus-pill aus-pill-sm"><span style="color:var(--ds-text-2);">余额口径</span><span id="aus-overview-wallet-label" style="font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">全部钱包合计</span>${icon("chevron-down", 14)}</div><div id="aus-overview-wallet-dropdown" style="display:none;position:absolute;top:44px;right:10px;z-index:20;background:var(--ds-card-inner);border:1px solid var(--ds-border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:6px;min-width:190px;max-height:260px;"></div></div><div class="ds-card-val" id="aus-balance">¥0.00<small>CNY</small></div><div id="aus-balance-remaining" style="font-size:var(--aus-fs-sm);color:var(--ds-text-2);margin-top:6px;min-height:16px;"></div><div style="margin-top:8px;display:flex;gap:6px;"><button id="aus-btn-query-balance" class="ds-btn-pill" style="padding:6px 12px;font-size:var(--aus-fs-sm);">查询余额</button><button id="aus-btn-export" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导出记录</button><button id="aus-btn-import" style="padding:6px 10px;border:1px solid var(--ds-border);border-radius:999px;background:var(--ds-card-inner);color:var(--ds-text);font-size:var(--aus-fs-sm);cursor:pointer;">导入记录</button></div></div>
               <div class="ds-card"><div class="ds-card-title">累计消费</div><div class="ds-card-val" id="aus-total-cost">¥0.0000<small>CNY</small></div><div style="font-size:var(--aus-fs-sm);color:var(--ds-text-3);margin-top:2px;" id="aus-total-tokens">0 tokens</div></div>
             </div>
@@ -18910,10 +21447,10 @@ function createPanel() {
            <div data-view="tap" style="display:none;">
              <div id="aus-tap-root"></div>
            </div>
-           <div data-view="log" style="display:none;">
-             <div id="aus-log-body"></div>
-           </div>
-           <div data-view="stats" style="display:none;">
+          <div data-view="log" style="display:none;">
+            <div id="aus-log-body"></div>
+          </div>
+          <div data-view="stats" style="display:none;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--aus-block-gap, 12px);position:relative;flex-wrap:wrap;">
               <div class="aus-stats-filter">
                 <div id="aus-range-btn" class="aus-pill"><span style="color:var(--ds-text-2);">时间维度</span><span id="aus-range-label" style="font-weight:600;color:var(--ds-text);">近 30 天</span>${icon("chevron-down", 14)}</div>
@@ -19143,7 +21680,7 @@ function createPanel() {
                 <div id="aus-forecast-main-chart" class="aus-forecast-chart" style="height:300px;"></div>
               </div>
               <div class="aus-forecast-chart-grid">
-                <div class="ds-card aus-forecast-chart-card">
+                <div id="aus-forecast-hit-card" class="ds-card aus-forecast-chart-card">
                   <div class="aus-forecast-card-title">缓存命中率趋势</div>
                   <div id="aus-forecast-hit-chart" class="aus-forecast-chart" style="height:220px;"></div>
                 </div>
@@ -19286,6 +21823,12 @@ function createPanel() {
           ${t.view === "settings" ? "<span class=\"aus-bottom-badge\" data-update-badge=\"1\" data-on=\"0\" title=\"检测到新版本，去「设置 → 关于」查看\">新版本</span>" : ""}
         </div>`).join("")}
     </div>
+    <!-- 年度报告：面板直属全屏层，不走 #aus-main（避免 container-type 的包含块把 fixed/absolute 层困住） -->
+    <div data-view="annual" class="aus-ar-view" style="display:none;">
+      <div id="aus-annual-root"></div>
+      <!-- 分享卡工作室：与报告同层，跟随年度视图一起显隐 -->
+      <div id="aus-annual-share" class="aus-share-layer" hidden></div>
+    </div>
   `;
 	const sbOverlay = doc.createElement("div");
 	sbOverlay.id = "aus-sidebar-overlay";
@@ -19294,7 +21837,7 @@ function createPanel() {
 	doc.body.appendChild(overlay);
 	doc.body.appendChild(panel);
 	try {
-		import("./update-C5kGZguq.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
+		import("./update-6bdeY3a2.js").then((n) => n.n).then((mod) => mod.syncUpdateIndicators?.());
 	} catch {}
 	try {
 		applyTheme(theme);
@@ -19343,6 +21886,10 @@ function createPanel() {
 		if (target?.closest?.("#aus-settings-chat-manage")) openChatManage("settings");
 		if (target?.closest?.("#aus-settings-model-manage")) openModelManage("settings");
 		if (target?.closest?.("#aus-settings-request-log")) openRequestLog("settings");
+		if (target?.closest?.("#aus-annual-banner")) {
+			resetAnnualReport();
+			switchView("annual");
+		}
 	});
 	initChatManageView({ go: () => switchView(chatManageOrigin) });
 	doc.getElementById("aus-model-manage-btn")?.addEventListener("click", () => openModelManage("stats"));
@@ -19353,6 +21900,7 @@ function createPanel() {
 		go: () => switchView(returnFromChild()),
 		goTap: () => openTap("log")
 	});
+	initAnnualReportView({ go: () => switchView(returnFromChild()) });
 	const applyCollapsed = (v) => {
 		collapsed = v;
 		const sb = doc.getElementById("aus-sidebar");
@@ -19462,7 +22010,7 @@ function createPanel() {
 		initForecastView();
 	} catch {}
 	try {
-		import("./update-C5kGZguq.js").then((n) => n.n).then((m) => {
+		import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => {
 			const branchBtn = doc.getElementById("aus-update-branch-btn");
 			const branchLabel = doc.getElementById("aus-update-branch-label");
 			const branchDrop = doc.getElementById("aus-update-branch-dropdown");
@@ -19501,7 +22049,7 @@ function createPanel() {
 		if (updBtn) updBtn.onclick = () => {
 			updBtn.textContent = "检查中…";
 			updBtn.setAttribute("disabled", "");
-			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
+			import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => m.checkUpdate(true).finally(() => {
 				updBtn.textContent = "检查更新";
 				updBtn.removeAttribute("disabled");
 			}));
@@ -19511,7 +22059,7 @@ function createPanel() {
 			if (runUpdBtn.hasAttribute("disabled")) return;
 			runUpdBtn.textContent = "更新中…";
 			runUpdBtn.setAttribute("disabled", "");
-			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
+			import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => m.updateSelf()).then((res) => {
 				if (res.ok && res.changed) {
 					const bannerEl = doc.getElementById("aus-update-banner");
 					if (bannerEl) {
@@ -19703,7 +22251,7 @@ function resetPanelState() {
 /** 打开面板时试弹未读公告（异步、失败静默；判定见 announcement-dialog.ts） */
 function maybeShowAnnouncements() {
 	try {
-		import("./announcement-dialog-MTYRwjZj.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
+		import("./announcement-dialog-CtyxduFv.js").then((m) => m.maybeShowAnnouncementDialog()).catch(() => {});
 	} catch {}
 }
 function openPanel() {
@@ -19743,10 +22291,10 @@ function openPanel() {
 	} catch {}
 	refreshUI();
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.reconcileOnPanelOpen()).catch(() => {});
 	} catch {}
 	try {
-		import("./update-C5kGZguq.js").then((n) => n.n).then((m) => {
+		import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => {
 			m.syncUpdateIndicators?.();
 			m.maybeAutoCheck();
 		});
@@ -20537,13 +23085,16 @@ function onAppReady() {
 		refreshUI();
 	} catch {}
 	try {
-		import("./interception-cwwVtIkC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+	} catch {}
+	try {
+		import("./tap-backfill-CSWOQ-eZ.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20557,13 +23108,16 @@ function onAppInitialized() {
 		installSlashCommands();
 	} catch {}
 	try {
-		import("./interception-cwwVtIkC.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception()).catch(() => {});
 	} catch {}
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./request-tap-CnZAOjw8.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+		import("./request-tap-CSgHdY4V.js").then((n) => n.t).then((m) => m.installRequestTap()).catch(() => {});
+	} catch {}
+	try {
+		import("./tap-backfill-CSWOQ-eZ.js").then((m) => m.installTapBackfill()).catch(() => {});
 	} catch {}
 	try {
 		installMessageCost();
@@ -20635,10 +23189,10 @@ async function teardownRuntime() {
 		uninstallSlashCommands();
 	} catch {}
 	try {
-		import("./interception-cwwVtIkC.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.uninstallInterception?.());
 	} catch {}
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.uninstallAgentUsage?.()).catch(() => {});
 	} catch {}
 	try {
 		const doc = getDoc();
@@ -20654,13 +23208,13 @@ async function teardownRuntime() {
 		stopPeakDot();
 	} catch {}
 	try {
-		(await import("./balance-Cwyenq9d.js").then((n) => n.t)).stopBalanceTimer?.();
+		(await import("./balance-B4KF8BRM.js").then((n) => n.t)).stopBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).stopRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DNgAPpOy.js").then((n) => n.o)).stopPricingSyncTimer?.();
+		(await import("./pricing-sync-CNwNQZfl.js").then((n) => n.o)).stopPricingSyncTimer?.();
 	} catch {}
 	cleanupRuntimeBindings();
 }
@@ -20713,19 +23267,19 @@ function onEnable() {
 		installMessageCost();
 	} catch {}
 	try {
-		import("./interception-cwwVtIkC.js").then((n) => n.n).then((m) => m.installInterception());
+		import("./interception-CVvGsutw.js").then((n) => n.n).then((m) => m.installInterception());
 	} catch {}
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	try {
-		import("./balance-Cwyenq9d.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
+		import("./balance-B4KF8BRM.js").then((n) => n.t).then((m) => m.restartBalanceTimer?.());
 	} catch {}
 	try {
 		import("./currency-DshRS2Oj.js").then((n) => n.n).then((m) => m.restartRateTimer?.());
 	} catch {}
 	try {
-		import("./pricing-sync-DNgAPpOy.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
+		import("./pricing-sync-CNwNQZfl.js").then((n) => n.o).then((m) => m.restartPricingSyncTimer?.());
 	} catch {}
 }
 async function onDisable() {
@@ -20756,7 +23310,7 @@ async function init() {
 	ensureStyleScope();
 	try {
 		setTimeout(() => {
-			import("./update-C5kGZguq.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
+			import("./update-6bdeY3a2.js").then((n) => n.n).then((m) => m.probeForcedUpdateAtStartup()).catch(() => {});
 		}, 3e3);
 	} catch {}
 	try {
@@ -20771,19 +23325,19 @@ async function init() {
 		initTelemetry();
 	} catch {}
 	try {
-		(await import("./balance-Cwyenq9d.js").then((n) => n.t)).restartBalanceTimer?.();
+		(await import("./balance-B4KF8BRM.js").then((n) => n.t)).restartBalanceTimer?.();
 	} catch {}
 	try {
 		(await import("./currency-DshRS2Oj.js").then((n) => n.n)).restartRateTimer?.();
 	} catch {}
 	try {
-		(await import("./pricing-sync-DNgAPpOy.js").then((n) => n.o)).restartPricingSyncTimer?.();
+		(await import("./pricing-sync-CNwNQZfl.js").then((n) => n.o)).restartPricingSyncTimer?.();
 	} catch {}
 	try {
 		installInterception();
 	} catch {}
 	try {
-		import("./collector-D4HZlibK.js").then((m) => m.initAgentUsage()).catch(() => {});
+		import("./collector-ChTHgpMk.js").then((m) => m.initAgentUsage()).catch(() => {});
 	} catch {}
 	const mount = () => {
 		try {
@@ -20811,7 +23365,7 @@ async function init() {
 			installMessageCost();
 		} catch {}
 		try {
-			import("./pricing-sync-DNgAPpOy.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
+			import("./pricing-sync-CNwNQZfl.js").then((n) => n.o).then((m) => m.markLegacySyncedModels?.()).catch(() => {});
 		} catch {}
 	};
 	if (globalThis.SillyTavern?.getContext) mount();

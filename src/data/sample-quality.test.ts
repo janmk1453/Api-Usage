@@ -37,9 +37,9 @@ describe('统计样本质量', () => {
     expect(isReliableCacheSample({ duration: 0, estimateCacheUnknown: true })).toBe(false);
   });
 
-  it('预测样本只排除中断与估算，不要求耗时', () => {
+  it('预测样本只排除中断，不要求耗时；估算记录保留（缓存命中另由 isReliableCacheSample 把关）', () => {
     expect(isReliableForecastSample({ duration: 0 })).toBe(true);
-    expect(isReliableForecastSample({ usageSource: 'estimated' })).toBe(false);
+    expect(isReliableForecastSample({ usageSource: 'estimated' })).toBe(true);
     expect(isReliableForecastSample({ interrupted: 'upstream' })).toBe(false);
   });
 
