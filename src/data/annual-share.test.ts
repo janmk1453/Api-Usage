@@ -1,14 +1,32 @@
 /** 年度分享卡数据层：候选数据项与配置归一（纯函数） */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildAnnualReport } from './annual-report';
 import type { AnnualTavernData } from './tavern-year';
 import {
   DEFAULT_SHARE_CONFIG,
+  SHARE_BG_IMAGE_MAX_CHARS,
+  SHARE_BG_OPACITY_MAX,
+  SHARE_BG_OPACITY_MIN,
+  SHARE_COPY_LIMIT,
+  SHARE_MAX_CHIPS,
   SHARE_MAX_ITEMS,
+  SHARE_PADDING_DEFAULT,
+  SHARE_PADDING_MAX,
+  SHARE_PADDING_MIN,
+  SHARE_SCALE_MAX,
+  SHARE_SCALE_MIN,
   SHARE_SIGNATURE_MAX,
+  SHARE_STORAGE_KEY,
+  SHARE_WIDTH_DEFAULT,
+  SHARE_WIDTH_MAX,
+  SHARE_WIDTH_MIN,
   buildShareItems,
+  clearShareDraft,
   cleanShareSignature,
   normalizeShareConfig,
+  readShareDraft,
+  shareContextOf,
+  writeShareDraft,
 } from './annual-share';
 
 const ts = (y: number, m: number, d: number, h = 0, mi = 0) => new Date(y, m - 1, d, h, mi, 0).getTime();
@@ -83,21 +101,30 @@ describe('分享卡候选数据项', () => {
 });
 
 describe('分享卡配置归一', () => {
-  const items = buildShareItems(sampleReport(), null);
+  const report = sampleReport();
+  const ctx = shareContextOf(report, null);
 
-  it('空配置回落到默认模板与默认项', () => {
-    const config = normalizeShareConfig(null, items);
+  it('空配置回落到默认模板、默认项与这份报告的默认文案', () => {
+    const config = normalizeShareConfig(null, ctx);
     expect(config.template).toBe(DEFAULT_SHARE_CONFIG.template);
     expect(config.items).toEqual(['requests', 'tokens', 'roles', 'topRole']);
     expect(config.signature).toBe('');
+    expect(config.eyebrow).toBe('API USAGE · 2026');
+    expect(config.title).toBe('2026');
+    expect(config.width).toBe(SHARE_WIDTH_DEFAULT);
+    expect(config.padding).toBe(SHARE_PADDING_DEFAULT);
+    expect(config.scale).toBe(1);
+    expect(config.stars).toBe(true);
+    expect(config.planet).toBe(true);
+    expect(config.watermark).toBe(true);
   });
 
   it('非法模板回默认，只留可用项、去重并封顶', () => {
     const config = normalizeShareConfig({
       template: 'unknown' as any,
-      items: ['requests', 'requests', 'hotword' as any, 'tokens', 'cost', 'days', 'roles', 'topRole' ],
+      items: ['requests', 'requests', 'hotword' as any, 'tokens', 'cost', 'days', 'roles', 'topRole'],
       signature: 'Ada',
-    }, items);
+    }, ctx);
     expect(config.template).toBe('neon');
     expect(config.items).toEqual(['requests', 'tokens', 'cost', 'days', 'roles', 'topRole']);
     expect(config.items.length).toBe(SHARE_MAX_ITEMS);
@@ -105,8 +132,89 @@ describe('分享卡配置归一', () => {
   });
 
   it('可用项为空时 items 也为空，不凭空塞 id', () => {
-    const config = normalizeShareConfig({ items: ['requests'] }, []);
+    const empty = shareContextOf(buildAnnualReport([], 2026), null);
+    expect(normalizeShareConfig({ items: ['requests'] }, empty).items).toEqual([]);
+  });
+
+  it('用户把数据块删光后不会被默认项回填', () => {
+    const config = normalizeShareConfig({ items: [] }, ctx);
     expect(config.items).toEqual([]);
+    const again = normalizeShareConfig(config, ctx);
+    expect(again.items).toEqual([]);
+  });
+
+  it('文案字段可覆盖默认值，并按各自上限截断', () => {
+    const config = normalizeShareConfig({
+      title: '一'.repeat(80),
+      closing: '第一行\n\n\n\n第二行',
+      subtitle: '  我的副标题  ',
+    }, ctx);
+    expect(Array.from(config.title).length).toBe(SHARE_COPY_LIMIT.title);
+    expect(config.closing).toBe('第一行\n\n第二行');
+    expect(config.subtitle).toBe('我的副标题');
+  });
+
+  it('标签去重封顶，缺省时用候选前四个', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ text: '词' + i, count: '×' + (i + 1) }));
+    const config = normalizeShareConfig({ chips: [...many, { text: '词0', count: '×9' }, { text: '   ', count: '' }] }, ctx);
+    expect(config.chips.length).toBe(SHARE_MAX_CHIPS);
+    expect(config.chips.map((c) => c.text)).toEqual(many.slice(0, SHARE_MAX_CHIPS).map((c) => c.text));
+    const fallback = normalizeShareConfig(null, { ...ctx, chips: many });
+    expect(fallback.chips.length).toBe(4);
+  });
+
+  it('数值夹到各自区间，非法值回默认', () => {
+    const high = normalizeShareConfig({ width: 99999, padding: 999, scale: 99, bgImageOpacity: 5 }, ctx);
+    expect(high.width).toBe(SHARE_WIDTH_MAX);
+    expect(high.padding).toBe(SHARE_PADDING_MAX);
+    expect(high.scale).toBe(SHARE_SCALE_MAX);
+    expect(high.bgImageOpacity).toBe(SHARE_BG_OPACITY_MAX);
+    const low = normalizeShareConfig({ width: 10, padding: 1, scale: 0.01, bgImageOpacity: 0 }, ctx);
+    expect(low.width).toBe(SHARE_WIDTH_MIN);
+    expect(low.padding).toBe(SHARE_PADDING_MIN);
+    expect(low.scale).toBe(SHARE_SCALE_MIN);
+    expect(low.bgImageOpacity).toBe(SHARE_BG_OPACITY_MIN);
+    const junk = normalizeShareConfig({ width: 'abc' as any, scale: null as any }, ctx);
+    expect(junk.width).toBe(SHARE_WIDTH_DEFAULT);
+    expect(junk.scale).toBe(1);
+  });
+
+  it('自定义配色必须六色齐全才生效，否则回落模板', () => {
+    const colors = { bg1: '#112233', bg2: '#223344', accent: '#FF6600', ink: '#FFFFFF', muted: '#CCCCCC', closing: '#00FFCC' };
+    const config = normalizeShareConfig({ colors }, ctx);
+    expect(config.colors?.accent).toBe('#ff6600');
+    expect(normalizeShareConfig({ colors: { ...colors, closing: 'red' } }, ctx).colors).toBeNull();
+    expect(normalizeShareConfig({ colors: { ...colors, ink: undefined } as any }, ctx).colors).toBeNull();
+  });
+
+  it('背景图只收 data:image/ 开头且不能太大', () => {
+    const png = 'data:image/png;base64,AAAA';
+    expect(normalizeShareConfig({ bgImage: png }, ctx).bgImage).toBe(png);
+    expect(normalizeShareConfig({ bgImage: 'https://example.com/a.png' }, ctx).bgImage).toBe('');
+    expect(normalizeShareConfig({ bgImage: 'data:image/png;base64,' + 'A'.repeat(SHARE_BG_IMAGE_MAX_CHARS) }, ctx).bgImage).toBe('');
+  });
+
+  it('草稿写读删走同一个存储键，坏数据当没有草稿', () => {
+    const store: Record<string, string> = {};
+    const fake = {
+      getItem: (k: string) => (k in store ? store[k] : null),
+      setItem: (k: string, v: string) => { store[k] = v; },
+      removeItem: (k: string) => { delete store[k]; },
+    };
+    vi.stubGlobal('localStorage', fake);
+    try {
+      expect(readShareDraft()).toBeNull();
+      const config = normalizeShareConfig({ template: 'grid', items: ['tokens'], chips: [{ text: '继续', count: '×30' }], width: 720 }, ctx);
+      expect(writeShareDraft(config)).toBe(true);
+      const back = normalizeShareConfig(readShareDraft(), ctx);
+      expect(back).toEqual(config);
+      store[SHARE_STORAGE_KEY] = '{oops';
+      expect(readShareDraft()).toBeNull();
+      clearShareDraft();
+      expect(readShareDraft()).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('署名压空白、去控制字符并按字符截断', () => {

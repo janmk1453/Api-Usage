@@ -2532,7 +2532,7 @@ function normalizePrefs(value) {
 		shownPickers: normalizeHiddenKeys(raw.shownPickers)
 	};
 }
-function storage$5() {
+function storage$6() {
 	try {
 		const store = globalThis.localStorage;
 		if (!store || typeof store.getItem !== "function" || typeof store.setItem !== "function") return null;
@@ -2546,7 +2546,7 @@ function storage$5() {
 var memoryPrefs$1 = null;
 /** 读取整份偏好（每次返回新对象，调用方可安全修改） */
 function readPrefs() {
-	const store = storage$5();
+	const store = storage$6();
 	if (!store) return normalizePrefs(memoryPrefs$1 ?? {});
 	try {
 		const raw = store.getItem(CHAT_VISIBILITY_KEY);
@@ -2569,7 +2569,7 @@ function readPrefs() {
 function writePrefs(prefs) {
 	const clean = normalizePrefs(prefs);
 	memoryPrefs$1 = clean;
-	const store = storage$5();
+	const store = storage$6();
 	if (!store) return;
 	try {
 		store.setItem(CHAT_VISIBILITY_KEY, JSON.stringify(clean));
@@ -2924,6 +2924,42 @@ var SHARE_TEMPLATE_NAMES = {
 	ticket: "热感小票",
 	grid: "赛博网格"
 };
+var SHARE_FONT_IDS = [
+	"sans",
+	"serif",
+	"kai",
+	"mono"
+];
+var SHARE_FONT_NAMES = {
+	sans: "现代黑体",
+	serif: "宋体书卷",
+	kai: "楷体手写",
+	mono: "等宽终端"
+};
+var SHARE_COLOR_KEYS = [
+	"bg1",
+	"bg2",
+	"accent",
+	"ink",
+	"muted",
+	"closing"
+];
+var SHARE_COPY_LIMIT = {
+	eyebrow: 60,
+	title: 40,
+	subtitle: 120,
+	closing: 360,
+	footer: 60,
+	chipsTitle: 40
+};
+var SHARE_WIDTH_MAX = 2400;
+var SHARE_WIDTH_DEFAULT = 1080;
+var SHARE_SCALE_MIN = .75;
+var SHARE_SCALE_MAX = 1.5;
+var SHARE_BG_OPACITY_MIN = .1;
+var SHARE_BG_OPACITY_DEFAULT = .5;
+var SHARE_STORAGE_KEY = "aus_annual_share_v1";
+/** 不依赖具体报告也能确定的默认值 */
 var DEFAULT_SHARE_CONFIG = {
 	template: "neon",
 	items: [
@@ -2932,7 +2968,24 @@ var DEFAULT_SHARE_CONFIG = {
 		"roles",
 		"topRole"
 	],
-	signature: ""
+	signature: "",
+	eyebrow: "API USAGE · 年度报告",
+	title: "年度报告",
+	subtitle: "",
+	closing: "2027，下一页见。",
+	footer: "Api-Usage · 年度报告",
+	chipsTitle: "年度热词",
+	chips: [],
+	font: "sans",
+	width: SHARE_WIDTH_DEFAULT,
+	padding: 76,
+	scale: 1,
+	colors: null,
+	stars: true,
+	planet: true,
+	watermark: true,
+	bgImage: "",
+	bgImageOpacity: SHARE_BG_OPACITY_DEFAULT
 };
 function intText(n) {
 	const v = Number(n);
@@ -2945,7 +2998,27 @@ function moneyText$1(cny) {
 		return "¥" + (cny || 0).toFixed(2);
 	}
 }
-/** 依据报告与酒馆数据列出可上卡的项；缺数据的项直接不出现 */
+function clampNumber$1(raw, min, max, fallback) {
+	if (raw === null || raw === void 0 || raw === "") return fallback;
+	const n = typeof raw === "number" ? raw : Number(raw);
+	if (!Number.isFinite(n)) return fallback;
+	return Math.min(max, Math.max(min, n));
+}
+/** 单行文案：换行压成空格、连续空白合并、去控制字符，再按字符数截断 */
+function cleanLine(raw, max) {
+	const text = String(raw == null ? "" : raw).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+	return Array.from(text).slice(0, Math.max(0, max)).join("").trim();
+}
+/** 多行文案（结语）：保留换行，压掉行内多余空白与控制字符，再按字符数截断 */
+function cleanMultiline(raw, max) {
+	const text = String(raw == null ? "" : raw).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+/g, " ").split("\n").map((line) => line.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+	return Array.from(text).slice(0, Math.max(0, max)).join("").trim();
+}
+/** 署名：单行、最多 SHARE_SIGNATURE_MAX 字 */
+function cleanShareSignature(raw) {
+	return cleanLine(raw, 16);
+}
+/** 依据报告与酒馆数据列出可上卡的数据项；缺数据的项直接不出现 */
 function buildShareItems(report, tavern) {
 	if (!report || !report.hasData) return [];
 	const items = [];
@@ -3029,146 +3102,335 @@ function buildShareItems(report, tavern) {
 	});
 	return items;
 }
-/** 只留两个及以上字符、去掉控制字符并压空白：给署名一个干净的字符串 */
-function cleanShareSignature(raw) {
-	const text = String(raw == null ? "" : raw).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-	return Array.from(text).slice(0, 16).join("").trim();
+/** 可以印到卡片上的标签候选：年度热词（带次数）在前，其次是人格标签（无次数） */
+function buildShareChips(report, tavern) {
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	const push = (text, count) => {
+		const clean = cleanLine(text, 20);
+		if (!clean || seen.has(clean) || out.length >= 16) return;
+		seen.add(clean);
+		out.push({
+			text: clean,
+			count: cleanLine(count, 12)
+		});
+	};
+	const words = Array.isArray(tavern?.words) ? tavern.words : [];
+	for (const w of words.slice(0, 8)) push(w?.word, w?.count ? "×" + intText(w.count) : "");
+	const tags = Array.isArray(report?.persona?.tags) ? report.persona.tags : [];
+	for (const tag of tags) push(tag, "");
+	return out;
+}
+/** 默认文案：年份 + 年度关键词 + 结语祝福，都可以在工作室里改掉 */
+function shareCopyDefaults(report) {
+	const year = Number(report?.year) || 0;
+	const keyword = cleanLine(report?.persona?.keyword, SHARE_COPY_LIMIT.subtitle);
+	return {
+		eyebrow: cleanLine(year ? "API USAGE · " + year : "API USAGE · 年度报告", SHARE_COPY_LIMIT.eyebrow),
+		title: cleanLine(year ? String(year) : "年度报告", SHARE_COPY_LIMIT.title),
+		subtitle: cleanLine(keyword ? "年度关键词 · " + keyword : "", SHARE_COPY_LIMIT.subtitle),
+		closing: cleanMultiline(report?.closing?.blessing || DEFAULT_SHARE_CONFIG.closing, SHARE_COPY_LIMIT.closing),
+		footer: DEFAULT_SHARE_CONFIG.footer,
+		chipsTitle: DEFAULT_SHARE_CONFIG.chipsTitle
+	};
+}
+/** 把报告 / 酒馆数据整理成工作室与画布需要的一份上下文 */
+function shareContextOf(report, tavern) {
+	const safeReport = report || {};
+	return {
+		items: buildShareItems(safeReport, tavern),
+		chips: buildShareChips(safeReport, tavern),
+		copy: shareCopyDefaults(safeReport)
+	};
+}
+/** 只接受 #rrggbb；缺一项或格式不对就整体回落模板配色 */
+function cleanShareColors(raw) {
+	if (!raw || typeof raw !== "object") return null;
+	const out = {};
+	for (const key of SHARE_COLOR_KEYS) {
+		const value = raw[key];
+		if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) return null;
+		out[key] = value.toLowerCase();
+	}
+	return out;
+}
+function cleanBgImage(raw) {
+	const text = typeof raw === "string" ? raw : "";
+	if (text.indexOf("data:image/") !== 0) return "";
+	if (text.length > 24e5) return "";
+	return text;
+}
+function cleanChips(raw) {
+	if (!Array.isArray(raw)) return [];
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (const item of raw) {
+		if (!item || typeof item !== "object") continue;
+		const text = cleanLine(item.text, 20);
+		if (!text || seen.has(text)) continue;
+		seen.add(text);
+		out.push({
+			text,
+			count: cleanLine(item.count, 12)
+		});
+		if (out.length >= 8) break;
+	}
+	return out;
 }
 /**
-* 把任意来源（可能是上次的选择 / 外部传入）归一成当前可用的合法配置：
-* 模板非法回默认、只保留仍可用的项并去重、最多 SHARE_MAX_ITEMS 项、空则补默认（取可用项前几个）。
+* 把任意来源（上次的草稿 / 导入的模板 / 外部传入）归一成当前可用的合法配置：
+* 模板与字体非法回默认、数据项只留可用并去重封顶、标签同样去重封顶、
+* 文案按字段长度截断（缺字段用这份报告的默认文案补齐）、数值夹到各自区间、
+* 自定义配色必须六色齐全才生效、背景图只收 data:image/ 且不能太大。
 */
-function normalizeShareConfig(raw, available) {
-	const ids = available.map((i) => i.id);
-	const rawTemplate = raw && typeof raw.template === "string" ? raw.template : "";
+function normalizeShareConfig(raw, ctx) {
+	const source = raw && typeof raw === "object" ? raw : {};
+	const context = ctx || {
+		items: [],
+		chips: [],
+		copy: shareCopyDefaults(null)
+	};
+	const ids = (context.items || []).map((i) => i.id);
+	const rawTemplate = typeof source.template === "string" ? source.template : "";
 	const template = SHARE_TEMPLATE_IDS.indexOf(rawTemplate) >= 0 ? rawTemplate : DEFAULT_SHARE_CONFIG.template;
+	const rawFont = typeof source.font === "string" ? source.font : "";
+	const font = SHARE_FONT_IDS.indexOf(rawFont) >= 0 ? rawFont : DEFAULT_SHARE_CONFIG.font;
 	const picked = [];
 	const seen = /* @__PURE__ */ new Set();
-	const rawItems = Array.isArray(raw?.items) ? raw.items : [];
+	const gaveItems = Array.isArray(source.items);
+	const rawItems = gaveItems ? source.items : DEFAULT_SHARE_CONFIG.items;
+	const itemCap = gaveItems ? 6 : Math.min(6, 4);
 	for (const id of rawItems) {
+		if (typeof id !== "string") continue;
 		if (seen.has(id) || ids.indexOf(id) < 0) continue;
 		seen.add(id);
 		picked.push(id);
-		if (picked.length >= 6) break;
+		if (picked.length >= itemCap) break;
 	}
-	if (!picked.length) {
-		for (const def of DEFAULT_SHARE_CONFIG.items) {
-			if (ids.indexOf(def) < 0 || seen.has(def)) continue;
-			seen.add(def);
-			picked.push(def);
-			if (picked.length >= Math.min(6, 4)) break;
-		}
-		if (!picked.length && ids.length) picked.push(ids[0]);
-	}
+	const copy = context.copy || shareCopyDefaults(null);
+	const textOf = (key, multiline) => {
+		const value = source[key];
+		const limit = SHARE_COPY_LIMIT[key];
+		if (typeof value === "string") return multiline ? cleanMultiline(value, limit) : cleanLine(value, limit);
+		const fallback = copy[key];
+		return multiline ? cleanMultiline(fallback, limit) : cleanLine(fallback, limit);
+	};
+	const chips = Array.isArray(source.chips) ? cleanChips(source.chips) : cleanChips((context.chips || []).slice(0, 4));
+	const flag = (key) => {
+		const value = source[key];
+		return typeof value === "boolean" ? value : DEFAULT_SHARE_CONFIG[key];
+	};
 	return {
 		template,
 		items: picked,
-		signature: cleanShareSignature(raw?.signature)
+		signature: cleanShareSignature(source.signature),
+		eyebrow: textOf("eyebrow", false),
+		title: textOf("title", false),
+		subtitle: textOf("subtitle", false),
+		closing: textOf("closing", true),
+		footer: textOf("footer", false),
+		chipsTitle: textOf("chipsTitle", false),
+		chips,
+		font,
+		width: Math.round(clampNumber$1(source.width, 640, SHARE_WIDTH_MAX, SHARE_WIDTH_DEFAULT)),
+		padding: Math.round(clampNumber$1(source.padding, 24, 220, 76)),
+		scale: Math.round(clampNumber$1(source.scale, SHARE_SCALE_MIN, SHARE_SCALE_MAX, 1) * 100) / 100,
+		colors: cleanShareColors(source.colors),
+		stars: flag("stars"),
+		planet: flag("planet"),
+		watermark: flag("watermark"),
+		bgImage: cleanBgImage(source.bgImage),
+		bgImageOpacity: Math.round(clampNumber$1(source.bgImageOpacity, SHARE_BG_OPACITY_MIN, 1, SHARE_BG_OPACITY_DEFAULT) * 100) / 100
 	};
+}
+/** 没有草稿时也能拿到一份针对这份报告的默认配置 */
+function defaultShareConfig(ctx) {
+	return normalizeShareConfig(null, ctx);
+}
+function storage$5() {
+	try {
+		const store = globalThis?.localStorage;
+		return store && typeof store.getItem === "function" ? store : null;
+	} catch {
+		return null;
+	}
+}
+/** 读本机分享卡草稿（只做 JSON 解析，合法性交给 normalizeShareConfig 判断） */
+function readShareDraft() {
+	try {
+		const store = storage$5();
+		if (!store) return null;
+		const raw = store.getItem(SHARE_STORAGE_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw);
+		return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+/** 写本机分享卡草稿；配额不够（比如背景图太大）时返回 false，调用方提示导出模板备份 */
+function writeShareDraft(config) {
+	try {
+		const store = storage$5();
+		if (!store) return false;
+		store.setItem(SHARE_STORAGE_KEY, JSON.stringify(config));
+		return true;
+	} catch {
+		return false;
+	}
+}
+/** 清掉本机分享卡草稿（恢复默认时用） */
+function clearShareDraft() {
+	try {
+		storage$5()?.removeItem(SHARE_STORAGE_KEY);
+	} catch {}
 }
 //#endregion
 //#region src/ui/annual-share.ts
 /**
-* 年度报告分享卡工作室：4 套自绘样式（canvas 1080×1440 PNG）+ 可选数据项 + 署名。
+* 年度报告分享卡工作室：canvas 自绘长图（宽度可调、高度随内容增长）+ 可自定义的编辑面板。
 *
-* - 只读年度报告与酒馆年度数据，不新增采集、不落盘（选择只留在本次会话内存里）；
-* - 画布是独立视觉系统，色板写在 TEMPLATES 里（canvas 无法使用 CSS 变量）；
+* - 参考本地「分享卡自由工坊」：文案、数据块、标签块、外观与画布分区编辑，改动立刻重画预览；
+* - 只读年度报告与酒馆年度数据，不新增采集；草稿只存本机（读写走 data/annual-share 的草稿函数）；
+* - 画布是独立视觉系统，色板写在 TEMPLATES 里（canvas 用不了 CSS 变量）；
 * - 预览用 data URL 方便手机长按保存；保存走 <a download>，复制走 Clipboard API，失败给提示。
 */
-var SANS = "'PingFang SC','Microsoft YaHei','Noto Sans SC','Hiragino Sans GB',system-ui,-apple-system,sans-serif";
+var FONT_STACKS = {
+	sans: "'PingFang SC','Microsoft YaHei','Noto Sans SC','Hiragino Sans GB',system-ui,-apple-system,sans-serif",
+	serif: "'Songti SC','Noto Serif SC',SimSun,serif",
+	kai: "KaiTi,STKaiti,'Kaiti SC',serif",
+	mono: "'SFMono-Regular',Menlo,Consolas,'Courier New',monospace"
+};
+var COLOR_LABELS = {
+	bg1: "背景起始",
+	bg2: "背景结束",
+	accent: "强调色",
+	ink: "主文字",
+	muted: "次要文字",
+	closing: "结语颜色"
+};
 var TEMPLATES = {
 	neon: {
-		glyph: "🌌",
-		font: SANS,
 		bg: [
 			"#0b0818",
 			"#241242",
 			"#3a1250"
 		],
-		ink: "#f8f4ff",
-		muted: "rgba(248,244,255,0.60)",
-		surface: "rgba(255,255,255,0.07)",
+		ink: "#f7f3ff",
+		muted: "#b6abd9",
 		accent: [
 			"#ff9a66",
 			"#ff4f9a",
 			"#a78bfa"
 		],
-		line: "rgba(255,255,255,0.12)",
+		closing: "#8be9fd",
+		glyph: "🌌",
 		decoration: "halo",
+		font: "sans",
 		swatch: "linear-gradient(135deg,#0b0818,#2d1552 55%,#6a1e6f)"
 	},
 	paper: {
-		glyph: "🌾",
-		font: "'Songti SC','Noto Serif SC','SimSun',serif",
-		bg: ["#fffdf8", "#f6ecdd"],
+		bg: [
+			"#fffdf8",
+			"#f6ecdd",
+			"#efd9bd"
+		],
 		ink: "#201b15",
-		muted: "rgba(32,27,21,0.55)",
-		surface: "rgba(32,27,21,0.05)",
+		muted: "#7b6a55",
 		accent: [
 			"#f26b3a",
 			"#ef4f8b",
 			"#7b5cff"
 		],
-		line: "rgba(32,27,21,0.12)",
+		closing: "#2f6f4f",
+		glyph: "🌾",
 		decoration: "paper",
+		font: "serif",
 		swatch: "linear-gradient(135deg,#fffdf8,#f3e4cf 60%,#efd7bd)"
 	},
 	ticket: {
-		glyph: "🎫",
-		font: "'SFMono-Regular',Menlo,Consolas,'Courier New',monospace",
-		bg: ["#f5efe4", "#e6ddcc"],
+		bg: [
+			"#f5efe4",
+			"#e9dfcd",
+			"#e1d5be"
+		],
 		ink: "#2b241b",
-		muted: "rgba(43,36,27,0.58)",
-		surface: "rgba(43,36,27,0.06)",
+		muted: "#7a6a55",
 		accent: [
 			"#c2410c",
 			"#b45309",
 			"#8a5a2b"
 		],
-		line: "rgba(43,36,27,0.3)",
+		closing: "#8a2c0a",
+		glyph: "🎫",
 		decoration: "ticket",
+		font: "mono",
 		swatch: "repeating-linear-gradient(135deg,#f5efe4 0 10px,#e6ddcc 10px 20px)"
 	},
 	grid: {
-		glyph: "🛸",
-		font: SANS,
 		bg: [
 			"#03141c",
 			"#05212a",
 			"#03202a"
 		],
 		ink: "#e9fbff",
-		muted: "rgba(233,251,255,0.56)",
-		surface: "rgba(160,240,255,0.07)",
+		muted: "#8fb6c4",
 		accent: [
 			"#3de0c1",
 			"#3aa0ff",
 			"#a78bfa"
 		],
-		line: "rgba(120,220,255,0.16)",
+		closing: "#7ef9d8",
+		glyph: "🛸",
 		decoration: "grid",
+		font: "sans",
 		swatch: "linear-gradient(135deg,#03141c,#0a3340 50%,#0f3f52)"
 	}
 };
-var CARD_W = 1080;
-var CARD_H = 1440;
-var PAD = 76;
-var GAP = 36;
-var CELL_H = 176;
-var host = null;
-var docRef = null;
-var source = null;
-var config = normalizeShareConfig(null, []);
-var liveCanvas = null;
-var open = false;
-var escDoc = null;
-var ESC_HANDLER = (event) => {
-	if (!open) return;
-	if (event.key === "Escape") {
-		if (event.cancelable) event.preventDefault();
-		closeAnnualShare();
-	}
-};
+function hexToRgba(hex, alpha) {
+	let h = String(hex || "").replace("#", "").trim();
+	if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+	if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+	const n = parseInt(h, 16);
+	return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + alpha + ")";
+}
+function resolveTheme(cfg) {
+	const tpl = TEMPLATES[cfg.template] || TEMPLATES.neon;
+	const custom = cfg.colors;
+	const ink = custom ? custom.ink : tpl.ink;
+	return {
+		bg: custom ? [
+			custom.bg1,
+			custom.bg2,
+			custom.bg2
+		] : tpl.bg,
+		ink,
+		muted: custom ? custom.muted : tpl.muted,
+		accent: custom ? [
+			custom.accent,
+			custom.accent,
+			custom.accent
+		] : tpl.accent,
+		closing: custom ? custom.closing : tpl.closing,
+		surface: hexToRgba(ink, .07),
+		line: hexToRgba(ink, .16),
+		glyph: tpl.glyph,
+		decoration: tpl.decoration,
+		font: FONT_STACKS[cfg.font] || FONT_STACKS.sans
+	};
+}
+/** 六色调色盘当前值：自定义配色优先，否则取所选样式的色板 */
+function themeColorsOf(cfg) {
+	const theme = resolveTheme(cfg);
+	return {
+		bg1: theme.bg[0],
+		bg2: theme.bg[1],
+		accent: theme.accent[0],
+		ink: theme.ink,
+		muted: theme.muted,
+		closing: theme.closing
+	};
+}
 function roundRectPath(ctx, x, y, w, h, r) {
 	const rr = Math.min(r, w / 2, h / 2);
 	ctx.beginPath();
@@ -3183,267 +3445,1031 @@ function roundRectPath(ctx, x, y, w, h, r) {
 	ctx.quadraticCurveTo(x, y, x + rr, y);
 	ctx.closePath();
 }
-/** 按最大宽度自动缩字号，仍放不下就截断加省略号；返回实际绘制宽度 */
-function drawFit(ctx, text, x, y, maxW, weight, size, minSize, family) {
+function setFont(ctx, weight, size, family) {
+	ctx.font = weight + " " + size + "px " + family;
+}
+/** 按最大宽度逐字换行（中英文都能断），返回每行文本 */
+function wrapText(ctx, text, weight, size, family, maxW) {
+	const out = [];
+	const limit = Math.max(24, maxW);
+	setFont(ctx, weight, size, family);
+	for (const paragraph of String(text == null ? "" : text).split(/\n/)) {
+		if (!paragraph) {
+			out.push("");
+			continue;
+		}
+		let line = "";
+		for (const ch of Array.from(paragraph)) {
+			const next = line + ch;
+			if (line && ctx.measureText(next).width > limit) {
+				out.push(line);
+				line = ch;
+			} else line = next;
+		}
+		if (line) out.push(line);
+	}
+	return out;
+}
+/** 把一行文字缩到放得下：先缩字号，缩到下限还放不下再截断加省略号 */
+function fitText(ctx, text, weight, size, family, maxW, minSize) {
+	const limit = Math.max(24, maxW);
 	let s = size;
 	let t = String(text == null ? "" : text);
-	ctx.font = weight + " " + s + "px " + family;
-	while (s > minSize && ctx.measureText(t).width > maxW) {
-		s -= 4;
-		ctx.font = weight + " " + s + "px " + family;
+	setFont(ctx, weight, s, family);
+	while (s > minSize && ctx.measureText(t).width > limit) {
+		s = Math.max(minSize, s - Math.max(2, s * .08));
+		setFont(ctx, weight, s, family);
 	}
-	if (ctx.measureText(t).width > maxW) {
-		while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
-		t = t.replace(/\s+$/, "") + "…";
-		ctx.font = weight + " " + s + "px " + family;
+	if (ctx.measureText(t).width > limit) {
+		const chars = Array.from(t);
+		let cut = chars.length;
+		let done = false;
+		while (cut > 1) {
+			const next = chars.slice(0, cut - 1).join("") + "…";
+			if (ctx.measureText(next).width <= limit) {
+				t = next;
+				done = true;
+				break;
+			}
+			cut -= 1;
+		}
+		if (!done) t = chars.slice(0, 1).join("") + "…";
 	}
-	ctx.fillText(t, x, y);
-	return ctx.measureText(t).width;
+	return {
+		size: s,
+		text: t
+	};
 }
-/** 把一张分享卡画进给定 canvas（1080×1440，纯绘制，不读写任何状态） */
-function paintShareCard(canvas, src, cfg) {
-	const tpl = TEMPLATES[cfg.template] || TEMPLATES.neon;
-	const report = src.report;
-	canvas.width = CARD_W;
-	canvas.height = CARD_H;
-	const ctx = canvas.getContext("2d");
-	if (!ctx) return;
-	ctx.save();
-	ctx.textBaseline = "alphabetic";
-	ctx.textAlign = "left";
-	const bg = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
-	bg.addColorStop(0, tpl.bg[0]);
-	bg.addColorStop(.55, tpl.bg[1]);
-	bg.addColorStop(1, tpl.bg[2]);
-	ctx.fillStyle = bg;
-	ctx.fillRect(0, 0, CARD_W, CARD_H);
-	if (tpl.decoration === "halo") {
+var LAYOUT_MIN_HEIGHT = 1200;
+function layoutCard(ctx, W, cfg, theme, items) {
+	const U = W / SHARE_WIDTH_DEFAULT * cfg.scale;
+	const M = Math.min(Math.max(cfg.padding, 16), Math.max(16, Math.min(240, (W - 160) / 2)));
+	const CW = Math.max(40, W - M * 2);
+	const family = theme.font;
+	const ops = [];
+	const text = (t, x, y, weight, size, color, extra) => {
+		ops.push({
+			type: "text",
+			text: t,
+			x,
+			y,
+			weight,
+			size,
+			color,
+			...extra || {}
+		});
+	};
+	const headMax = CW - (cfg.planet ? Math.min(CW * .34, 230 * U) : 0);
+	let y = M;
+	if (cfg.eyebrow.trim()) {
+		const fitted = fitText(ctx, cfg.eyebrow.trim(), "700", 34 * U, family, CW, 18 * U);
+		text(fitted.text, M, y, "700", fitted.size, theme.accent[0]);
+		y += fitted.size * 1.35 + 18 * U;
+	}
+	if (cfg.title.trim()) {
+		const titleSize = 132 * U;
+		for (const line of wrapText(ctx, cfg.title.trim(), "900", titleSize, family, headMax)) {
+			if (!line) continue;
+			text(line, M, y, "900", titleSize, theme.ink, { grad: theme.accent });
+			y += titleSize * 1.08;
+		}
+		y += 14 * U;
+	}
+	if (cfg.subtitle.trim()) {
+		const subSize = 40 * U;
+		for (const line of wrapText(ctx, cfg.subtitle.trim(), "500", subSize, family, CW)) {
+			if (!line) {
+				y += subSize * .6;
+				continue;
+			}
+			text(line, M, y, "500", subSize, theme.muted);
+			y += subSize * 1.45;
+		}
+		y += 10 * U;
+	}
+	if (cfg.signature.trim()) {
+		const sigSize = 32 * U;
+		for (const line of wrapText(ctx, "—— " + cfg.signature.trim(), "600", sigSize, family, CW)) {
+			if (!line) continue;
+			text(line, M, y, "600", sigSize, theme.muted);
+			y += sigSize * 1.45;
+		}
+	}
+	y += 34 * U;
+	if (items.length) {
+		const cols = items.length > 1 ? 2 : 1;
+		const gapX = 40 * U;
+		const gapY = 44 * U;
+		const cellW = cols === 2 ? (CW - gapX) / 2 : CW;
+		for (let i = 0; i < items.length; i += cols) {
+			let rowH = 0;
+			for (let c = 0; c < cols; c++) {
+				const item = items[i + c];
+				if (!item) continue;
+				const x = M + c * (cellW + gapX);
+				const fitted = fitText(ctx, item.unit ? item.value + " " + item.unit : item.value, "900", 84 * U, family, cellW, 32 * U);
+				const labelLines = item.label.trim() ? wrapText(ctx, item.label.trim(), "600", 28 * U, family, cellW) : [];
+				const cellH = fitted.size * 1.12 + 8 * U + labelLines.length * 28 * U * 1.35;
+				rowH = Math.max(rowH, cellH);
+				text(fitted.text, x, y, "900", fitted.size, theme.ink);
+				let ly = y + fitted.size * 1.12 + 8 * U;
+				for (const line of labelLines) {
+					if (line) text(line, x, ly, "600", 28 * U, theme.accent[1] || theme.accent[0]);
+					ly += 28 * U * 1.35;
+				}
+			}
+			y += rowH + gapY;
+		}
+		y += 8 * U;
+	}
+	const chips = cfg.chips.filter((c) => c.text.trim());
+	if (chips.length) {
+		if (cfg.chipsTitle.trim()) {
+			text(cfg.chipsTitle.trim(), M, y, "600", 30 * U, theme.accent[0]);
+			y += 30 * U * 1.4 + 12 * U;
+		}
+		const fs = 34 * U;
+		const cs = 26 * U;
+		const padX = 22 * U;
+		const innerGap = 10 * U;
+		const gap = 14 * U;
+		const chipH = 62 * U;
+		let cx = M;
+		for (const chip of chips) {
+			setFont(ctx, "700", fs, family);
+			const tw = ctx.measureText(chip.text).width;
+			setFont(ctx, "500", cs, family);
+			const cw = chip.count.trim() ? ctx.measureText(chip.count).width : 0;
+			const w = Math.min(CW, padX * 2 + tw + (cw ? innerGap + cw : 0));
+			if (cx > M && cx + w > M + CW) {
+				cx = M;
+				y += chipH + gap;
+			}
+			ops.push({
+				type: "chip",
+				x: cx,
+				y,
+				w,
+				h: chipH,
+				text: chip.text,
+				count: chip.count.trim(),
+				fs,
+				cs,
+				padX,
+				innerGap,
+				tw
+			});
+			cx += w + gap;
+		}
+		y += chipH + 40 * U;
+	}
+	if (cfg.closing.trim()) {
+		const fs = 38 * U;
+		for (const paragraph of cfg.closing.split("\n")) {
+			if (!paragraph.trim()) {
+				y += fs * .7;
+				continue;
+			}
+			for (const line of wrapText(ctx, paragraph.trim(), "500", fs, family, CW)) {
+				if (!line) continue;
+				text(line, M, y, "500", fs, theme.closing);
+				y += fs * 1.5;
+			}
+		}
+		y += 18 * U;
+	}
+	if (cfg.footer.trim()) {
+		y += 22 * U;
+		const fs = 24 * U;
+		text(cfg.footer.trim(), W - M, y, "400", fs, hexToRgba(theme.muted, .78), { align: "right" });
+		y += fs * 1.4;
+	}
+	y += M;
+	return {
+		W,
+		H: Math.max(Math.round(y), Math.round(LAYOUT_MIN_HEIGHT * U)),
+		M,
+		U,
+		ops
+	};
+}
+function paintBackground(ctx, cfg, theme, L, bgImage) {
+	const W = L.W;
+	const H = L.H;
+	const M = L.M;
+	const U = L.U;
+	const g = ctx.createLinearGradient(0, 0, W, H);
+	g.addColorStop(0, theme.bg[0]);
+	g.addColorStop(.55, theme.bg[1]);
+	g.addColorStop(1, theme.bg[2]);
+	ctx.fillStyle = g;
+	ctx.fillRect(0, 0, W, H);
+	if (cfg.bgImage && bgImage) {
+		const iw = bgImage.naturalWidth || bgImage.width || 1;
+		const ih = bgImage.naturalHeight || bgImage.height || 1;
+		const sc = Math.max(W / iw, H / ih);
+		ctx.save();
+		ctx.globalAlpha = cfg.bgImageOpacity;
+		try {
+			ctx.drawImage(bgImage, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
+		} catch {}
+		ctx.restore();
+	}
+	if (theme.decoration === "halo") {
+		ctx.save();
 		ctx.globalAlpha = .3;
-		const h1 = ctx.createRadialGradient(CARD_W * .88, 140, 0, CARD_W * .88, 140, 640);
-		h1.addColorStop(0, tpl.accent[1]);
+		const h1 = ctx.createRadialGradient(W * .88, 140 * U, 0, W * .88, 140 * U, 620 * U);
+		h1.addColorStop(0, theme.accent[1]);
 		h1.addColorStop(1, "rgba(0,0,0,0)");
 		ctx.fillStyle = h1;
 		ctx.beginPath();
-		ctx.arc(CARD_W * .88, 140, 640, 0, Math.PI * 2);
+		ctx.arc(W * .88, 140 * U, 620 * U, 0, Math.PI * 2);
 		ctx.fill();
-		const h2 = ctx.createRadialGradient(110, 1320, 0, 110, 1320, 560);
-		h2.addColorStop(0, tpl.accent[2]);
+		const h2 = ctx.createRadialGradient(90 * U, H - 130 * U, 0, 90 * U, H - 130 * U, 540 * U);
+		h2.addColorStop(0, theme.accent[2]);
 		h2.addColorStop(1, "rgba(0,0,0,0)");
 		ctx.fillStyle = h2;
 		ctx.beginPath();
-		ctx.arc(110, 1320, 560, 0, Math.PI * 2);
+		ctx.arc(90 * U, H - 130 * U, 540 * U, 0, Math.PI * 2);
 		ctx.fill();
-		ctx.globalAlpha = 1;
-	} else if (tpl.decoration === "paper") {
-		ctx.strokeStyle = tpl.line;
-		ctx.lineWidth = 2;
+		ctx.restore();
+	} else if (theme.decoration === "paper") {
+		ctx.strokeStyle = theme.line;
+		ctx.lineWidth = Math.max(1, 2 * U);
 		ctx.beginPath();
-		ctx.moveTo(PAD, 190);
-		ctx.lineTo(1004, 190);
+		ctx.moveTo(M, 172 * U);
+		ctx.lineTo(W - M, 172 * U);
 		ctx.stroke();
 		ctx.beginPath();
-		ctx.moveTo(PAD, 1284);
-		ctx.lineTo(1004, 1284);
+		ctx.moveTo(M, H - 140 * U);
+		ctx.lineTo(W - M, H - 140 * U);
 		ctx.stroke();
-		ctx.fillStyle = tpl.accent[0];
+		ctx.fillStyle = theme.accent[0];
 		ctx.beginPath();
-		ctx.arc(992, 116, 9, 0, Math.PI * 2);
+		ctx.arc(W - M - 12 * U, 106 * U, 9 * U, 0, Math.PI * 2);
 		ctx.fill();
-		ctx.fillStyle = tpl.accent[1];
+		ctx.fillStyle = theme.accent[1];
 		ctx.beginPath();
-		ctx.arc(964, 116, 5, 0, Math.PI * 2);
+		ctx.arc(W - M - 40 * U, 106 * U, 5 * U, 0, Math.PI * 2);
 		ctx.fill();
-	} else if (tpl.decoration === "grid") {
-		ctx.strokeStyle = tpl.line;
-		ctx.lineWidth = 1;
-		for (let gx = 0; gx <= CARD_W; gx += 72) {
+	} else if (theme.decoration === "grid") {
+		ctx.strokeStyle = theme.line;
+		ctx.lineWidth = Math.max(1, 1.2 * U);
+		const step = Math.max(48, 72 * U);
+		for (let gx = 0; gx <= W; gx += step) {
 			ctx.beginPath();
 			ctx.moveTo(gx, 0);
-			ctx.lineTo(gx, CARD_H);
+			ctx.lineTo(gx, H);
 			ctx.stroke();
 		}
-		for (let gy = 0; gy <= CARD_H; gy += 72) {
+		for (let gy = 0; gy <= H; gy += step) {
 			ctx.beginPath();
 			ctx.moveTo(0, gy);
-			ctx.lineTo(CARD_W, gy);
+			ctx.lineTo(W, gy);
 			ctx.stroke();
 		}
-		ctx.strokeStyle = tpl.accent[0];
-		ctx.lineWidth = 5;
+		ctx.strokeStyle = theme.accent[0];
+		ctx.lineWidth = Math.max(2, 5 * U);
+		const c = 62 * U;
 		ctx.beginPath();
-		ctx.moveTo(102, 36);
-		ctx.lineTo(36, 36);
-		ctx.lineTo(36, 102);
+		ctx.moveTo(34 * U + c, 34 * U);
+		ctx.lineTo(34 * U, 34 * U);
+		ctx.lineTo(34 * U, 34 * U + c);
 		ctx.stroke();
 		ctx.beginPath();
-		ctx.moveTo(978, 1404);
-		ctx.lineTo(1044, 1404);
-		ctx.lineTo(1044, 1338);
+		ctx.moveTo(W - 34 * U - c, H - 34 * U);
+		ctx.lineTo(W - 34 * U, H - 34 * U);
+		ctx.lineTo(W - 34 * U, H - 34 * U - c);
 		ctx.stroke();
-	} else if (tpl.decoration === "ticket") {
-		ctx.strokeStyle = tpl.line;
-		ctx.lineWidth = 3;
-		ctx.setLineDash([12, 14]);
+	} else if (theme.decoration === "ticket") {
+		ctx.strokeStyle = theme.line;
+		ctx.lineWidth = Math.max(1, 3 * U);
+		ctx.setLineDash([12 * U, 14 * U]);
 		ctx.beginPath();
-		ctx.moveTo(PAD, 190);
-		ctx.lineTo(1004, 190);
+		ctx.moveTo(M, 172 * U);
+		ctx.lineTo(W - M, 172 * U);
 		ctx.stroke();
 		ctx.beginPath();
-		ctx.moveTo(PAD, 1284);
-		ctx.lineTo(1004, 1284);
+		ctx.moveTo(M, H - 140 * U);
+		ctx.lineTo(W - M, H - 140 * U);
 		ctx.stroke();
 		ctx.setLineDash([]);
-		ctx.fillStyle = tpl.bg[0];
+		ctx.fillStyle = theme.bg[0];
+		const r = 30 * U;
 		ctx.beginPath();
-		ctx.arc(0, 1284, 30, 0, Math.PI * 2);
+		ctx.arc(0, H - 140 * U, r, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.beginPath();
-		ctx.arc(CARD_W, 1284, 30, 0, Math.PI * 2);
+		ctx.arc(W, H - 140 * U, r, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.beginPath();
-		ctx.arc(0, 190, 30, 0, Math.PI * 2);
+		ctx.arc(0, 172 * U, r, 0, Math.PI * 2);
 		ctx.fill();
 		ctx.beginPath();
-		ctx.arc(CARD_W, 190, 30, 0, Math.PI * 2);
+		ctx.arc(W, 172 * U, r, 0, Math.PI * 2);
 		ctx.fill();
 	}
-	ctx.save();
-	ctx.globalAlpha = .16;
-	ctx.textAlign = "center";
-	ctx.font = "400 420px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-	ctx.fillText(tpl.glyph, 830, 540);
-	ctx.restore();
-	ctx.fillStyle = tpl.muted;
-	ctx.font = "600 26px " + tpl.font;
-	ctx.fillText("API USAGE · " + report.year + " 年度报告", PAD, 122);
-	const yg = ctx.createLinearGradient(PAD, 0, 796, 0);
-	yg.addColorStop(0, tpl.accent[0]);
-	yg.addColorStop(.55, tpl.accent[1]);
-	yg.addColorStop(1, tpl.accent[2]);
-	ctx.fillStyle = yg;
-	ctx.font = "900 220px " + tpl.font;
-	ctx.fillText(String(report.year), 70, 340);
-	ctx.fillStyle = tpl.muted;
-	ctx.font = "600 28px " + tpl.font;
-	ctx.fillText("年度关键词", PAD, 406);
-	ctx.fillStyle = tpl.ink;
-	drawFit(ctx, report.persona.keyword, PAD, 494, 928, 900, 84, 44, tpl.font);
-	const items = buildShareItems(report, src.tavern).filter((it) => cfg.items.indexOf(it.id) >= 0);
-	const cols = items.length > 1 ? 2 : 1;
-	const colW = cols === 2 ? 446 : 928;
-	const startY = 566;
-	items.forEach((it, i) => {
-		const col = cols === 2 ? i % 2 : 0;
-		const row = cols === 2 ? Math.floor(i / 2) : i;
-		const x = PAD + col * (colW + GAP);
-		const y = startY + row * 202;
-		roundRectPath(ctx, x, y, colW, CELL_H, 30);
-		ctx.fillStyle = tpl.surface;
-		ctx.fill();
-		ctx.fillStyle = tpl.muted;
-		ctx.font = "600 24px " + tpl.font;
-		ctx.fillText(it.label, x + 28, y + 58);
-		ctx.fillStyle = tpl.ink;
-		const w = drawFit(ctx, it.value, x + 28, y + 124, colW - 56 - (it.unit ? 74 : 0), 900, 54, 26, tpl.font);
-		if (it.unit) {
-			ctx.fillStyle = tpl.muted;
-			ctx.font = "700 26px " + tpl.font;
-			ctx.fillText(it.unit, x + 28 + w + 10, y + 124);
+	if (cfg.stars) {
+		let seed = 20260101;
+		const rnd = () => {
+			seed = (seed * 1103515245 + 12345) % 2147483648;
+			return seed / 2147483648;
+		};
+		const count = Math.max(50, Math.min(620, Math.round(260 * (W * H) / (SHARE_WIDTH_DEFAULT * 1600))));
+		ctx.save();
+		for (let i = 0; i < count; i++) {
+			ctx.globalAlpha = .15 + rnd() * .7;
+			ctx.fillStyle = rnd() > .75 ? theme.accent[0] : "#ffffff";
+			const sx = rnd() * W;
+			const sy = rnd() * H;
+			const sr = rnd() * 2.4 + .6;
+			ctx.beginPath();
+			ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+			ctx.fill();
 		}
-	});
-	const footY = 1356;
-	if (cfg.signature) {
-		ctx.fillStyle = tpl.ink;
-		drawFit(ctx, cfg.signature, PAD, footY, 588, 800, 40, 24, tpl.font);
+		ctx.restore();
 	}
-	ctx.fillStyle = tpl.muted;
-	ctx.font = "600 24px " + tpl.font;
-	ctx.textAlign = "right";
-	ctx.fillText("Api-Usage · 年度报告", 1004, footY);
+	if (cfg.planet) {
+		const pr = Math.min(64 * U, W * .085);
+		if (pr > 4) drawPlanet(ctx, W - M - pr * .9, M + pr, pr, theme.accent[0]);
+	}
+	if (cfg.watermark) {
+		ctx.save();
+		ctx.globalAlpha = .14;
+		ctx.textAlign = "center";
+		ctx.font = "400 " + 420 * U + "px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+		ctx.fillText(theme.glyph, W - 250 * U, 540 * U);
+		ctx.restore();
+	}
+}
+/** Q 版小星球：带光环、眼睛、腮红和笑嘴 */
+function drawPlanet(ctx, px, py, pr, accent) {
+	ctx.save();
+	ctx.translate(px, py + 6 * (pr / 70));
+	ctx.rotate(-.28);
+	ctx.strokeStyle = hexToRgba(accent, .72);
+	ctx.lineWidth = pr * .11;
+	ctx.beginPath();
+	ctx.ellipse(0, 0, pr * 1.62, pr * .44, 0, Math.PI, Math.PI * 2, false);
+	ctx.stroke();
+	ctx.restore();
+	const pg = ctx.createRadialGradient(px - pr * .4, py - pr * .42, pr * .1, px, py, pr);
+	pg.addColorStop(0, "#fff6d5");
+	pg.addColorStop(.3, "#ffd166");
+	pg.addColorStop(.62, "#ff9f43");
+	pg.addColorStop(.86, "#ff6b6b");
+	pg.addColorStop(1, "#c9365a");
+	ctx.beginPath();
+	ctx.arc(px, py, pr, 0, Math.PI * 2);
+	ctx.fillStyle = pg;
+	ctx.fill();
+	ctx.fillStyle = "#3b1226";
+	for (const dx of [-.32, .32]) {
+		ctx.beginPath();
+		ctx.ellipse(px + dx * pr, py - pr * .05, pr * .11, pr * .15, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.fillStyle = "rgba(255,255,255,0.9)";
+	for (const dx of [-.36, .28]) {
+		ctx.beginPath();
+		ctx.arc(px + dx * pr, py - pr * .12, pr * .04, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.fillStyle = "rgba(255,110,140,0.45)";
+	for (const dx of [-.56, .56]) {
+		ctx.beginPath();
+		ctx.ellipse(px + dx * pr, py + pr * .22, pr * .16, pr * .09, 0, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.strokeStyle = "#3b1226";
+	ctx.lineWidth = pr * .075;
+	ctx.lineCap = "round";
+	ctx.beginPath();
+	ctx.moveTo(px - pr * .2, py + pr * .3);
+	ctx.quadraticCurveTo(px, py + pr * .48, px + pr * .2, py + pr * .3);
+	ctx.stroke();
+	ctx.save();
+	ctx.translate(px, py + 6 * (pr / 70));
+	ctx.rotate(-.28);
+	ctx.strokeStyle = hexToRgba(accent, .94);
+	ctx.lineWidth = pr * .11;
+	ctx.beginPath();
+	ctx.ellipse(0, 0, pr * 1.62, pr * .44, 0, 0, Math.PI, false);
+	ctx.stroke();
 	ctx.restore();
 }
-function studioHTML(items, pending) {
-	const year = String(source?.report.year || 2026);
-	const tiles = SHARE_TEMPLATE_IDS.map((id) => {
-		const active = id === config.template;
-		const tpl = TEMPLATES[id];
-		return `<button type="button" class="aus-share-tile${active ? " is-active" : ""}" data-share-template="${id}" aria-pressed="${active ? "true" : "false"}" title="${esc$3(SHARE_TEMPLATE_NAMES[id])}"><span class="aus-share-tile-swatch" style="background:${tpl.swatch}"></span><span class="aus-share-tile-name">${esc$3(SHARE_TEMPLATE_NAMES[id])}</span></button>`;
-	}).join("");
-	const chips = items.map((it) => {
-		const active = config.items.indexOf(it.id) >= 0;
-		return `<button type="button" class="aus-share-chip${active ? " is-active" : ""}" data-share-item="${it.id}" aria-pressed="${active ? "true" : "false"}"><span class="aus-share-chip-label">${esc$3(it.label)}</span><i class="aus-share-chip-value">${esc$3(it.value)}${it.unit ? " " + esc$3(it.unit) : ""}</i></button>`;
-	}).join("");
-	const pendingNote = pending ? "<div class=\"aus-share-note\" data-share-note>酒馆聊天数据还在统计，热词 / 重选 / 角色台词等选项稍后可选。</div>" : "";
-	return `<div class="aus-share" role="dialog" aria-modal="true" aria-label="生成年度分享卡">
-    <div class="aus-share-sheet">
-      <div class="aus-share-head">
-        <div class="aus-share-heading">
-          <div class="aus-share-kicker">${esc$3(year)} · 分享卡</div>
-          <div class="aus-share-title">做一张你的年度分享卡</div>
-        </div>
-        <button type="button" class="aus-share-close" data-share-action="close" aria-label="关闭">${icon("close", 18)}</button>
-      </div>
-      <div class="aus-share-body">
-        <div class="aus-share-preview-col">
-          <div class="aus-share-preview-wrap"><img class="aus-share-preview" alt="年度分享卡预览" /></div>
-          <div class="aus-share-msg" data-share-msg aria-live="polite">手机端也可以长按预览图保存</div>
-        </div>
-        <div class="aus-share-controls">
-          <div class="aus-share-label">样式</div>
-          <div class="aus-share-tiles">${tiles}</div>
-          <div class="aus-share-label">要展示的数据<em><span data-share-count>${config.items.length}/6</span></em></div>
-          <div class="aus-share-chips">${chips}</div>
-          ${pendingNote}
-          <div class="aus-share-label">署名（可留空）</div>
-          <input class="aus-share-sign" data-share-sign type="text" maxlength="16" placeholder="比如 @你的名字" autocomplete="off" spellcheck="false" value="${esc$3(config.signature)}" />
-          <div class="aus-share-actions">
-            <button type="button" class="aus-share-btn aus-share-btn-primary" data-share-action="save">保存图片</button>
-            <button type="button" class="aus-share-btn aus-share-btn-ghost" data-share-action="copy">复制图片</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>`;
+function paintOps(ctx, L, theme) {
+	ctx.textBaseline = "top";
+	for (const op of L.ops) if (op.type === "text") {
+		setFont(ctx, op.weight, op.size, theme.font);
+		ctx.textAlign = op.align || "left";
+		if (op.grad) {
+			const w = Math.max(60, ctx.measureText(op.text).width);
+			const g = ctx.createLinearGradient(op.x, 0, op.x + w, 0);
+			g.addColorStop(0, op.grad[0]);
+			g.addColorStop(.55, op.grad[1]);
+			g.addColorStop(1, op.grad[2]);
+			ctx.fillStyle = g;
+		} else ctx.fillStyle = op.color;
+		ctx.fillText(op.text, op.x, op.y);
+	} else {
+		roundRectPath(ctx, op.x, op.y, op.w, op.h, op.h / 2);
+		ctx.fillStyle = hexToRgba(theme.accent[0], .1);
+		ctx.fill();
+		ctx.strokeStyle = hexToRgba(theme.accent[0], .32);
+		ctx.lineWidth = Math.max(1, 2 * L.U);
+		ctx.stroke();
+		ctx.textAlign = "left";
+		setFont(ctx, "700", op.fs, theme.font);
+		ctx.fillStyle = theme.ink;
+		ctx.fillText(op.text, op.x + op.padX, op.y + (op.h - op.fs) / 2 - op.fs * .04);
+		if (op.count) {
+			setFont(ctx, "500", op.cs, theme.font);
+			ctx.fillStyle = theme.accent[0];
+			ctx.fillText(op.count, op.x + op.padX + op.tw + op.innerGap, op.y + (op.h - op.cs) / 2);
+		}
+	}
 }
+/**
+* 把一张分享卡画进给定 canvas：先量出排版与自适应高度，再定尺寸绘制。
+* 只读传入的报告与配置；背景图由调用方传进来，拿不到就按无背景图画。
+*/
+function paintShareCard(canvas, src, cfg, context, bgImage) {
+	const theme = resolveTheme(cfg);
+	const W = Math.round(Math.min(SHARE_WIDTH_MAX, Math.max(640, cfg.width || 1080)));
+	const itemMap = /* @__PURE__ */ new Map();
+	for (const item of context?.items || []) itemMap.set(item.id, item);
+	const chosen = [];
+	for (const id of cfg.items || []) {
+		const item = itemMap.get(id);
+		if (item) chosen.push(item);
+	}
+	const probe = canvas.getContext("2d");
+	if (!probe) return;
+	const L = layoutCard(probe, W, cfg, theme, chosen);
+	canvas.width = L.W;
+	canvas.height = L.H;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return;
+	try {
+		paintBackground(ctx, cfg, theme, L, bgImage || null);
+		paintOps(ctx, L, theme);
+	} catch {}
+}
+function itemsListHTML(context, cfg) {
+	const map = /* @__PURE__ */ new Map();
+	for (const item of context.items) map.set(item.id, item);
+	return cfg.items.map((id) => {
+		const item = map.get(id);
+		if (!item) return "";
+		return "<div class=\"aus-share-row-item\" data-share-item=\"" + esc$3(id) + "\"><span class=\"aus-share-row-label\">" + esc$3(item.label) + "</span><span class=\"aus-share-row-value\">" + esc$3(item.value) + (item.unit ? " " + esc$3(item.unit) : "") + "</span><button type=\"button\" class=\"aus-share-iconbtn\" data-share-item-act=\"up\" aria-label=\"上移\">↑</button><button type=\"button\" class=\"aus-share-iconbtn\" data-share-item-act=\"down\" aria-label=\"下移\">↓</button><button type=\"button\" class=\"aus-share-iconbtn is-del\" data-share-item-act=\"del\" aria-label=\"移除\">✕</button></div>";
+	}).join("");
+}
+function itemsAddsHTML(context, cfg) {
+	return context.items.filter((item) => cfg.items.indexOf(item.id) < 0).map((item) => "<button type=\"button\" class=\"aus-share-add\" data-share-item-add=\"" + esc$3(item.id) + "\">＋ " + esc$3(item.label) + "<i>" + esc$3(item.value) + "</i></button>").join("");
+}
+function chipsListHTML(cfg) {
+	return cfg.chips.map((chip, index) => "<div class=\"aus-share-row-item\" data-share-chip-index=\"" + index + "\"><span class=\"aus-share-row-label\">" + esc$3(chip.text) + "</span><span class=\"aus-share-row-value\">" + esc$3(chip.count || "") + "</span><button type=\"button\" class=\"aus-share-iconbtn\" data-share-chip-act=\"up\" aria-label=\"上移\">↑</button><button type=\"button\" class=\"aus-share-iconbtn\" data-share-chip-act=\"down\" aria-label=\"下移\">↓</button><button type=\"button\" class=\"aus-share-iconbtn is-del\" data-share-chip-act=\"del\" aria-label=\"移除\">✕</button></div>").join("");
+}
+function chipsAddsHTML(context, cfg) {
+	if (cfg.chips.length >= 8) return "";
+	const chosen = new Set(cfg.chips.map((c) => c.text));
+	return context.chips.map((chip, index) => ({
+		chip,
+		index
+	})).filter((entry) => !chosen.has(entry.chip.text)).map((entry) => "<button type=\"button\" class=\"aus-share-add\" data-share-chip-add=\"" + entry.index + "\">＋ " + esc$3(entry.chip.text) + (entry.chip.count ? "<i>" + esc$3(entry.chip.count) + "</i>" : "") + "</button>").join("");
+}
+function studioHTML(src, context, cfg) {
+	const year = esc$3(src.report?.year || 2026);
+	const tiles = SHARE_TEMPLATE_IDS.map((id) => {
+		const active = id === cfg.template;
+		return "<button type=\"button\" class=\"aus-share-tile" + (active ? " is-active" : "") + "\" data-share-template=\"" + id + "\" aria-pressed=\"" + (active ? "true" : "false") + "\" title=\"" + esc$3(SHARE_TEMPLATE_NAMES[id]) + "\"><span class=\"aus-share-tile-swatch\" style=\"background:" + TEMPLATES[id].swatch + "\"></span><span class=\"aus-share-tile-name\">" + esc$3(SHARE_TEMPLATE_NAMES[id]) + "</span></button>";
+	}).join("");
+	const colors = themeColorsOf(cfg);
+	const colorInputs = SHARE_COLOR_KEYS.map((key) => "<label class=\"aus-share-color\"><span>" + esc$3(COLOR_LABELS[key]) + "</span><input type=\"color\" data-share-color=\"" + key + "\" value=\"" + esc$3(colors[key]) + "\"></label>").join("");
+	const fontOptions = SHARE_FONT_IDS.map((id) => "<option value=\"" + id + "\"" + (id === cfg.font ? " selected" : "") + ">" + esc$3(SHARE_FONT_NAMES[id]) + "</option>").join("");
+	const pendingNote = src.pendingTavern ? "<div class=\"aus-share-note\" data-share-note>酒馆聊天数据还在统计，热词 / 重选 / 角色台词这些稍后会自动补上。</div>" : "";
+	const field = (key, label, placeholder) => "<label class=\"aus-share-field\"><span>" + label + "</span><input type=\"text\" data-share-text=\"" + key + "\" maxlength=\"" + SHARE_COPY_LIMIT[key] + "\" placeholder=\"" + esc$3(placeholder) + "\" value=\"" + esc$3(cfg[key]) + "\"></label>";
+	return "<div class=\"aus-share\" role=\"dialog\" aria-modal=\"true\" aria-label=\"生成年度分享卡\"><div class=\"aus-share-sheet\"><div class=\"aus-share-head\"><div class=\"aus-share-heading\"><div class=\"aus-share-kicker\">" + year + " · 分享卡工坊</div><div class=\"aus-share-title\">做一张只属于你的年度卡片</div></div><div class=\"aus-share-tools\"><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"reset\">恢复默认</button><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"export\">导出模板</button><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"import\">导入模板</button><button type=\"button\" class=\"aus-share-close\" data-share-action=\"close\" aria-label=\"关闭\">" + icon("close", 18) + "</button></div></div><div class=\"aus-share-body\"><div class=\"aus-share-preview-col\"><div class=\"aus-share-preview-wrap\"><img class=\"aus-share-preview\" alt=\"年度分享卡预览\" /></div><div class=\"aus-share-dims\" data-share-dims>—</div><div class=\"aus-share-msg\" data-share-msg aria-live=\"polite\">手机端也可以长按预览图保存</div><div class=\"aus-share-actions\"><button type=\"button\" class=\"aus-share-btn aus-share-btn-primary\" data-share-action=\"save\">保存图片</button><button type=\"button\" class=\"aus-share-btn aus-share-btn-ghost\" data-share-action=\"copy\">复制图片</button></div><input class=\"aus-share-file\" data-share-bgfile type=\"file\" accept=\"image/png,image/jpeg,image/webp\" /><input class=\"aus-share-file\" data-share-templatefile type=\"file\" accept=\"application/json,.json\" /></div><div class=\"aus-share-controls\"><details class=\"aus-share-sec\" open><summary>样式<em>四套底子，细节还能接着改</em></summary><div class=\"aus-share-sec-body\"><div class=\"aus-share-tiles\">" + tiles + "</div></div></details><details class=\"aus-share-sec\"><summary>文案<em>顶部小标 · 主标题 · 副标题 · 署名 · 结语 · 页脚</em></summary><div class=\"aus-share-sec-body\">" + field("eyebrow", "顶部小标", "比如 API USAGE · 2026") + field("title", "主标题（字最大）", "比如 2026") + field("subtitle", "副标题", "比如 年度关键词 · 深夜诗人") + "<label class=\"aus-share-field\"><span>署名（可留空）</span><input type=\"text\" data-share-text=\"signature\" maxlength=\"16\" placeholder=\"比如 @你的名字\" value=\"" + esc$3(cfg.signature) + "\"></label><label class=\"aus-share-field\"><span>结语（可多行）</span><textarea data-share-text=\"closing\" rows=\"3\" maxlength=\"" + SHARE_COPY_LIMIT.closing + "\">" + esc$3(cfg.closing) + "</textarea></label>" + field("footer", "页脚（可留空）", "比如 Api-Usage · 年度报告") + "</div></details><details class=\"aus-share-sec\"><summary>数据块<em>摆哪几项、什么顺序由你定，最多 6 项</em></summary><div class=\"aus-share-sec-body\"><div class=\"aus-share-list\" data-share-list=\"items\">" + itemsListHTML(context, cfg) + "</div><div class=\"aus-share-adds\" data-share-adds=\"items\">" + itemsAddsHTML(context, cfg) + "</div><div class=\"aus-share-note\"><span data-share-item-count>" + cfg.items.length + "/6</span> 项已选</div></div></details><details class=\"aus-share-sec\"><summary>标签块<em>年度热词与人格标签，可选可排序，最多 8 个</em></summary><div class=\"aus-share-sec-body\">" + field("chipsTitle", "标签区标题（留空则不显示）", "比如 年度热词") + "<div class=\"aus-share-list\" data-share-list=\"chips\">" + chipsListHTML(cfg) + "</div><div class=\"aus-share-adds\" data-share-adds=\"chips\">" + chipsAddsHTML(context, cfg) + "</div><div class=\"aus-share-note\"><span data-share-chip-count>" + cfg.chips.length + "/8</span> 个已选</div>" + pendingNote + "</div></details><details class=\"aus-share-sec\"><summary>外观与画布<em>字体、宽度、留白、字号、配色、装饰、背景图</em></summary><div class=\"aus-share-sec-body\"><div class=\"aus-share-two\"><label class=\"aus-share-field\"><span>字体</span><select data-share-font>" + fontOptions + "</select></label><label class=\"aus-share-field\"><span>画布宽度（px）</span><input type=\"number\" data-share-width min=\"640\" max=\"" + SHARE_WIDTH_MAX + "\" step=\"20\" value=\"" + cfg.width + "\"></label></div><label class=\"aus-share-field\"><span>左右留白<em data-share-out=\"padding\">" + cfg.padding + "px</em></span><input type=\"range\" data-share-range=\"padding\" min=\"24\" max=\"220\" step=\"4\" value=\"" + cfg.padding + "\"></label><label class=\"aus-share-field\"><span>整体字号<em data-share-out=\"scale\">" + cfg.scale.toFixed(2) + "×</em></span><input type=\"range\" data-share-range=\"scale\" min=\"" + SHARE_SCALE_MIN + "\" max=\"" + SHARE_SCALE_MAX + "\" step=\"0.05\" value=\"" + cfg.scale + "\"></label><div class=\"aus-share-swatches\">" + colorInputs + "</div><div class=\"aus-share-flags\"><label class=\"aus-share-check\"><input type=\"checkbox\" data-share-flag=\"stars\"" + (cfg.stars ? " checked" : "") + "> 星空粒子</label><label class=\"aus-share-check\"><input type=\"checkbox\" data-share-flag=\"planet\"" + (cfg.planet ? " checked" : "") + "> Q 版星球</label><label class=\"aus-share-check\"><input type=\"checkbox\" data-share-flag=\"watermark\"" + (cfg.watermark ? " checked" : "") + "> 大表情水印</label><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"colors-follow\">配色跟随样式</button></div><div class=\"aus-share-bgline\"><img class=\"aus-share-bgthumb" + (cfg.bgImage ? "" : " is-hidden") + "\" data-share-bgthumb alt=\"背景图\"" + (cfg.bgImage ? " src=\"" + esc$3(cfg.bgImage) + "\"" : "") + "><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"pick-bg\">选择背景图</button><button type=\"button\" class=\"aus-share-mini\" data-share-action=\"clear-bg\">移除背景图</button></div><label class=\"aus-share-field\"><span>背景图不透明度<em data-share-out=\"bgImageOpacity\">" + Math.round(cfg.bgImageOpacity * 100) + "%</em></span><input type=\"range\" data-share-range=\"bgImageOpacity\" min=\"" + SHARE_BG_OPACITY_MIN + "\" max=\"1\" step=\"0.05\" value=\"" + cfg.bgImageOpacity + "\"></label><div class=\"aus-share-note\">背景图只在本机浏览器里处理，不上传。改动会自动存在这台设备上，换设备前记得先「导出模板」。</div></div></details></div></div></div></div>";
+}
+var host = null;
+var docRef = null;
+var source = null;
+var context = null;
+var config = null;
+var liveCanvas = null;
+var open = false;
+var escDoc = null;
+var bgImg = null;
+var bgKey = "";
+var previewTimer = 0;
+var saveTimer = 0;
+var resetTimer = 0;
+var resetArmed = false;
+var ESC_HANDLER = (event) => {
+	if (!open) return;
+	if (event.key === "Escape") {
+		if (event.cancelable) event.preventDefault();
+		closeAnnualShare();
+	}
+};
 function setMsg(text) {
 	if (!host) return;
 	const el = host.querySelector("[data-share-msg]");
 	if (el) el.textContent = text;
 }
-function renderCard() {
-	if (!host || !source) return;
-	const doc = docRef || document;
-	if (!liveCanvas) liveCanvas = doc.createElement("canvas");
-	paintShareCard(liveCanvas, source, config);
-	const img = host.querySelector(".aus-share-preview");
-	if (!img) return;
+function scheduleSave() {
+	if (!config) return;
 	try {
-		img.src = liveCanvas.toDataURL("image/png");
+		clearTimeout(saveTimer);
+	} catch {}
+	saveTimer = setTimeout(() => {
+		if (!config) return;
+		if (!writeShareDraft(config)) setMsg("草稿太大没存下（多半是背景图），换设备前记得「导出模板」备份。");
+	}, 400);
+}
+function ensureBg() {
+	if (!config || !config.bgImage) {
+		bgImg = null;
+		bgKey = "";
+		return;
+	}
+	if (bgImg && bgKey === config.bgImage) return;
+	const key = config.bgImage;
+	try {
+		const img = new Image();
+		img.onload = () => {
+			if (!config || config.bgImage !== key) return;
+			bgImg = img;
+			bgKey = key;
+			paintPreview();
+		};
+		img.onerror = () => {
+			bgImg = null;
+			bgKey = "";
+		};
+		img.src = key;
 	} catch {}
 }
-function syncChips() {
-	if (!host) return;
-	host.querySelectorAll("[data-share-item]").forEach((el) => {
-		const on = config.items.indexOf(el.getAttribute("data-share-item")) >= 0;
-		el.classList.toggle("is-active", on);
-		el.setAttribute("aria-pressed", on ? "true" : "false");
-	});
-	const count = host.querySelector("[data-share-count]");
-	if (count) count.textContent = config.items.length + "/6";
+function paintPreview() {
+	if (!open || !host || !source || !context || !config) return;
+	const doc = docRef || document;
+	if (!liveCanvas) liveCanvas = doc.createElement("canvas");
+	const image = config.bgImage && bgImg && bgKey === config.bgImage ? bgImg : null;
+	paintShareCard(liveCanvas, source, config, context, image);
+	const img = host.querySelector(".aus-share-preview");
+	if (img) try {
+		img.src = liveCanvas.toDataURL("image/png");
+	} catch {}
+	const dims = host.querySelector("[data-share-dims]");
+	if (dims) dims.textContent = liveCanvas.width + " × " + liveCanvas.height;
+	ensureBg();
 }
-function syncTiles() {
-	if (!host) return;
+function schedulePreview() {
+	try {
+		clearTimeout(previewTimer);
+	} catch {}
+	previewTimer = setTimeout(() => {
+		paintPreview();
+		scheduleSave();
+	}, 60);
+}
+function syncLists() {
+	if (!host || !context || !config) return;
+	const itemsBox = host.querySelector("[data-share-list=\"items\"]");
+	if (itemsBox) itemsBox.innerHTML = itemsListHTML(context, config);
+	const itemsAdds = host.querySelector("[data-share-adds=\"items\"]");
+	if (itemsAdds) itemsAdds.innerHTML = itemsAddsHTML(context, config);
+	const chipsBox = host.querySelector("[data-share-list=\"chips\"]");
+	if (chipsBox) chipsBox.innerHTML = chipsListHTML(config);
+	const chipsAdds = host.querySelector("[data-share-adds=\"chips\"]");
+	if (chipsAdds) chipsAdds.innerHTML = chipsAddsHTML(context, config);
+	const itemCount = host.querySelector("[data-share-item-count]");
+	if (itemCount) itemCount.textContent = config.items.length + "/6";
+	const chipCount = host.querySelector("[data-share-chip-count]");
+	if (chipCount) chipCount.textContent = config.chips.length + "/8";
+}
+function syncAppearance() {
+	if (!host || !config) return;
 	host.querySelectorAll("[data-share-template]").forEach((el) => {
 		const on = el.getAttribute("data-share-template") === config.template;
 		el.classList.toggle("is-active", on);
 		el.setAttribute("aria-pressed", on ? "true" : "false");
 	});
+	const fontSel = host.querySelector("[data-share-font]");
+	if (fontSel) fontSel.value = config.font;
+	const widthInput = host.querySelector("[data-share-width]");
+	if (widthInput) widthInput.value = String(config.width);
+	const colors = themeColorsOf(config);
+	host.querySelectorAll("[data-share-color]").forEach((el) => {
+		const key = el.getAttribute("data-share-color");
+		if (key && colors[key]) el.value = colors[key];
+	});
+	const padRange = host.querySelector("[data-share-range=\"padding\"]");
+	if (padRange) padRange.value = String(config.padding);
+	const scaleRange = host.querySelector("[data-share-range=\"scale\"]");
+	if (scaleRange) scaleRange.value = String(config.scale);
+	const opacityRange = host.querySelector("[data-share-range=\"bgImageOpacity\"]");
+	if (opacityRange) opacityRange.value = String(config.bgImageOpacity);
+	const padOut = host.querySelector("[data-share-out=\"padding\"]");
+	if (padOut) padOut.textContent = config.padding + "px";
+	const scaleOut = host.querySelector("[data-share-out=\"scale\"]");
+	if (scaleOut) scaleOut.textContent = config.scale.toFixed(2) + "×";
+	const opacityOut = host.querySelector("[data-share-out=\"bgImageOpacity\"]");
+	if (opacityOut) opacityOut.textContent = Math.round(config.bgImageOpacity * 100) + "%";
+	host.querySelectorAll("[data-share-flag]").forEach((el) => {
+		const key = el.getAttribute("data-share-flag");
+		if (key) el.checked = !!config[key];
+	});
+	const thumb = host.querySelector("[data-share-bgthumb]");
+	if (thumb) {
+		if (config.bgImage) {
+			thumb.src = config.bgImage;
+			thumb.classList.remove("is-hidden");
+		} else {
+			thumb.removeAttribute("src");
+			thumb.classList.add("is-hidden");
+		}
+	}
+}
+function rebuildStudio() {
+	if (!host || !source || !context || !config) return;
+	host.innerHTML = studioHTML(source, context, config);
+	paintPreview();
+	scheduleSave();
+}
+function applyChange(patch) {
+	if (!context || !config) return;
+	config = normalizeShareConfig({
+		...config,
+		...patch
+	}, context);
+	schedulePreview();
+}
+function applyTemplate(id) {
+	if (!id || !config || !context) return;
+	if (SHARE_TEMPLATE_IDS.indexOf(id) < 0) return;
+	const tpl = TEMPLATES[id];
+	config = normalizeShareConfig({
+		...config,
+		template: id,
+		colors: null,
+		font: tpl.font
+	}, context);
+	syncAppearance();
+	paintPreview();
+	scheduleSave();
+	setMsg("已换成「" + SHARE_TEMPLATE_NAMES[id] + "」，细节都能接着改");
+}
+function addItem(id) {
+	if (!id || !config || !context) return;
+	if (config.items.indexOf(id) >= 0) return;
+	if (config.items.length >= 6) {
+		setMsg("最多选 6 项，先移除一项吧。");
+		return;
+	}
+	applyChange({ items: config.items.concat([id]) });
+	syncLists();
+}
+function moveItem(act, id) {
+	if (!act || !id || !config) return;
+	const list = config.items.slice();
+	const index = list.indexOf(id);
+	if (index < 0) return;
+	if (act === "del") list.splice(index, 1);
+	else if (act === "up" && index > 0) {
+		const t = list[index - 1];
+		list[index - 1] = list[index];
+		list[index] = t;
+	} else if (act === "down" && index < list.length - 1) {
+		const t = list[index + 1];
+		list[index + 1] = list[index];
+		list[index] = t;
+	} else return;
+	applyChange({ items: list });
+	syncLists();
+}
+function addChip(index) {
+	if (!config || !context) return;
+	const candidate = context.chips[index];
+	if (!candidate) return;
+	if (config.chips.length >= 8) {
+		setMsg("最多印 8 个标签，先移除一个吧。");
+		return;
+	}
+	if (config.chips.some((c) => c.text === candidate.text)) return;
+	applyChange({ chips: config.chips.concat([candidate]) });
+	syncLists();
+}
+function moveChip(act, index) {
+	if (!act || !config || !Number.isFinite(index)) return;
+	const list = config.chips.slice();
+	if (index < 0 || index >= list.length) return;
+	if (act === "del") list.splice(index, 1);
+	else if (act === "up" && index > 0) {
+		const t = list[index - 1];
+		list[index - 1] = list[index];
+		list[index] = t;
+	} else if (act === "down" && index < list.length - 1) {
+		const t = list[index + 1];
+		list[index + 1] = list[index];
+		list[index] = t;
+	} else return;
+	applyChange({ chips: list });
+	syncLists();
+}
+function resetToDefaults() {
+	if (!context || !config) return;
+	if (!resetArmed) {
+		resetArmed = true;
+		const btn = host?.querySelector("[data-share-action=\"reset\"]");
+		if (btn) btn.textContent = "再点一次确认恢复";
+		try {
+			clearTimeout(resetTimer);
+		} catch {}
+		resetTimer = setTimeout(() => {
+			resetArmed = false;
+			const b = host?.querySelector("[data-share-action=\"reset\"]");
+			if (b) b.textContent = "恢复默认";
+		}, 3e3);
+		return;
+	}
+	resetArmed = false;
+	config = defaultShareConfig(context);
+	bgImg = null;
+	bgKey = "";
+	clearShareDraft();
+	rebuildStudio();
+	setMsg("已恢复默认样式");
+}
+function exportTemplate() {
+	if (!config) return;
+	const doc = docRef || document;
+	const name = "年度报告-分享卡模板-" + (source?.report?.year || 2026) + ".json";
+	try {
+		const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+		const url = URL.createObjectURL(blob);
+		const a = doc.createElement("a");
+		a.href = url;
+		a.download = name;
+		a.style.display = "none";
+		(doc.body || doc.documentElement).appendChild(a);
+		a.click();
+		setTimeout(() => {
+			try {
+				a.remove();
+			} catch {}
+			try {
+				URL.revokeObjectURL(url);
+			} catch {}
+		}, 4e3);
+		setMsg("模板已导出，下次导入就能接着改。");
+	} catch {
+		setMsg("导出模板失败，再试一次吧。");
+	}
+}
+function onTemplateFile(input) {
+	const file = input.files && input.files[0];
+	try {
+		input.value = "";
+	} catch {}
+	if (!file) return;
+	try {
+		const reader = new FileReader();
+		reader.onload = () => {
+			try {
+				const raw = JSON.parse(String(reader.result || "null"));
+				if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("bad");
+				if (!context) return;
+				config = normalizeShareConfig(raw, context);
+				bgImg = null;
+				bgKey = "";
+				rebuildStudio();
+				setMsg("模板已载入");
+			} catch {
+				setMsg("这个模板文件读不了，换一个试试。");
+			}
+		};
+		reader.readAsText(file);
+	} catch {
+		setMsg("这个模板文件读不了，换一个试试。");
+	}
+}
+function onBgFile(input) {
+	const file = input.files && input.files[0];
+	try {
+		input.value = "";
+	} catch {}
+	if (!file) return;
+	if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+		setMsg("请选 PNG / JPG / WebP 的背景图。");
+		return;
+	}
+	try {
+		const reader = new FileReader();
+		reader.onload = () => {
+			try {
+				const img = new Image();
+				img.onload = () => {
+					try {
+						const doc = docRef || document;
+						const max = 1600;
+						const sc = Math.min(1, max / (img.width || max), max / (img.height || max));
+						const c = doc.createElement("canvas");
+						c.width = Math.max(1, Math.round((img.width || 1) * sc));
+						c.height = Math.max(1, Math.round((img.height || 1) * sc));
+						const cx = c.getContext("2d");
+						if (cx) cx.drawImage(img, 0, 0, c.width, c.height);
+						const dataUrl = c.toDataURL("image/jpeg", .82);
+						if (!config || !context) return;
+						config = normalizeShareConfig({
+							...config,
+							bgImage: dataUrl
+						}, context);
+						if (!config.bgImage) {
+							setMsg("这张图太大了，换一张小一点的吧。");
+							return;
+						}
+						bgImg = null;
+						bgKey = "";
+						syncAppearance();
+						paintPreview();
+						scheduleSave();
+						setMsg("背景图已添加");
+					} catch {
+						setMsg("这张图片处理不了，换一张试试。");
+					}
+				};
+				img.onerror = () => setMsg("这张图片读不出来，换一张试试。");
+				img.src = String(reader.result || "");
+			} catch {
+				setMsg("这张图片处理不了，换一张试试。");
+			}
+		};
+		reader.readAsDataURL(file);
+	} catch {
+		setMsg("这张图片处理不了，换一张试试。");
+	}
+}
+function handleAction(action) {
+	if (action === "close") {
+		closeAnnualShare();
+		return;
+	}
+	if (action === "save") {
+		saveShareImage();
+		return;
+	}
+	if (action === "copy") {
+		copyShareImage();
+		return;
+	}
+	if (action === "reset") {
+		resetToDefaults();
+		return;
+	}
+	if (action === "export") {
+		exportTemplate();
+		return;
+	}
+	if (action === "import") {
+		const input = host?.querySelector("[data-share-templatefile]");
+		if (input) input.click();
+		return;
+	}
+	if (action === "pick-bg") {
+		const input = host?.querySelector("[data-share-bgfile]");
+		if (input) input.click();
+		return;
+	}
+	if (action === "clear-bg") {
+		if (!config) return;
+		bgImg = null;
+		bgKey = "";
+		applyChange({ bgImage: "" });
+		syncAppearance();
+		setMsg("背景图已移除");
+		return;
+	}
+	if (action === "colors-follow") {
+		applyChange({ colors: null });
+		syncAppearance();
+		setMsg("配色已跟随所选样式");
+	}
+}
+function onHostClick(event) {
+	if (!host) return;
+	const target = event.target;
+	if (!target || !target.closest) return;
+	if (target === host || target.classList?.contains("aus-share")) {
+		closeAnnualShare();
+		return;
+	}
+	const inHost = (el) => !!el && host.contains(el);
+	const actionEl = target.closest("[data-share-action]");
+	if (inHost(actionEl)) {
+		handleAction(actionEl.getAttribute("data-share-action") || "");
+		return;
+	}
+	const tile = target.closest("[data-share-template]");
+	if (inHost(tile)) {
+		applyTemplate(tile.getAttribute("data-share-template"));
+		return;
+	}
+	const itemAct = target.closest("[data-share-item-act]");
+	if (inHost(itemAct)) {
+		const row = itemAct.closest("[data-share-item]");
+		moveItem(itemAct.getAttribute("data-share-item-act"), row ? row.getAttribute("data-share-item") : null);
+		return;
+	}
+	const itemAdd = target.closest("[data-share-item-add]");
+	if (inHost(itemAdd)) {
+		addItem(itemAdd.getAttribute("data-share-item-add"));
+		return;
+	}
+	const chipAct = target.closest("[data-share-chip-act]");
+	if (inHost(chipAct)) {
+		const row = chipAct.closest("[data-share-chip-index]");
+		moveChip(chipAct.getAttribute("data-share-chip-act"), Number(row ? row.getAttribute("data-share-chip-index") : "-1"));
+		return;
+	}
+	const chipAdd = target.closest("[data-share-chip-add]");
+	if (inHost(chipAdd)) {
+		addChip(Number(chipAdd.getAttribute("data-share-chip-add")));
+		return;
+	}
+}
+function onHostEdit(event) {
+	const target = event.target;
+	if (!target || !target.getAttribute || !config || !context) return;
+	const textKey = target.getAttribute("data-share-text");
+	if (textKey !== null && textKey) {
+		const value = target.value;
+		applyChange({ [textKey]: value });
+		return;
+	}
+	const rangeKey = target.getAttribute("data-share-range");
+	if (rangeKey !== null && rangeKey) {
+		const value = Number(target.value);
+		if (rangeKey === "padding") applyChange({ padding: value });
+		else if (rangeKey === "scale") applyChange({ scale: value });
+		else if (rangeKey === "bgImageOpacity") applyChange({ bgImageOpacity: value });
+		if (!config) return;
+		const out = host?.querySelector("[data-share-out=\"" + rangeKey + "\"]");
+		if (out) out.textContent = rangeKey === "padding" ? config.padding + "px" : rangeKey === "scale" ? config.scale.toFixed(2) + "×" : Math.round(config.bgImageOpacity * 100) + "%";
+		return;
+	}
+	const colorKey = target.getAttribute("data-share-color");
+	if (colorKey !== null && colorKey) {
+		const value = target.value;
+		applyChange({ colors: {
+			...config.colors || themeColorsOf(config),
+			[colorKey]: value
+		} });
+		return;
+	}
+	if (target.getAttribute("data-share-width") !== null) {
+		const raw = Number(target.value);
+		if (Number.isFinite(raw) && raw >= 640 && raw <= 2400) applyChange({ width: raw });
+		return;
+	}
+	if (target.getAttribute("data-share-font") !== null) {
+		applyChange({ font: target.value });
+		return;
+	}
+	const flag = target.getAttribute("data-share-flag");
+	if (flag === "stars" || flag === "planet" || flag === "watermark") applyChange({ [flag]: target.checked });
+}
+function onHostChange(event) {
+	const target = event.target;
+	if (!target || !target.getAttribute) return;
+	if (target.getAttribute("data-share-bgfile") !== null) {
+		onBgFile(target);
+		return;
+	}
+	if (target.getAttribute("data-share-templatefile") !== null) {
+		onTemplateFile(target);
+		return;
+	}
+	if (target.getAttribute("data-share-width") !== null) {
+		onHostEdit(event);
+		if (config) target.value = String(config.width);
+		return;
+	}
+	if (target.getAttribute("data-share-font") !== null || target.getAttribute("data-share-flag") !== null) onHostEdit(event);
+}
+function bindHost() {
+	if (!host || host.dataset.shareBound === "1") return;
+	host.dataset.shareBound = "1";
+	host.addEventListener("click", onHostClick);
+	host.addEventListener("input", onHostEdit);
+	host.addEventListener("change", onHostChange);
 }
 function saveShareImage() {
 	const canvas = liveCanvas;
 	if (!canvas) return;
 	const doc = docRef || document;
-	const name = "年度报告-" + (source?.report.year || 2026) + ".png";
+	const name = "年度报告-" + (source?.report?.year || 2026) + ".png";
 	const viaDataUrl = () => {
 		try {
 			const a = doc.createElement("a");
@@ -3529,74 +4555,6 @@ function copyShareImage() {
 		setMsg("当前环境不支持复制图片，请用保存图片或长按预览图保存。");
 	}
 }
-function onHostClick(event) {
-	if (!host) return;
-	const target = event.target;
-	if (!target || !target.closest) return;
-	if (target === host || target.classList?.contains("aus-share")) {
-		closeAnnualShare();
-		return;
-	}
-	const actionEl = target.closest("[data-share-action]");
-	if (actionEl && host.contains(actionEl)) {
-		const action = actionEl.getAttribute("data-share-action");
-		if (action === "close") closeAnnualShare();
-		else if (action === "save") saveShareImage();
-		else if (action === "copy") copyShareImage();
-		return;
-	}
-	const tile = target.closest("[data-share-template]");
-	if (tile && host.contains(tile)) {
-		const id = tile.getAttribute("data-share-template");
-		if (SHARE_TEMPLATE_IDS.indexOf(id) >= 0) {
-			config = {
-				...config,
-				template: id
-			};
-			syncTiles();
-			renderCard();
-			setMsg("手机端也可以长按预览图保存");
-		}
-		return;
-	}
-	const chip = target.closest("[data-share-item]");
-	if (chip && host.contains(chip)) {
-		const id = chip.getAttribute("data-share-item");
-		if (config.items.indexOf(id) >= 0) config = {
-			...config,
-			items: config.items.filter((x) => x !== id)
-		};
-		else {
-			if (config.items.length >= 6) {
-				setMsg("最多选 6 项，先取消一项吧。");
-				return;
-			}
-			config = {
-				...config,
-				items: config.items.concat([id])
-			};
-		}
-		syncChips();
-		renderCard();
-		return;
-	}
-}
-function onHostInput(event) {
-	const target = event.target;
-	if (!target || !target.getAttribute || target.getAttribute("data-share-sign") === null) return;
-	const raw = target.value;
-	config = {
-		...config,
-		signature: cleanShareSignature(raw)
-	};
-	renderCard();
-}
-function bindHost() {
-	if (!host || host.dataset.shareBound === "1") return;
-	host.dataset.shareBound = "1";
-	host.addEventListener("click", onHostClick);
-	host.addEventListener("input", onHostInput);
-}
 /** 打开分享卡工作室（年度报告的「分享卡」按钮调用） */
 function openAnnualShare(src) {
 	const doc = window.parent?.document || document;
@@ -3606,14 +4564,17 @@ function openAnnualShare(src) {
 	host = layer;
 	source = src;
 	bindHost();
-	const items = buildShareItems(src.report, src.tavern);
-	config = normalizeShareConfig(config, items);
+	context = shareContextOf(src.report, src.tavern);
+	config = normalizeShareConfig(readShareDraft() || config || null, context);
 	liveCanvas = null;
+	bgImg = null;
+	bgKey = "";
+	resetArmed = false;
 	open = true;
 	host.hidden = false;
 	host.classList.add("is-open");
-	host.innerHTML = studioHTML(items, src.pendingTavern);
-	renderCard();
+	host.innerHTML = studioHTML(src, context, config);
+	paintPreview();
 	if (escDoc !== doc) {
 		try {
 			escDoc?.removeEventListener("keydown", ESC_HANDLER);
@@ -3624,7 +4585,7 @@ function openAnnualShare(src) {
 		escDoc = doc;
 	}
 }
-/** 关闭分享卡工作室（保留本次会话选过的配置，下次打开沿用） */
+/** 关闭分享卡工作室（配置留在草稿里，下次打开沿用） */
 function closeAnnualShare() {
 	if (!host) return;
 	open = false;
@@ -3633,6 +4594,14 @@ function closeAnnualShare() {
 	host.innerHTML = "";
 	liveCanvas = null;
 	source = null;
+	context = null;
+	try {
+		clearTimeout(previewTimer);
+	} catch {}
+	try {
+		clearTimeout(resetTimer);
+	} catch {}
+	resetArmed = false;
 	try {
 		escDoc?.removeEventListener("keydown", ESC_HANDLER);
 	} catch {}
@@ -3643,12 +4612,11 @@ function isAnnualShareOpen() {
 }
 /** 酒馆聊天数据后来读完了：工作室开着就整体刷新选项（保留已选） */
 function syncAnnualShareSource(src) {
-	if (!open || !host) return;
+	if (!open || !host || !src) return;
 	source = src;
-	const items = buildShareItems(src.report, src.tavern);
-	config = normalizeShareConfig(config, items);
-	host.innerHTML = studioHTML(items, src.pendingTavern);
-	renderCard();
+	context = shareContextOf(src.report, src.tavern);
+	config = normalizeShareConfig(config, context);
+	rebuildStudio();
 }
 //#endregion
 //#region src/ui/annual-report.ts
@@ -4676,7 +5644,7 @@ function ensureTavernData(year) {
 		const shareSrc = currentShareSource();
 		if (shareSrc) syncAnnualShareSource(shareSrc);
 	};
-	import("./tavern-year-CteLT9Jc.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
+	import("./tavern-year-B6RJUBBI.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
 		if (my !== tavernSeq) return;
 		if (outcome.ok) tavernState = {
 			status: "done",

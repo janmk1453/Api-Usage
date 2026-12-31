@@ -122,7 +122,7 @@ describe('年度报告视图接入', () => {
     expect(tavernYearCode).not.toContain('indexedDB');
   });
 
-  it('分享卡由数据层出配置、UI 层用 canvas 出图，不联网不落盘', () => {
+  it('分享卡由数据层出配置、UI 层用 canvas 出图，不联网', () => {
     expect(annualCode).toContain('data-annual-action="share"');
     expect(annualCode).toContain('openAnnualShare(');
     expect(annualCode).toContain('syncAnnualShareSource(');
@@ -131,15 +131,22 @@ describe('年度报告视图接入', () => {
     expect(panelCode).toContain('aus-share-layer');
     expect(cssCode).toContain('.aus-share-layer');
     expect(cssCode).toContain('.aus-share-tile');
-    expect(cssCode).toContain('.aus-share-chip');
+    expect(cssCode).toContain('.aus-share-sec');
     expect(shareUiCode).toContain('paintShareCard');
     expect(shareUiCode).toContain('toBlob');
+    expect(shareUiCode).toContain('data-share-template');
+    expect(shareUiCode).toContain('data-share-range');
+    expect(shareUiCode).toContain('data-share-text');
+    expect(shareUiCode).toContain('data-share-chip-add');
+    expect(shareUiCode).toContain('readShareDraft');
+    expect(shareUiCode).toContain('writeShareDraft');
     expect(shareUiCode).not.toContain('fetch(');
     expect(shareUiCode).not.toContain('localStorage');
     expect(shareUiCode).not.toContain('indexedDB');
     expect(shareDataCode).toContain('normalizeShareConfig');
     expect(shareDataCode).toContain('buildShareItems');
+    expect(shareDataCode).toContain('SHARE_STORAGE_KEY');
     expect(shareDataCode).not.toContain('fetch(');
-    expect(shareDataCode).not.toContain('localStorage');
+    expect(shareDataCode).not.toContain('indexedDB');
   });
 });

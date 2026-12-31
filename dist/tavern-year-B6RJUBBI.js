@@ -945,11 +945,43 @@ function messageTimestampOf(msg) {
 	return parseMessageDate(msg.send_date ?? msg.sendDate ?? msg.timestamp ?? msg.created_at ?? msg.createdAt ?? msg.extra?.send_date);
 }
 /** 是否酒馆里「用户发送」的消息（非系统、非隐藏） */
+/**
+* 剧情 / 记忆类扩展注入到 user 楼层的标记键（与酒馆里常见插件一致）：
+* 数据库扩展改写用户楼层会打 `_plot_processed`，规划模式打 `_qrf_*` / `TavernDB_ACU_*`，
+* 记忆类扩展带 `isGaigai*` / `isYuzuki*` / `yzm*`。命中任一个都不是用户亲手打的字。
+*/
+var PLUGIN_MESSAGE_KEY_RE = /^(?:_?qrf_|TavernDB_ACU_|yzm|_yzm|isGaigai|isYuzuki|gaigai)/i;
+var PLUGIN_MESSAGE_EXACT_KEYS = /* @__PURE__ */ new Set([
+	"_plot_processed",
+	"character_profile",
+	"isPhoneMessage",
+	"isMusicMessage",
+	"isVirtualPhoneApiCall"
+]);
+function hasPluginMarker(obj) {
+	if (!obj || typeof obj !== "object") return false;
+	for (const key of Object.keys(obj)) {
+		if (!PLUGIN_MESSAGE_EXACT_KEYS.has(key) && !PLUGIN_MESSAGE_KEY_RE.test(key)) continue;
+		const value = obj[key];
+		if (value !== void 0 && value !== null && value !== false && value !== "") return true;
+	}
+	return false;
+}
+/**
+* 是否酒馆里「用户亲手发送」的消息：除了排除系统 / 隐藏消息，还要排除扩展注入到 user 楼层的消息。
+* 判定参考独立年度报告项目踩过的坑：`extra.isSmallSys` 是手打消息的正面依据（输入框发送路径写 false），
+* 旁白类 `extra.type`、各种插件标记都不能算作用户内容——否则热词、字数、最长发言会被注入文本污染。
+* 老聊天 / 导入存档可能整条没有 extra，这种情况按「没发现注入标记」放行，避免把历史统计打成 0。
+*/
 function isUserMessage(msg) {
 	if (!msg || typeof msg !== "object") return false;
 	if (!(msg.is_user === true || msg.isUser === true || msg.role === "user")) return false;
-	if (msg.is_system === true || msg.isSystem === true || msg.extra?.is_system === true) return false;
-	if (msg.hidden === true || msg.is_hidden === true || msg.extra?.hidden === true) return false;
+	const extra = msg.extra && typeof msg.extra === "object" ? msg.extra : null;
+	if (msg.is_system === true || msg.isSystem === true || extra?.is_system === true) return false;
+	if (msg.hidden === true || msg.is_hidden === true || extra?.hidden === true) return false;
+	if (extra?.isSmallSys === true || msg.isSmallSys === true) return false;
+	if (extra?.type) return false;
+	if (hasPluginMarker(msg) || hasPluginMarker(extra)) return false;
 	return true;
 }
 /** 是否角色回复（非用户、非系统、非隐藏） */
@@ -1135,12 +1167,29 @@ async function listGroupChats() {
 	}
 	return out;
 }
+/**
+* 读一份聊天记录。
+* ST 与 TT 对 file_name / id 是否带 `.jsonl` 的接受度不一样（一边自己补后缀、一边原样找文件），
+* 所以两种写法各试一次：任意一次拿到非空数组就算成功，都失败才计一次 IO 失败。
+*/
 async function readChatMessages(ref) {
-	if (ref.kind === "group") return postApi("/api/chats/group/get", { id: ref.id });
-	return postApi("/api/chats/get", {
-		avatar_url: ref.avatar,
-		file_name: ref.file
-	});
+	const raw = String(ref.kind === "group" ? ref.id : ref.file || "").trim();
+	if (!raw) return [];
+	const base = raw.replace(/\.jsonl$/i, "");
+	const candidates = base === raw ? [raw, base + ".jsonl"] : [base, base + ".jsonl"];
+	let failed = 0;
+	for (const candidate of candidates) try {
+		const data = ref.kind === "group" ? await postApi("/api/chats/group/get", { id: candidate }) : await postApi("/api/chats/get", {
+			avatar_url: ref.avatar,
+			file_name: candidate
+		});
+		if (Array.isArray(data) && data.length) return data;
+		if (Array.isArray(data)) return data;
+	} catch {
+		failed++;
+	}
+	if (failed >= candidates.length) tavernIo.failures++;
+	return [];
 }
 //#endregion
 //#region src/data/tavern-year.ts
