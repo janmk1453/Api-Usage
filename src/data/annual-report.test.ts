@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  annualBannerUntil,
   annualReportYear,
   buildAnnualReport,
   cleanChatName,
   hasAnnualHistory,
+  isAnnualBannerOpen,
   parseRoleNameFromChatName,
 } from './annual-report';
 
@@ -405,5 +407,13 @@ describe('年度报告：空数据与年份工具', () => {
   it('annualReportYear 固定为 2026 年度报告（跨年不滚动）', () => {
     expect(annualReportYear(ts(2026, 12, 31, 23, 59, 59))).toBe(2026);
     expect(annualReportYear(ts(2027, 1, 1, 0, 0, 0))).toBe(2026);
+  });
+
+  it('入口横幅到次年 1 月 14 日结束，之后自动隐藏', () => {
+    expect(annualBannerUntil(2026)).toBe(new Date(2027, 0, 14, 23, 59, 59, 999).getTime());
+    expect(isAnnualBannerOpen(2026, ts(2026, 12, 31, 12))).toBe(true);
+    expect(isAnnualBannerOpen(2026, ts(2027, 1, 14, 23, 59, 59))).toBe(true);
+    expect(isAnnualBannerOpen(2026, ts(2027, 1, 15, 0, 0, 0))).toBe(false);
+    expect(isAnnualBannerOpen(2026, annualBannerUntil(2026) + 1)).toBe(false);
   });
 });

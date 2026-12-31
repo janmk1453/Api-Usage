@@ -66,6 +66,7 @@ describe('年度报告视图接入', () => {
     expect(annualCode).toContain('aus-ar-persona-keyword');
     expect(annualCode).toContain('aus-ar-ending-stats');
     expect(annualCode).toContain('aus-ar-cover-range');
+    expect(annualCode).toContain('isAnnualBannerOpen(year)');
     expect(annualCode).toContain('data-annual-action="share">生成分享卡');
   });
 

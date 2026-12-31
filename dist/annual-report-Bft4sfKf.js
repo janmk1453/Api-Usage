@@ -60,6 +60,15 @@ var ANNUAL_REPORT_YEAR = 2026;
 function annualReportYear(_now = Date.now()) {
 	return ANNUAL_REPORT_YEAR;
 }
+/** 横幅截止时刻（本地时间次日 1 月 14 日 23:59:59.999） */
+function annualBannerUntil(year) {
+	const y = Number(year) || 2026;
+	return new Date(y + 1, 0, 14, 23, 59, 59, 999).getTime();
+}
+/** 入口横幅此刻是否还该显示：过了截止时刻自动隐藏（按本机时间） */
+function isAnnualBannerOpen(year, now = Date.now()) {
+	return Number(now) <= annualBannerUntil(year);
+}
 /** 是否存在指定年份的记录（概览入口横幅用，轻量扫描） */
 function hasAnnualHistory(history, year) {
 	const start = new Date(year, 0, 1).getTime();
@@ -946,4 +955,4 @@ function buildAnnualReport(history, year) {
 	return report;
 }
 //#endregion
-export { buildAnnualReport as n, hasAnnualHistory as r, annualReportYear as t };
+export { isAnnualBannerOpen as i, buildAnnualReport as n, hasAnnualHistory as r, annualReportYear as t };

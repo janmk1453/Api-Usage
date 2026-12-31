@@ -14,7 +14,7 @@ import { a as BALANCE_ADAPTERS, c as vendorInitialFallback, n as queryBalance, o
 import { t as icon } from "./icons-z9elR6Qj.js";
 import { a as trackOpen, c as afterNextPaint, d as applyTheme, f as unwatchSystemTheme, i as initTelemetry, l as closeDropdownInstant, m as switchHTML, o as trackPage, p as watchSystemTheme, r as flushTelemetry, s as trackRender, t as renderSettings, u as closeDropdownThenPaint } from "./settings-CPaF30Bd.js";
 import { i as fetchModelsDevCatalog, l as walletSyncStatus, n as buildSyncPlan, r as catalogProviderLabel, t as applySyncPlan } from "./pricing-sync-CNwNQZfl.js";
-import { n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-BK5aed8e.js";
+import { i as isAnnualBannerOpen, n as buildAnnualReport, r as hasAnnualHistory, t as annualReportYear } from "./annual-report-Bft4sfKf.js";
 import { a as listTapRecords, i as clearTapRecords, n as tapDiagnostics, o as subscribeTap, r as stripModelTag } from "./request-tap-CSgHdY4V.js";
 //#region src/services/import-export.ts
 function isUnsafeKey(k) {
@@ -5106,7 +5106,7 @@ function ensureTavernData(year) {
 		const shareSrc = currentShareSource();
 		if (shareSrc) syncAnnualShareSource(shareSrc);
 	};
-	import("./tavern-year-B6RJUBBI.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
+	import("./tavern-year-Cj_qXjG_.js").then((mod) => mod.loadTavernYear(year)).then((outcome) => {
 		if (my !== tavernSeq) return;
 		if (outcome.ok) tavernState = {
 			status: "done",
@@ -5315,7 +5315,7 @@ function renderAnnualBanner(history) {
 	const host = getDoc$14().getElementById("aus-annual-banner");
 	if (!host) return;
 	const year = annualReportYear();
-	if (!hasAnnualHistory(history || [], year)) {
+	if (!hasAnnualHistory(history || [], year) || !isAnnualBannerOpen(year)) {
 		host.style.display = "none";
 		host.innerHTML = "";
 		return;

@@ -271,6 +271,21 @@ export function annualReportYear(_now: number = Date.now()): number {
   return ANNUAL_REPORT_YEAR;
 }
 
+/** 概览入口横幅的展示截止日：目标年份的次年 1 月 14 日（当天仍显示，之后自动隐藏） */
+export const ANNUAL_BANNER_UNTIL_MONTH = 1;
+export const ANNUAL_BANNER_UNTIL_DAY = 14;
+
+/** 横幅截止时刻（本地时间次日 1 月 14 日 23:59:59.999） */
+export function annualBannerUntil(year: number): number {
+  const y = Number(year) || ANNUAL_REPORT_YEAR;
+  return new Date(y + 1, ANNUAL_BANNER_UNTIL_MONTH - 1, ANNUAL_BANNER_UNTIL_DAY, 23, 59, 59, 999).getTime();
+}
+
+/** 入口横幅此刻是否还该显示：过了截止时刻自动隐藏（按本机时间） */
+export function isAnnualBannerOpen(year: number, now: number = Date.now()): boolean {
+  return Number(now) <= annualBannerUntil(year);
+}
+
 /** 是否存在指定年份的记录（概览入口横幅用，轻量扫描） */
 export function hasAnnualHistory(history: any[] | null | undefined, year: number): boolean {
   const start = new Date(year, 0, 1).getTime();

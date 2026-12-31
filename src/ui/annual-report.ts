@@ -20,6 +20,7 @@ import {
   annualReportYear,
   buildAnnualReport,
   hasAnnualHistory,
+  isAnnualBannerOpen,
   type AnnualHighlight,
   type AnnualReport,
   type AnnualSessionStat,
@@ -1250,7 +1251,7 @@ export function renderAnnualBanner(history?: any[] | null): void {
   if (!host) return;
   const year = annualReportYear();
   const list = history || [];
-  if (!hasAnnualHistory(list, year)) {
+  if (!hasAnnualHistory(list, year) || !isAnnualBannerOpen(year)) {
     host.style.display = 'none';
     host.innerHTML = '';
     return;
