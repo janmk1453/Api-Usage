@@ -65,6 +65,8 @@ describe('年度报告视图接入', () => {
     expect(annualCode).toContain('PAGE_GLYPHS');
     expect(annualCode).toContain('aus-ar-persona-keyword');
     expect(annualCode).toContain('aus-ar-ending-stats');
+    expect(annualCode).toContain('aus-ar-cover-range');
+    expect(annualCode).toContain('data-annual-action="share">生成分享卡');
   });
 
   it('数字里的 token 文本不进入 HTML 属性，标签小字样式只作用于直接子元素', () => {
@@ -73,6 +75,7 @@ describe('年度报告视图接入', () => {
     expect(cssCode).toContain('#aus-panel .aus-ar-ending-stat > span');
     expect(cssCode).toContain('#aus-panel .aus-ar-stat > span');
     expect(cssCode).toContain('#aus-panel .aus-ar-cover-stats > div > span');
+    expect(cssCode).toContain('.aus-ar-cover-range');
   });
 
   it('概览渲染时刷新横幅，样式覆盖两套窄屏断点', () => {

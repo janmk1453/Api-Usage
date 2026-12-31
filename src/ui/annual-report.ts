@@ -175,6 +175,8 @@ function pageShellHTML(r: AnnualReport, page: number): string {
 /* ---------------------------------- 各页渲染 ---------------------------------- */
 
 function renderCover(r: AnnualReport): string {
+  const firstDay = r.firstUseAt ? localDay(r.firstUseAt) : `${r.year}-01-01`;
+  const rangeEnd = `${r.year}-12-31`;
   return `<div class="aus-ar-cover">
     <div class="aus-ar-cover-badge">SillyTavern · API 用量统计</div>
     <div class="aus-ar-cover-year">${r.year}</div>
@@ -186,6 +188,7 @@ function renderCover(r: AnnualReport): string {
       <div><b>${fmtMoney(r.totalCost, 2)}</b><span>花费</span></div>
     </div>
     <div class="aus-ar-cover-sub">${fmtInt(r.activeDays)} 天的聊天记录，被我们翻成了一本小册子。</div>
+    <div class="aus-ar-cover-range"><span>统计范围</span><b>${esc(firstDay)} → ${esc(rangeEnd)}</b></div>
     <button type="button" class="aus-ar-btn aus-ar-btn-primary aus-ar-start-btn" data-annual-action="start">开始回顾 →</button>
     <div class="aus-ar-note">数据来自你本机的用量记录，仅在本机生成，不新增任何采集。</div>
   </div>`;
@@ -909,7 +912,7 @@ function renderEndingPage(r: AnnualReport): string {
     </div>
     <div class="aus-ar-ending-bless">${esc(r.closing.blessing)}</div>
     <div class="aus-ar-ending-actions">
-      <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="share">生成分享卡</button>
+      <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="share">生成分享卡</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-ghost" data-annual-action="restart">再看一遍</button>
       <button type="button" class="aus-ar-btn aus-ar-btn-primary" data-annual-action="back">回到概览</button>
     </div>

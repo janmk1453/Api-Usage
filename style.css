@@ -6329,6 +6329,8 @@
 #aus-panel .aus-ar-cover-stats > div:nth-child(3) b { color: var(--ar-teal); }
 #aus-panel .aus-ar-cover-stats > div > span { font-size: 10px; letter-spacing: 0.1em; color: var(--ar-muted); }
 #aus-panel .aus-ar-cover-sub { font-size: 12px; color: var(--ar-muted); line-height: 1.7; max-width: 280px; }
+#aus-panel .aus-ar-cover-range { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ar-line); background: var(--ar-surface); font-size: 10.5px; letter-spacing: 0.02em; color: var(--ar-muted); font-variant-numeric: tabular-nums; }
+#aus-panel .aus-ar-cover-range b { font-weight: 700; color: var(--ar-ink); }
 #aus-panel .aus-ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px; border: none; border-radius: 999px; background: var(--ar-surface); color: var(--ar-ink); font-size: 12px; font-weight: 700; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease; }
 #aus-panel .aus-ar-btn:hover:not(:disabled) { background: var(--ar-line); }
 #aus-panel .aus-ar-btn:active:not(:disabled) { transform: scale(0.97); }
