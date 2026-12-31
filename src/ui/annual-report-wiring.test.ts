@@ -122,7 +122,7 @@ describe('年度报告视图接入', () => {
     expect(tavernYearCode).not.toContain('indexedDB');
   });
 
-  it('分享卡由数据层出配置、UI 层用 canvas 出图，不联网', () => {
+  it('分享卡按发布版式的自定义面板出图，不联网、不落盘', () => {
     expect(annualCode).toContain('data-annual-action="share"');
     expect(annualCode).toContain('openAnnualShare(');
     expect(annualCode).toContain('syncAnnualShareSource(');
@@ -130,23 +130,25 @@ describe('年度报告视图接入', () => {
     expect(panelCode).toContain('id="aus-annual-share"');
     expect(panelCode).toContain('aus-share-layer');
     expect(cssCode).toContain('.aus-share-layer');
-    expect(cssCode).toContain('.aus-share-tile');
-    expect(cssCode).toContain('.aus-share-sec');
-    expect(shareUiCode).toContain('paintShareCard');
+    expect(cssCode).toContain('.aus-sh-tile');
+    expect(cssCode).toContain('.aus-sh-switch');
+    expect(cssCode).toContain('.aus-sh-tagcheck');
+    expect(shareUiCode).toContain('paintPreview');
     expect(shareUiCode).toContain('toBlob');
+    expect(shareUiCode).toContain('data-share-block');
+    expect(shareUiCode).toContain('data-share-stat');
     expect(shareUiCode).toContain('data-share-template');
-    expect(shareUiCode).toContain('data-share-range');
     expect(shareUiCode).toContain('data-share-text');
-    expect(shareUiCode).toContain('data-share-chip-add');
-    expect(shareUiCode).toContain('readShareDraft');
-    expect(shareUiCode).toContain('writeShareDraft');
+    expect(shareUiCode).toContain('data-share-word');
+    expect(shareUiCode).toContain('data-share-badge');
     expect(shareUiCode).not.toContain('fetch(');
     expect(shareUiCode).not.toContain('localStorage');
     expect(shareUiCode).not.toContain('indexedDB');
     expect(shareDataCode).toContain('normalizeShareConfig');
-    expect(shareDataCode).toContain('buildShareItems');
-    expect(shareDataCode).toContain('SHARE_STORAGE_KEY');
+    expect(shareDataCode).toContain('shareCardModel');
+    expect(shareDataCode).toContain('SHARE_STAT_IDS');
     expect(shareDataCode).not.toContain('fetch(');
+    expect(shareDataCode).not.toContain('localStorage');
     expect(shareDataCode).not.toContain('indexedDB');
   });
 });
