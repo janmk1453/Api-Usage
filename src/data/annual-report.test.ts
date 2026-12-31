@@ -227,7 +227,7 @@ describe('年度报告：汇总口径', () => {
     expect(report.weekendRatio).toBeCloseTo(1 / 6, 10);
     expect(report.longestActiveStreak).toBe(2);
     expect(report.longestStreakRange).toEqual({ start: '2026-03-15', end: '2026-03-16' });
-    expect(report.latestTime).toEqual({ timestamp: ts(2026, 1, 5, 23, 30, 0), date: '2026-01-05', time: '23:30' });
+    expect(report.latestTime).toEqual({ timestamp: ts(2026, 3, 16, 4, 0, 0), date: '2026-03-16', time: '04:00' });
     expect(report.monthly.map((m) => m.requests)).toEqual([2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(report.dailyRequests['2026-01-05']).toBe(2);
     expect(report.dailyRequests['2026-03-15']).toBe(1);
@@ -323,7 +323,7 @@ describe('年度报告：汇总口径', () => {
     expect(report.moments.fastest?.value).toBe(100);
     expect(report.moments.slowestFirstToken?.value).toBe(400);
     expect(report.moments.longestThink?.value).toBe(500);
-    expect(report.moments.latestHour?.time).toBe('23:30');
+    expect(report.moments.latestHour?.time).toBe('04:00');
     expect(report.moments.mostIntenseDay).toEqual({ date: '2026-01-05', requests: 2 });
   });
 
@@ -407,6 +407,16 @@ describe('年度报告：空数据与年份工具', () => {
   it('annualReportYear 固定为 2026 年度报告（跨年不滚动）', () => {
     expect(annualReportYear(ts(2026, 12, 31, 23, 59, 59))).toBe(2026);
     expect(annualReportYear(ts(2027, 1, 1, 0, 0, 0))).toBe(2026);
+  });
+
+  it('最晚时刻把凌晨算得更晚：03:20 晚于 23:59', () => {
+    const history = [
+      { timestamp: ts(2026, 5, 1, 23, 59, 0), chatId: 'c1', chatName: '星野 - 2026-05-01@23h59m00s', model: 'deepseek-chat', total_tokens: 10, cost: 0.1 },
+      { timestamp: ts(2026, 5, 2, 3, 20, 0), chatId: 'c1', chatName: '星野 - 2026-05-02@03h20m00s', model: 'deepseek-chat', total_tokens: 10, cost: 0.1 },
+    ];
+    const r = buildAnnualReport(history, 2026);
+    expect(r.latestTime).toEqual({ timestamp: ts(2026, 5, 2, 3, 20, 0), date: '2026-05-02', time: '03:20' });
+    expect(r.moments.latestHour?.time).toBe('03:20');
   });
 
   it('入口横幅到次年 1 月 14 日结束，之后自动隐藏', () => {

@@ -418,7 +418,7 @@ function buildAnnualReport(history, year) {
 		dayInfo.requests += 1;
 		dayInfo.tokens += tokens;
 		dayInfo.cost += cost;
-		const seconds = hour * 3600 + date.getMinutes() * 60 + date.getSeconds();
+		const seconds = (hour - 6 + 24) % 24 * 3600 + date.getMinutes() * 60 + date.getSeconds();
 		if (seconds > latestSeconds || seconds === latestSeconds && latestEntry && ts > num(latestEntry.timestamp)) {
 			latestSeconds = seconds;
 			latestEntry = entry;

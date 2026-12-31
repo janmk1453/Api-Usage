@@ -266,6 +266,9 @@ export function parseRoleNameFromChatName(input: string | null | undefined): str
 /** 年度报告固定为 2026 版：跨年后入口仍指向这一年的记录，不随当前年份滚动 */
 export const ANNUAL_REPORT_YEAR = 2026;
 
+/** 最晚时刻的日界线：清晨 6 点前算作「前一天的深夜」，所以凌晨 3:20 晚于 23:59 */
+export const ANNUAL_LATE_CUTOFF_HOUR = 6;
+
 /** 年度报告的年份（固定 2026；保留参数兼容既有调用） */
 export function annualReportYear(_now: number = Date.now()): number {
   return ANNUAL_REPORT_YEAR;
@@ -585,8 +588,9 @@ export function buildAnnualReport(history: any[] | null | undefined, year: numbe
     dayInfo.tokens += tokens;
     dayInfo.cost += cost;
 
-    /* 最晚时刻 */
-    const seconds = hour * 3600 + date.getMinutes() * 60 + date.getSeconds();
+    /* 最晚时刻：跨过清晨日界线后继续累加，凌晨 0–5 点排到 23:59 之后 */
+    const lateHours = (hour - ANNUAL_LATE_CUTOFF_HOUR + 24) % 24;
+    const seconds = lateHours * 3600 + date.getMinutes() * 60 + date.getSeconds();
     if (seconds > latestSeconds || (seconds === latestSeconds && latestEntry && ts > num(latestEntry.timestamp))) {
       latestSeconds = seconds;
       latestEntry = entry;
