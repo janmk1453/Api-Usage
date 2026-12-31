@@ -51,12 +51,20 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: 'r3.2.8',
     buildNo: 12,
-    date: '2026-12-29',
+    date: '2026-12-31',
     sections: [
+      {
+        kind: 'feature',
+        items: [
+          '2026酒馆年度报告',
+        ],
+      },
       {
         kind: 'fix',
         items: [
-          '修复了一些已知问题',
+          '趋势预测在全部为估算时无法显示',
+          '提升与其他扩展的兼容性',
+          '其他已知问题',
         ],
       },
     ],

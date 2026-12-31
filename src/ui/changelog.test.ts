@@ -83,10 +83,13 @@ describe('更新日志数据', () => {
     expect(b11?.sections).toEqual([{ kind: 'fix', items: ['修复了一些已知问题'] }]);
   });
 
-  it('b12 更新日志记录本次修复，日期为最后一次修改日', () => {
+  it('b12 更新日志记录本次新增与修复，日期为最后一次修改日', () => {
     const b12 = CHANGELOG.find((entry) => entry.version === 'r3.2.8' && entry.buildNo === 12);
-    expect(b12?.date).toBe('2026-12-29');
-    expect(b12?.sections).toEqual([{ kind: 'fix', items: ['修复了一些已知问题'] }]);
+    expect(b12?.date).toBe('2026-12-31');
+    expect(b12?.sections).toEqual([
+      { kind: 'feature', items: ['2026酒馆年度报告'] },
+      { kind: 'fix', items: ['趋势预测在全部为估算时无法显示', '提升与其他扩展的兼容性', '其他已知问题'] },
+    ]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { t as esc } from "./date-Dsu8hrMO.js";
-import { m as APP_VERSION, r as markAnnouncementsRead, s as unreadAnnouncementsFor, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-BEEe1MyR.js";
+import { m as APP_VERSION, r as markAnnouncementsRead, s as unreadAnnouncementsFor, t as fetchAnnouncements, u as formatChangelogDate } from "./announcement-Cnn5gFoV.js";
 import { t as icon } from "./icons-z9elR6Qj.js";
 //#region src/ui/announcement-dialog.ts
 var MASK_ID = "aus-an-mask";
